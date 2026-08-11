@@ -3957,7 +3957,7 @@ namespace Mahou {
 	        WinAPI.SetForegroundWindow(lastWin);
 	        WinAPI.SetActiveWindow(info.hwndActive);
 	        if (info.hwndFocus != IntPtr.Zero) WinAPI.SetFocus(info.hwndFocus);
-	        Thread.Sleep(20);
+//	        Thread.Sleep(20);
 	        var restore = new WinAPI.GUITHREADINFO {
 	            cbSize = System.Runtime.InteropServices.Marshal.SizeOf(typeof(WinAPI.GUITHREADINFO))
 	        };
