@@ -3851,8 +3851,13 @@ namespace Mahou {
 			Debug.WriteLine(">> CTL");
 			if (MahouUI.EmulateLS) 
 				EmulateChangeToLayout(LayoutId, conhost);
-			 else
+			else {
+				var lw = Locales.ActiveWindow();
+				if (Locales.ActiveWindowClassName(14, lw) == "Shell_TrayWnd") {
+					ChangeLayoutToTray(lw, LayoutId);
+				}
 			 	NormalChangeToLayout(hwnd, LayoutId, conhost);
+			}
 		}
 		/// <summary>
 		/// Changing layout to LayoutId in hwnd with PostMessage and WM_INPUTLANGCHANGEREQUEST.
@@ -3905,6 +3910,65 @@ namespace Mahou {
 //			if (!MahouUI.UseJKL) // Wow, gives no sense!!
 				MahouUI.currentLayout = MahouUI.GlobalLayout = LayoutId;
 		}
+		static IntPtr FindTrayToolbar() {
+	        var tray = WinAPI.FindWindow("Shell_TrayWnd", null);
+	        var notify = WinAPI.FindWindowEx(
+	            tray, IntPtr.Zero, "TrayNotifyWnd", null);
+	        var pager = WinAPI.FindWindowEx(
+	            notify, IntPtr.Zero, "SysPager", null);
+	        return WinAPI.FindWindowEx(
+	            pager, IntPtr.Zero, "ToolbarWindow32", null);
+	    }
+	    public static int ChangeLayoutToTray(IntPtr lastWin, uint layout) {
+	        if (lastWin == IntPtr.Zero) {
+	            Logging.Log("[TrayLayoutSwitch] > No foreground window", 0);
+	            return 1;
+	        }
+	        var curTid = WinAPI.GetCurrentThreadId();
+	        uint dummy;
+	        var lastTid = WinAPI.GetWindowThreadProcessId(lastWin, out dummy);
+	        var info = new WinAPI.GUITHREADINFO {
+	            cbSize = System.Runtime.InteropServices.Marshal.SizeOf(typeof(WinAPI.GUITHREADINFO))
+	        };
+	        if (!WinAPI.GetGUIThreadInfo(lastTid, ref info)) {
+	            Logging.Log(string.Format("[TrayLayoutSwitch] > GetGUIThreadInfo failed: {0}",
+                                          WinAPI.GetLastError()), 0);
+	            return 1;
+	        }
+	        var toolbar = FindTrayToolbar();
+	        if (toolbar == IntPtr.Zero) {
+	            Logging.Log("[TrayLayoutSwitch] > Tray toolbar not found", 0);
+	            return 1;
+	        }
+	        var tray = WinAPI.GetAncestor(toolbar, WinAPI.GetAncestorFlags.GetRootOwner);
+	        var trayTid = WinAPI.GetWindowThreadProcessId(tray, out dummy);
+	        Logging.Log(string.Format("[TrayLayoutSwitch] > Last: win={0:X} act={1:X} foc={2:X} tid={3}",
+	                                  lastWin, info.hwndActive, info.hwndFocus, lastTid), 0);
+	        Logging.Log(string.Format("[TrayLayoutSwitch] > Tray: win={0:X} tool={1:X} tid={2}",
+	                                  tray, toolbar, trayTid), 0);
+	        WinAPI.SetForegroundWindow(toolbar);
+	        for (var i = 0; i < 1000 && WinAPI.GetForegroundWindow() != tray; i++) Thread.Sleep(1);
+	        NormalChangeToLayout(toolbar, layout);
+	        Logging.Log(string.Format("[TrayLayoutSwitch] >Tray FG = {0:X}", WinAPI.GetForegroundWindow()), 0);
+	        var fgTid = WinAPI.GetWindowThreadProcessId(WinAPI.GetForegroundWindow(), out dummy);
+	        if (fgTid != 0 && fgTid != curTid) WinAPI.AttachThreadInput(curTid, fgTid, true);
+	        if (lastTid != curTid && lastTid != fgTid) WinAPI.AttachThreadInput(curTid, lastTid, true);
+	        WinAPI.BringWindowToTop(lastWin);
+	        WinAPI.SetForegroundWindow(lastWin);
+	        WinAPI.SetActiveWindow(info.hwndActive);
+	        if (info.hwndFocus != IntPtr.Zero) WinAPI.SetFocus(info.hwndFocus);
+	        Thread.Sleep(20);
+	        var restore = new WinAPI.GUITHREADINFO {
+	            cbSize = System.Runtime.InteropServices.Marshal.SizeOf(typeof(WinAPI.GUITHREADINFO))
+	        };
+	        if (WinAPI.GetGUIThreadInfo(lastTid, ref restore)) {
+	            Logging.Log(string.Format("[TrayLayoutSwitch] > Restore: fg={0:X} act={1:X} foc={2:X}", WinAPI.GetForegroundWindow(), restore.hwndActive, restore.hwndFocus), 0);
+	        }
+	        if (lastTid != curTid && lastTid != fgTid) WinAPI.AttachThreadInput(curTid, lastTid, false);
+	        if (fgTid != 0 && fgTid != curTid) WinAPI.AttachThreadInput(curTid, fgTid, false);
+	        Logging.Log(string.Format("[TrayLayoutSwitch] > Final FG = {0:X}", WinAPI.GetForegroundWindow()), 0);
+	        return 0;
+	    }
 		static bool failed = true;
 		/// <summary>
 		/// Changing layout to LayoutId by emulating windows layout switch hotkey. 

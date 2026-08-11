@@ -383,6 +383,18 @@ public static class WinAPI {
 	#region Locales/CaretPos requires
 	[DllImport("user32.dll", SetLastError = true)]
 	public static extern IntPtr FindWindow(string lpClassName, string lpWindowName);
+	[DllImport("user32.dll", SetLastError = true)]
+	public static extern IntPtr FindWindowEx(IntPtr parent, IntPtr child, string lpClassName, string lpWindowTitle);
+	[DllImport("kernel32.dll")]
+	public static extern uint GetLastError();
+	[DllImport("user32.dll", SetLastError=true)]
+	public static extern IntPtr SetActiveWindow(IntPtr hWnd);
+	[DllImport("user32.dll", SetLastError=true)]
+	public static extern bool BringWindowToTop(IntPtr hWnd);
+	[DllImport("user32.dll", SetLastError = true)]
+	public static extern IntPtr SetFocus(IntPtr hWnd);
+	[DllImport("user32.dll")]
+	public static extern bool AttachThreadInput(uint idAttach, uint idAttachTo, bool fAttach);
 	[DllImport("user32.dll", CharSet = CharSet.Auto, SetLastError = true)]
 	public static extern IntPtr GetKeyboardLayout(uint WindowsThreadProcessID);
 	[DllImport("user32.dll")]
