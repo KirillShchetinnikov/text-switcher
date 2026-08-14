@@ -4032,7 +4032,7 @@ namespace Mahou {
 				if (MahouUI.EmulateLSType == "Alt+Shift") {
 					Logging.Log("Changing layout using cycle mode by simulating key press [Alt+Shift].");
 					//Emulate Alt+Shift
-					KInputs.MakeInput(KInputs.AddPress(Keys.LShiftKey), (int)WinAPI.MOD_ALT);
+					KInputs.MakeInput(KInputs.AddPress(Keys.LMenu), (int)WinAPI.MOD_SHIFT);
 				} else if (MahouUI.EmulateLSType == "Ctrl+Shift") {
 					Logging.Log("Changing layout using cycle mode by simulating key press [Ctrl+Shift].");
 					//Emulate Ctrl+Shift
