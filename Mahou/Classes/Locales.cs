@@ -94,6 +94,33 @@ namespace Mahou
 			
 		}
 		/// <summary>
+		/// Returns layout's name
+		/// </summary>
+		/// <param name="l">layout id</param>
+		/// <returns></returns>
+		public static string GetLayoutNameFromRegistry(uint l) {
+			using (var key = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(
+				   @"SYSTEM\CurrentControlSet\Control\Keyboard Layouts\"+l.ToString("X8"))) {
+	            if (key == null) return "Unknown Layout";
+	            // Modern Windows versions (Win 7/10/11) store localized names in "Layout Display Name"
+	            object displayName = key.GetValue("Layout Display Name");
+	            if (displayName != null) {
+	                string parsedName = ResolveMuiString(displayName.ToString());
+	                if (!string.IsNullOrEmpty(parsedName)) return parsedName;
+	            }
+	            // Fallback for older layouts or custom non-MUI drivers
+	            object layoutText = key.GetValue("Layout Text");
+	            if (layoutText != null) return layoutText.ToString();
+	        }
+	        return "Unknown Layout";
+	    }
+		public static string ResolveMuiString(string muiString) {
+	        if (!muiString.StartsWith("@")) return muiString;
+	        StringBuilder sb = new StringBuilder(256);
+	        int result = WinAPI.SHLoadIndirectString(muiString, sb, (uint)sb.Capacity, IntPtr.Zero);
+	        return result == 0 ? sb.ToString() : null;
+	    }
+		/// <summary>
 		/// Returns all installed in system layouts. 
 		/// </summary>
 		/// <returns></returns>
@@ -177,8 +204,16 @@ namespace Mahou
 						if (!PHl.Contains(shc))
 							PHl.Add(shc);
 						Logging.Log("[Locales] Adding " + usrord[i] + "/" + u.ToString("X") + " as #" + (i+1));
+						var ln = lang.LayoutName;
+						if (!null_or_empty_layoutname) {
+							if (string.Equals(ln, "Standard", StringComparison.OrdinalIgnoreCase) ||
+							    ln.Contains("Unknown")) {
+								ln = GetLayoutNameFromRegistry(hex);
+								Logging.Log("[Locales] Layout name from registry: " + ln + " / " + hex);
+							}
+						}
 						locs.Add(new Locale {
-							Lang = null_or_empty_layoutname ? "0x" + u.ToString("X") : lang.LayoutName,
+							Lang = null_or_empty_layoutname ? "0x" + u.ToString("X") : ln,
 							uId = u
 						});
 					}
