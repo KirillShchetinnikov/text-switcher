@@ -3874,41 +3874,44 @@ namespace Mahou {
 				loc = Locales.GetCurrentLocale();
 			}
 			//Cycles while layout not changed
-			evt_layoutchanged(0, loc, MahouUI.bindable_events[1]);
-			do {
-				if (MahouUI.UseJKL && !KMHook.JKLERR) {
-					if (loc != 0 && (CompareLayouts(loc, last)) || conhost)
-						loc = MahouUI.currentLayout;
-				} else {
-					loc = Locales.GetCurrentLocale();
-				}
-				if (LayoutId == 0) {
-					Logging.Log("Layout change skipped, 0 is not layout.", 1);
-				} else {
-					if (CompareLayouts(last, loc) && tries > 0) {
-						Logging.Log("Root layout switch failed, trying child window: " + hwnd);
-						WinAPI.PostMessage(hwnd, (int)WinAPI.WM_INPUTLANGCHANGEREQUEST, 0, LayoutId);
+			System.Threading.Tasks.Task.Run(() => {
+				evt_layoutchanged(0, loc, MahouUI.bindable_events[1]);
+				do {
+					if (MahouUI.UseJKL && !KMHook.JKLERR) {
+						if (loc != 0 && (CompareLayouts(loc, last)) || conhost)
+							loc = MahouUI.currentLayout;
 					} else {
-						// WM_INPUTLANCHANGEREQUEST should not be sent to non-root windows
-						var root = WinAPI.GetAncestor(hwnd, WinAPI.GetAncestorFlags.GetRootOwner);
-						Logging.Log("Root window: " + root + " focus: " + hwnd);
-						WinAPI.PostMessage(root, (int)WinAPI.WM_INPUTLANGCHANGEREQUEST, 0, LayoutId);
+						loc = Locales.GetCurrentLocale();
 					}
+					Debug.WriteLine("loc: " +loc);
+					if (LayoutId == 0) {
+						Logging.Log("Layout change skipped, 0 is not layout.", 1);
+					} else {
+						if (CompareLayouts(last, loc) && tries > 0) {
+							Logging.Log("Root layout switch failed, trying child window: " + hwnd);
+							WinAPI.PostMessage(hwnd, (int)WinAPI.WM_INPUTLANGCHANGEREQUEST, 0, LayoutId);
+						} else {
+							// WM_INPUTLANCHANGEREQUEST should not be sent to non-root windows
+							var root = WinAPI.GetAncestor(hwnd, WinAPI.GetAncestorFlags.GetRootOwner);
+							Logging.Log("Root window: " + root + " focus: " + hwnd);
+							WinAPI.PostMessage(root, (int)WinAPI.WM_INPUTLANGCHANGEREQUEST, 0, LayoutId);
+						}
+					}
+					Thread.Sleep(10);//Give some time to switch layout
+					tries++;
+					if (tries >= MMain.locales.Length*2) {
+						Logging.Log("Tries break, probably failed layout changing...",1);
+						break;
+					}
+					last = loc;
+				} while (!CompareLayouts(loc, LayoutId));
+				evt_layoutchanged(LayoutId, 0, MahouUI.bindable_events[0]);
+				if (MahouUI.MAIN_LAYOUT1 == loc || MahouUI.MAIN_LAYOUT2 == loc) {
+					last_switch_layout = loc;
 				}
-				Thread.Sleep(10);//Give some time to switch layout
-				tries++;
-				if (tries >= MMain.locales.Length*2) {
-					Logging.Log("Tries break, probably failed layout changing...",1);
-					break;
-				}
-				last = loc;
-			} while (!CompareLayouts(loc, LayoutId));
-			evt_layoutchanged(LayoutId, 0, MahouUI.bindable_events[0]);
-			if (MahouUI.MAIN_LAYOUT1 == loc || MahouUI.MAIN_LAYOUT2 == loc) {
-				last_switch_layout = loc;
-			}
-//			if (!MahouUI.UseJKL) // Wow, gives no sense!!
-				MahouUI.currentLayout = MahouUI.GlobalLayout = LayoutId;
+	//			if (!MahouUI.UseJKL) // Wow, gives no sense!!
+					MahouUI.currentLayout = MahouUI.GlobalLayout = LayoutId;
+	       });
 		}
 		static IntPtr FindTrayToolbar() {
 	        var tray = WinAPI.FindWindow("Shell_TrayWnd", null);
