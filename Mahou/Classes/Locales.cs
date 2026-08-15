@@ -141,6 +141,9 @@ namespace Mahou
 			Logging.Log("[Locales] Substitutes: " + subs.Count);
 			for(var i = 0; i < usrord2.Length; i++) {
 				foreach (InputLanguage lang in InputLanguage.InstalledInputLanguages) {
+					if (i == 0) {
+						Logging.Log("[Locales] Processing: " + lang.Handle + " " + lang.LayoutName);
+					}
 					uint u = (uint)lang.Handle;
 					if (locs.Exists(x => x.uId == u)) continue;
 					Debug.WriteLine("Testing: " + lang.LayoutName);
@@ -186,6 +189,9 @@ namespace Mahou
 				locsstr += "[" + locs[i].uId + " " + locs[i].Lang + "]" + (i+1 != locs.Count ? "," : "");
 			}
 			Logging.Log("[Locales] Final layouts: " + locs.Count + ": " + locsstr);
+			if (locs.Count != InputLanguage.InstalledInputLanguages.Count) {
+				Logging.Log("[Locales] Layout count mismatch with installedinputlanguages: " + InputLanguage.InstalledInputLanguages.Count, 2);
+			}
 			MMain.PHLayouts = PHl.Count;
 			return locs.ToArray();
 		}
