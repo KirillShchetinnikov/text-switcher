@@ -169,7 +169,7 @@ namespace Mahou
 									break;
 								}
 							}
-							matches = (hex == u) || ((hex & 0xffff) == (u & 0xffff));
+							matches = (hex == u) || ((hex & 0xffff) == (u & 0xffff)) || (hex == (u >> 16));
 						}
 					}
 					if (matches || likely_custom_layout) {
