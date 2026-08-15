@@ -3986,8 +3986,9 @@ namespace Mahou {
 				Debug.WriteLine("False, layout isn't actually #"+last);
 			}
 			Logging.Log("Changing to specific layout ["+LayoutId+"] by emulating layout switch.");
-			for (int i = MMain.locales.Length; i != 0; i--) {
-				uint loc = Locales.GetCurrentLocale();
+			uint next = 0;
+			for (int i = InputLanguage.InstalledInputLanguages.Count; i != 0; i--) {
+				uint loc = next != 0 ? next : Locales.GetCurrentLocale();
 //				uint locsh = loc;
 //				Debug.WriteLine(loc + " " + last);
 				if (MahouUI.UseJKL && !KMHook.JKLERR && ((loc == 0 || CompareLayouts(loc, last) /*|| locsh == lash*/) || conhost)) {
@@ -4004,7 +4005,15 @@ namespace Mahou {
 						break;
 					}
 					CycleEmulateLayoutSwitch();
-					Thread.Sleep(10);
+					var prev = loc;
+					for (int o = 0; o != 100; o++) {
+						Thread.Sleep(1);
+						loc = Locales.GetCurrentLocale();
+						if (!CompareLayouts(prev, loc)) {
+							next = loc; break;
+						}
+						next = 0;
+					}
 				}
 				last = loc;
 //				lash = locsh;
@@ -4033,6 +4042,7 @@ namespace Mahou {
 					Logging.Log("Changing layout using cycle mode by simulating key press [Alt+Shift].");
 					//Emulate Alt+Shift
 					KInputs.MakeInput(KInputs.AddPress(Keys.LMenu), (int)WinAPI.MOD_SHIFT);
+					KInputs.MakeInput(KInputs.AddPress(Keys.LMenu));
 				} else if (MahouUI.EmulateLSType == "Ctrl+Shift") {
 					Logging.Log("Changing layout using cycle mode by simulating key press [Ctrl+Shift].");
 					//Emulate Ctrl+Shift
