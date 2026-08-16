@@ -1799,6 +1799,7 @@ namespace Mahou {
 			MainLayout2 = MMain.MyConfs.Read("Layouts", "MainLayout2");
 			MAIN_LAYOUT1 = Locales.GetLocaleFromString(MainLayout1).uId;
 			MAIN_LAYOUT2 = Locales.GetLocaleFromString(MainLayout2).uId;
+			KMHook.last_switch_layout = 0;
 			Layout1 = MMain.MyConfs.Read("Layouts", "SpecificLayout1");
 			Layout2 = MMain.MyConfs.Read("Layouts", "SpecificLayout2");
 			Layout3 = MMain.MyConfs.Read("Layouts", "SpecificLayout3");
