@@ -2375,6 +2375,11 @@ namespace Mahou {
 					{15, "RCtrl+RShift"}
 				};
 				Logging.Log("[SPKEY] > Layout: " + speclayout + " Key: " + Key + " SpecKey: " + _keys[specificKey] + " Mods: " + _mods + " npre: " + npre + " keyafter: c" + keyAfterCTRL);
+				uint mooods = 0;
+				mooods += ctrl ? WinAPI.MOD_CONTROL : 0;
+				mooods += alt ? WinAPI.MOD_ALT: 0;
+				mooods += shift ? WinAPI.MOD_SHIFT : 0;
+				RePressAfter((int)mooods);
 				if (speclayout == MMain.Lang[Languages.Element.SwitchBetween]) {
 					if (specificKey == 15 && ((Key == Keys.RShiftKey && ctrl_r) ||
 					                          (Key == Keys.RControlKey && shift_r)) &&
@@ -2435,8 +2440,10 @@ namespace Mahou {
 					}
 					if (_good) {
 						Logging.Log("[SPKEY] > Changing layout by "+_keys[specificKey]+" key.");
+						SendModsUp((int) mooods);
 						ChangeLayout();
 						AS_IGN_fun();
+						RePress();
 				    	return;
 					}
 //							if (catched) {
@@ -2505,9 +2512,11 @@ namespace Mahou {
 					}
 					if (_good) {
 						Logging.Log("[SPKEY] > Switching to specific layout by "+_keys[specificKey]+" key.");
+						SendModsUp((int) mooods);
 						ChangeToLayout(Locales.ActiveWindow(), Locales.GetLocaleFromString(speclayout).uId);
 						matched = true;
 						AS_IGN_fun();
+						RePress();
 				    	return;
 					}
 					try {
@@ -3332,25 +3341,25 @@ namespace Mahou {
 				if (shiftRP) {
 					skip_kbd_events++;
 					KeybdEvent(Keys.LShiftKey, 0);
-					swas = true;
+					shift = swas = true;
 					shiftRP = false;
 				}
 				if (altRP) {
 					skip_kbd_events++;
 					KeybdEvent(Keys.LMenu, 0);
-					awas = true;
+					alt = awas = true;
 					altRP = false;
 				}
 				if (ctrlRP) {
 					skip_kbd_events++;
 					KeybdEvent(Keys.LControlKey, 0);
-					cwas = true;
+					ctrl = cwas = true;
 					ctrlRP = false;
 				}
 				if (winRP) {
 					skip_kbd_events++;
 					KeybdEvent(Keys.LWin, 0);
-					wwas = true;
+					win = wwas = true;
 					winRP = false;
 				}
 			       }, "repress");
