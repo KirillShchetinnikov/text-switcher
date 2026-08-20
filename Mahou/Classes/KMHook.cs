@@ -3827,7 +3827,7 @@ namespace Mahou {
 				loc = Locales.GetCurrentLocale();
 			}
 			//Cycles while layout not changed
-			System.Threading.Tasks.Task.Run(() => {
+//			System.Threading.Tasks.Task.Run(() => {
 				evt_layoutchanged(0, loc, MahouUI.bindable_events[1]);
 				do {
 					if (MahouUI.UseJKL && !KMHook.JKLERR) {
@@ -3864,7 +3864,7 @@ namespace Mahou {
 				}
 	//			if (!MahouUI.UseJKL) // Wow, gives no sense!!
 					MahouUI.currentLayout = MahouUI.GlobalLayout = LayoutId;
-	       });
+//	       });
 		}
 		static IntPtr FindTrayToolbar() {
 	        var tray = WinAPI.FindWindow("Shell_TrayWnd", null);
