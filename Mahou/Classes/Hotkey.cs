@@ -155,6 +155,10 @@ namespace Mahou {
 					if (hotkey.ID <= (int)Hotkey.HKID.TransliterateSelection || hotkey.ID == (int)Hotkey.HKID.ShowSelectionTranslation ||
 					    hotkey.ID == (int)Hotkey.HKID.CycleCase
 					   ) {
+						if (!MahouUI.ShiftInHotkey && !MahouUI.CtrlInHotkey && !MahouUI.WinInHotkey && MahouUI.AltInHotkey) {
+							KMHook.KeybdEvent((Keys)0xE8, 0);
+							KMHook.KeybdEvent((Keys)0xE8, 2);
+						}
 						KMHook.SendModsUp(Convert.ToInt32(hotkey.Modifiers));
 					}
 					KMHook.IfKeyIsMod((Keys)hotkey.VirtualKeyCode);
