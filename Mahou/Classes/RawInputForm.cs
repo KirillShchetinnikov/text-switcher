@@ -18,14 +18,27 @@ namespace Mahou {
 	            outSize = WinAPI.GetRawInputData(m.LParam, WinAPI.RawInputCommand.Input, out input, ref size,
 	                                             Marshal.SizeOf(typeof(WinAPI.RAWINPUTHEADER)));
 	            var device = input.Header.Device.ToInt32();
-				if (device == 0 || input.Data.Keyboard.ExtraInformation == KMHook.SimulationKey) { 
+	            var ignorable = true;
+	            if (input.Data.Keyboard.VKey == (ushort)Keys.F18 ||
+		                input.Data.Keyboard.VKey == (ushort)Keys.F14 ||
+		                input.Data.Keyboard.VKey == (ushort)Keys.F20)
+				ignorable = false;
+				for (int i = 0; i != LLHook.redefines.len; i++) {
+					if (input.Data.Keyboard.VKey == (ushort)LLHook.redefines[i].v) {
+						ignorable = false; break;
+					}
+				}
+				if (ignorable && (device == 0 || input.Data.Keyboard.ExtraInformation == KMHook.SimulationKey)) {
 					Logging.Log("[RIF] Ignored key due device being 0 or ExtraInfo: " +
 					            device +
 					            " Key: " + (Keys)input.Data.Keyboard.VKey+ " MSG: " + input.Data.Keyboard.Message +
 					            " ExtraInfo: " + input.Data.Keyboard.ExtraInformation.ToUInt32().ToString("X"));
 					base.WndProc(ref m);
 					return;
-				}
+	            } else if (!ignorable) {
+					Logging.Log("[RIF] Allowed a expected redefine key: " + (Keys)input.Data.Keyboard.VKey +
+								" MSG: " + input.Data.Keyboard.Message);
+	            }
 	            if (outSize != -1) {
 	                if (input.Header.Type == WinAPI.RawInputType.Mouse)
 	            		if (input.Data.Mouse.Data.ButtonFlags != WinAPI.RawMouseButtons.None)
