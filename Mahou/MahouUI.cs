@@ -692,8 +692,10 @@ namespace Mahou {
 //					KMHook.ClearModifiers();
 				UpdateLDs();
 				// Fix for experimental alt-only + something;
-				if (!ShiftInHotkey && !CtrlInHotkey && !WinInHotkey && AltInHotkey) // probably should've been like that
-					KInputs.MakeInput(new []{KInputs.AddKey(Keys.LMenu, false)});
+				if (!ShiftInHotkey && !CtrlInHotkey && !WinInHotkey && AltInHotkey) { // probably should've been like that
+					KMHook.KeybdEvent((Keys)0xE8, 0);
+					KMHook.KeybdEvent((Keys)0xE8, 2);
+				}
 			}
 			base.WndProc(ref m);
 		}
