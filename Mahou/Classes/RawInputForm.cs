@@ -17,13 +17,21 @@ namespace Mahou {
 	            int size = Marshal.SizeOf(typeof(WinAPI.RAWINPUT));
 	            outSize = WinAPI.GetRawInputData(m.LParam, WinAPI.RawInputCommand.Input, out input, ref size,
 	                                             Marshal.SizeOf(typeof(WinAPI.RAWINPUTHEADER)));
+	            var device = input.Header.Device.ToInt32();
+				if (device == 0 || input.Data.Keyboard.ExtraInformation == KMHook.SimulationKey) { 
+					Logging.Log("[RIF] Ignored key due device being 0 or ExtraInfo: " +
+					            device +
+					            " Key: " + (Keys)input.Data.Keyboard.VKey+ " MSG: " + input.Data.Keyboard.Message +
+					            " ExtraInfo: " + input.Data.Keyboard.ExtraInformation.ToUInt32().ToString("X"));
+					base.WndProc(ref m);
+					return;
+				}
 	            if (outSize != -1) {
 	                if (input.Header.Type == WinAPI.RawInputType.Mouse)
 	            		if (input.Data.Mouse.Data.ButtonFlags != WinAPI.RawMouseButtons.None)
 	            	    	KMHook.ListenMouse((ushort)input.Data.Mouse.Data.ButtonFlags);
 	                	else 
 	            	    	KMHook.ListenMouse((ushort)input.Data.Mouse.Flags);
-	                		
 	                if (input.Header.Type == WinAPI.RawInputType.Keyboard) {
 	                	var kbd = input.Data.Keyboard;
 	                	var k = kbd.VKey;
@@ -63,12 +71,12 @@ namespace Mahou {
 			// Keyboard device
 			rids[0].UsagePage = 0x1;
             rids[0].Usage = 0x06;
-            rids[0].Flags = flag;
+            rids[0].Flags = flag | WinAPI.RawInputDeviceFlags.DevNotify;
             rids[0].WindowHandle = hwnd;
 			// Mouse device
             rids[1].UsagePage = 0x01;
             rids[1].Usage = 0x02;
-            rids[1].Flags = flag;
+            rids[1].Flags = flag | WinAPI.RawInputDeviceFlags.DevNotify;
             rids[1].WindowHandle = hwnd;
             // Registering devices
             if(!WinAPI.RegisterRawInputDevices(rids, 2, Marshal.SizeOf(typeof(WinAPI.RAWINPUTDEVICE)))) {

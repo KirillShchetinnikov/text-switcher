@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Collections.Concurrent;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Linq;
@@ -11,11 +12,11 @@ using System.Windows.Forms;
 
 namespace Mahou {
 	static class KMHook  { // Keyboard & Mouse Listeners & Event hook		#region Variables
+		public static ModsLR RepressAfter = 0;
 		public static string __ANY__ = "***ANY***", REGEXSNIP = "regex/", IGNLAYSNIP = "?~?", last_snip, snip_selection,
 							AS_IGN_RULES;
 		public static bool win, alt, ctrl, shift,
 			win_r, alt_r, ctrl_r, shift_r,
-			shiftRP, ctrlRP, altRP, winRP, //RP = Re-Press
 			awas, swas, cwas, wwas, afterEOS, afterEOL, //*was = alt/shift/ctrl was
 			keyAfterCTRL, keyAfterALT, keyAfterALTGR, keyAfterSHIFT,
 			keyAfterCTRLSHIFT, keyAfterALTSHIFT,
@@ -101,11 +102,27 @@ namespace Mahou {
 		static DICT<int, DICT<int, int>> LKDict;
 		#endregion
 		#region Keyboard, Mouse & Event hooks callbacks
+		public static bool[] KeyboardState = new bool[256];
+		public static BlockingCollection<kbd_data> lkbd_queue = new BlockingCollection<kbd_data>();
 		public static void ListenKeyboard(int vkCode, uint MSG, short Flags = 0) {
-			if (skip_kbd_events > 0) {
-				skip_kbd_events--;
-				return;
+			lkbd_queue.Add(new kbd_data{vk = vkCode, msg = MSG, flags = Flags});
+		}
+		public static void ListenKeyboardThread() {
+			try {
+			foreach (var kbd in lkbd_queue.GetConsumingEnumerable()) {
+				Logging.Log("Processing: " + kbd.vk + " " + kbd.msg);
+				if (MMain.mahou != null) {
+					MMain.mahou.BeginInvoke((MethodInvoker)delegate {
+						ListenKeyboardWorker(kbd.vk, kbd.msg, kbd.flags);
+					});
+				}
 			}
+			} catch (Exception e) {
+				Debug.WriteLine("yayayya" + e.Message + " " + e.StackTrace);
+			}
+		}
+		public static readonly UIntPtr SimulationKey = (UIntPtr)0xBEEFBEEF;
+		public static void ListenKeyboardWorker(int vkCode, uint MSG, short Flags = 0) {
 			if (skip_up != Keys.None) {
 				Debug.WriteLine("Skip up!"+skip_up);
 				if (MSG == WinAPI.WM_KEYUP || MSG == WinAPI.WM_SYSKEYUP) {
@@ -115,6 +132,12 @@ namespace Mahou {
 				}
 				return;
 			}
+			if (MSG == WinAPI.WM_SYSKEYDOWN || MSG == WinAPI.WM_KEYDOWN) {
+				KeyboardState[vkCode] = true;
+			} else if (MSG == WinAPI.WM_SYSKEYUP || MSG == WinAPI.WM_KEYUP) {
+				KeyboardState[vkCode] = false;
+			}
+			Debug.WriteLine("=============================>Key" + (Keys)vkCode + " down: " + KeyboardState[vkCode]);
 			if (altwait != Keys.None) {
 				if (alt) { alt = IsKDown(Keys.LMenu); }
 				if (alt_r) { alt_r = IsKDown(Keys.RMenu); }
@@ -1029,7 +1052,6 @@ namespace Mahou {
 		#region Functions/Struct
 		static void snipsel() {
 //			var clipr = GetClipboard(4,10);
-			skip_kbd_events+=2;
 			snip_selection = GetClipStr(); 
 			Debug.WriteLine("SEL>> "+snip_selection);
 			RestoreClipBoard();
@@ -2375,162 +2397,75 @@ namespace Mahou {
 					{15, "RCtrl+RShift"}
 				};
 				Logging.Log("[SPKEY] > Layout: " + speclayout + " Key: " + Key + " SpecKey: " + _keys[specificKey] + " Mods: " + _mods + " npre: " + npre + " keyafter: c" + keyAfterCTRL);
-				uint mooods = 0;
-				mooods += ctrl ? WinAPI.MOD_CONTROL : 0;
-				mooods += alt ? WinAPI.MOD_ALT: 0;
-				mooods += shift ? WinAPI.MOD_SHIFT : 0;
-				RePressAfter((int)mooods);
-				if (speclayout == MMain.Lang[Languages.Element.SwitchBetween]) {
-					if (specificKey == 15 && ((Key == Keys.RShiftKey && ctrl_r) ||
-					                          (Key == Keys.RControlKey && shift_r)) &&
-                      	!win && !win_r && !alt && !alt_r && !shift && !ctrl) {
-				    	_good = true;
-				    }
-					if (specificKey == 12 && Key == Keys.Tab && !ctrl && !ctrl_r && !shift_r && !shift && !win && !win_r && !alt && !alt_r) {
-						_good = true;
-					}
-					else if (specificKey == 11 && (
-						(Key == Keys.LShiftKey && ctrl) || (Key == Keys.RShiftKey && ctrl_r) || 
-						(Key == Keys.LControlKey && shift) || (Key == Keys.RControlKey && shift_r)) && !keyAfterCTRLSHIFT && !win && !win_r && !alt && !alt_r) {
-						_good = true;
-					}
-					else if (specificKey == 10 && (
-						(Key == Keys.LShiftKey && alt) || (Key == Keys.RShiftKey && alt_r) ||
-						(Key == Keys.LMenu && shift) || (Key == Keys.RMenu && shift_r)) && !keyAfterALTSHIFT && !win && !win_r && !ctrl && !ctrl_r) {
-						_good = true;
-					}
-					else if (specificKey == 8 && (Key == Keys.CapsLock || F18 || GJIME) && (shift || shift_r) && !alt && !alt_r && !ctrl && !ctrl_r) {
-						_good = true;
-					} 
-					else if (!shift && !shift_r && !alt && !alt_r && !ctrl && !ctrl_r && !win && !win_r && specificKey == 1 && 
-						    (Key == Keys.CapsLock || F18)) {
-						_good = true;
-					}
-					else if (specificKey == 2 && Key == Keys.LControlKey && !keyAfterCTRL && npre) {
-						_good = true;
-					}
-					else if (specificKey == 3 && Key == Keys.RControlKey && !keyAfterCTRL && npre) {
-						_good = true;
-					}
-					else if (specificKey == 4 && Key == Keys.LShiftKey && !keyAfterSHIFT && npre) {
-						_good = true;
-					}
-					else if (specificKey == 5 && Key == Keys.RShiftKey && !keyAfterSHIFT && npre) {
-						_good = true;
-					}
-					else if (specificKey == 6 && Key == Keys.LMenu && !keyAfterALT && npre) {
-						_good = true;
-						DoSelf(()=>{ KeybdEvent(Keys.LMenu, 0); KeybdEvent(Keys.LMenu, 2); }, "lmenu_spkey");
-					}
-					else if (specificKey == 7 && Key == Keys.RMenu && !keyAfterALT && npre) {
-						_good = true;
-						DoSelf(()=>{ KeybdEvent(Keys.RMenu, 0); KeybdEvent(Keys.RMenu, 2); }, "rmenu_spkey");
-					}
-					else if (specificKey == 9 && altgr && !keyAfterALTGR) {
-						_good = true;
-						DoSelf(()=>{ KeybdEvent(Keys.RMenu, 0); KeybdEvent(Keys.RMenu, 2); }, "altgr_spkey");
-					}
-					else if (specificKey == 13 && ((Key == Keys.RShiftKey && shift) || (Key == Keys.LShiftKey && shift_r)) &&
-					   !alt && !alt_r && !ctrl_r && !ctrl && !win && !win_r) {
-						_good = true;
-					}
-					else if (specificKey == 14 && ((Key == Keys.LMenu && ctrl) || (Key == Keys.LControlKey && alt)) &&
-					   !alt_r && !ctrl_r && !win && !win_r && !(keyAfterALT&&keyAfterCTRL)) {
-						_good = true;
-					}
-					if (_good) {
-						Logging.Log("[SPKEY] > Changing layout by "+_keys[specificKey]+" key.");
-						SendModsUp((int) mooods);
+				Debug.WriteLine("AAAAAAAAAAAAAAAAAAAAAAAAA KEY: " + Key + " " + ctrl_r + " " + shift_r);
+				Debug.WriteLine("C"+ctrl+"/"+ctrl_r+", S"+shift+"/"+shift_r+" A"+alt+"/"+alt_r + ":" +(Key == Keys.RShiftKey && ctrl_r) + " ::" +(Key == Keys.RControlKey && shift_r));
+				if (specificKey == 15 && ((Key == Keys.RShiftKey && ctrl_r) ||
+				                          (Key == Keys.RControlKey && shift_r)) &&
+                  	!win && !win_r && !alt && !alt_r && !shift && !ctrl) {
+			    	_good = true;
+			    }
+				if (specificKey == 12 && Key == Keys.Tab && !ctrl && !ctrl_r && !shift_r && !shift && !win && !win_r && !alt && !alt_r) {
+					_good = true;
+				}
+				else if (specificKey == 11 && (
+					(Key == Keys.LShiftKey && ctrl) || (Key == Keys.RShiftKey && ctrl_r) || 
+					(Key == Keys.LControlKey && shift) || (Key == Keys.RControlKey && shift_r)) && !keyAfterCTRLSHIFT && !win && !win_r && !alt && !alt_r) {
+					_good = true;
+				}
+				else if (specificKey == 10 && (
+					(Key == Keys.LShiftKey && alt) || (Key == Keys.RShiftKey && alt_r) ||
+					(Key == Keys.LMenu && shift) || (Key == Keys.RMenu && shift_r)) && !keyAfterALTSHIFT && !win && !win_r && !ctrl && !ctrl_r) {
+					_good = true;
+				}
+				else if (specificKey == 8 && (Key == Keys.CapsLock || F18 || GJIME) && (shift || shift_r) && !alt && !alt_r && !ctrl && !ctrl_r) {
+					_good = true;
+				} 
+				else if (!shift && !shift_r && !alt && !alt_r && !ctrl && !ctrl_r && !win && !win_r && specificKey == 1 && 
+					    (Key == Keys.CapsLock || F18)) {
+					_good = true;
+				}
+				else if (specificKey == 2 && Key == Keys.LControlKey && !keyAfterCTRL && npre) {
+					_good = true;
+				}
+				else if (specificKey == 3 && Key == Keys.RControlKey && !keyAfterCTRL && npre) {
+					_good = true;
+				}
+				else if (specificKey == 4 && Key == Keys.LShiftKey && !keyAfterSHIFT && npre) {
+					_good = true;
+				}
+				else if (specificKey == 5 && Key == Keys.RShiftKey && !keyAfterSHIFT && npre) {
+					_good = true;
+				}
+				else if (specificKey == 6 && Key == Keys.LMenu && !keyAfterALT && npre) {
+					_good = true;
+					DoSelf(()=>{ KeybdEvent(Keys.LMenu, 0); KeybdEvent(Keys.LMenu, 2); }, "lmenu_spkey");
+				}
+				else if (specificKey == 7 && Key == Keys.RMenu && !keyAfterALT && npre) {
+					_good = true;
+					DoSelf(()=>{ KeybdEvent(Keys.RMenu, 0); KeybdEvent(Keys.RMenu, 2); }, "rmenu_spkey");
+				}
+				else if (specificKey == 9 && altgr && !keyAfterALTGR) {
+					_good = true;
+					DoSelf(()=>{ KeybdEvent(Keys.RMenu, 0); KeybdEvent(Keys.RMenu, 2); }, "altgr_spkey");
+				}
+				else if (specificKey == 13 && ((Key == Keys.RShiftKey && shift) || (Key == Keys.LShiftKey && shift_r)) &&
+				   !alt && !alt_r && !ctrl_r && !ctrl && !win && !win_r) {
+					_good = true;
+				}
+				else if (specificKey == 14 && ((Key == Keys.LMenu && ctrl) || (Key == Keys.LControlKey && alt)) &&
+				   !alt_r && !ctrl_r && !win && !win_r && !(keyAfterALT&&keyAfterCTRL)) {
+					_good = true;
+				}
+				if (_good) {
+					Logging.Log("[SPKEY] > Changing layout by "+_keys[specificKey]+" key.");
+					if (speclayout == MMain.Lang[Languages.Element.SwitchBetween]) {
 						ChangeLayout();
-						AS_IGN_fun();
-						RePress();
-				    	return;
-					}
-//							if (catched) {
-//			       			    if (Key == Keys.LMenu)
-//									DoSelf(()=>{ Thread.Sleep(150); KeybdEvent(Keys.LMenu, 0); KeybdEvent(Keys.LMenu, 2); });
-//			       			    if (Key == Keys.RMenu)
-//									DoSelf(()=>{ Thread.Sleep(150); KeybdEvent(Keys.RMenu, 0); KeybdEvent(Keys.RMenu, 2); });
-//							}
-					#endregion
-				} else {
-					#region By layout switch
-					var matched = false;
-					if (specificKey == 12 && Key == Keys.Tab && !ctrl && !ctrl_r && !shift_r && !shift && !win && !win_r && !alt && !alt_r) {
-						_good = true;
-					}
-					else if (specificKey == 11 && (
-						(Key == Keys.LShiftKey && ctrl) || (Key == Keys.RShiftKey && ctrl_r) || 
-						(Key == Keys.LControlKey && shift) || (Key == Keys.RControlKey && shift_r)) && !keyAfterCTRLSHIFT && !win && !win_r && !alt && !alt_r) {
-						_good = true;
-					}
-					else if (specificKey == 10 && (
-						(Key == Keys.LShiftKey && alt) || (Key == Keys.RShiftKey && alt_r) ||
-						(Key == Keys.LMenu && shift) || (Key == Keys.RMenu && shift_r)) && !keyAfterALTSHIFT && !win && !win_r && !ctrl && !ctrl_r) {
-						_good = true;
-					}
-					else if (specificKey == 8 && (Key == Keys.CapsLock || F18 || GJIME) && (shift || shift_r) && !alt && !alt_r && !ctrl && !ctrl_r) {
-						_good = true;
-					}
-					else if (specificKey == 1 && (Key == Keys.CapsLock || F18)) {
-						_good = true;
-					}
-					else if (specificKey == 2 && Key == Keys.LControlKey && !keyAfterCTRL && npre) {
-						_good = true;
-					}
-					else if (specificKey == 3 && Key == Keys.RControlKey && !keyAfterCTRL && npre) {
-						_good = true;
-					}
-					else if (specificKey == 4 && Key == Keys.LShiftKey && !keyAfterSHIFT && npre) {
-						_good = true;
-					}
-					else if (specificKey == 5 && Key == Keys.RShiftKey && !keyAfterSHIFT && npre) {
-						_good = true;
-					}
-					else if (specificKey == 6 && Key == Keys.LMenu && !keyAfterALT && npre) {
-						_good = true;
-						DoSelf(()=>{ KeybdEvent(Keys.LMenu, 0); KeybdEvent(Keys.LMenu, 2); }, "lmenu_spkey");
-				    	return;
-					}
-					else if (specificKey == 7 && Key == Keys.RMenu && !keyAfterALT && npre) {
-						_good = true;
-						DoSelf(()=>{ KeybdEvent(Keys.RMenu, 0); KeybdEvent(Keys.RMenu, 2); }, "rmenu_spkey");
-				    	return;
-					}
-					else if (specificKey == 9 && altgr && !keyAfterALTGR) {
-						_good = true;
-						DoSelf(()=>{ KeybdEvent(Keys.RMenu, 0); KeybdEvent(Keys.RMenu, 2); }, "altgr_spkey");
-				    	return;
-					}
-					else if (specificKey == 13 && ((Key == Keys.RShiftKey && shift) || (Key == Keys.LShiftKey && shift_r)) &&
-					   !alt && !alt_r && !ctrl_r && !ctrl && !win && !win_r) {
-						_good = true;
-					}
-					else if (specificKey == 14 && ((Key == Keys.LMenu && ctrl) || (Key == Keys.LControlKey && alt)) &&
-					    !alt_r && !ctrl_r && !win && !win_r && !(keyAfterALT&&keyAfterCTRL)) {
-						_good = true;
-					}
-					if (_good) {
-						Logging.Log("[SPKEY] > Switching to specific layout by "+_keys[specificKey]+" key.");
-						SendModsUp((int) mooods);
+					} else {
+						Logging.Log("[SPKEY] > Available layout from string ["+speclayout+"] & id ["+i+"].");
 						ChangeToLayout(Locales.ActiveWindow(), Locales.GetLocaleFromString(speclayout).uId);
-						matched = true;
-						AS_IGN_fun();
-						RePress();
-				    	return;
 					}
-					try {
-						if (matched) {
-							Logging.Log("[SPKEY] > Available layout from string ["+speclayout+"] & id ["+i+"].");
-							//Fix for alt-show-menu in programs
-//				       			    if (Key == Keys.LMenu)
-//										DoSelf(()=>{ KeybdEvent(Keys.LMenu, 0); KeybdEvent(Keys.LMenu, 2); });
-//				       			    if (Key == Keys.RMenu)
-//										DoSelf(()=>{ KeybdEvent(Keys.RMenu, 0); KeybdEvent(Keys.RMenu, 2); });
-						}
-					} catch { 
-						Logging.Log("[SPKEY] > No layout available from string ["+speclayout+"] & id ["+i+"]."); 
-					}
+					AS_IGN_fun();
+			    	return;
 				}
 				#endregion
 			}
@@ -3338,31 +3273,40 @@ namespace Mahou {
 		public static void RePress()  {
 			DoSelf(() => {
 				//Repress's modifiers by RePress variables
-				if (shiftRP) {
-					skip_kbd_events++;
+				if (ModifierExists(RepressAfter, ModsLR.LShift) && IsKDown(Keys.LShiftKey)) {
 					KeybdEvent(Keys.LShiftKey, 0);
 					shift = swas = true;
-					shiftRP = false;
 				}
-				if (altRP) {
-					skip_kbd_events++;
+				if (ModifierExists(RepressAfter, ModsLR.RShift) && IsKDown(Keys.RShiftKey)) {
+					KeybdEvent(Keys.RShiftKey, 0);
+					shift_r = swas = true;
+				}
+				if (ModifierExists(RepressAfter, ModsLR.LAlt) && IsKDown(Keys.LMenu)) {
 					KeybdEvent(Keys.LMenu, 0);
 					alt = awas = true;
-					altRP = false;
 				}
-				if (ctrlRP) {
-					skip_kbd_events++;
+				if (ModifierExists(RepressAfter, ModsLR.RAlt) && IsKDown(Keys.RMenu)) {
+					KeybdEvent(Keys.RMenu, 0);
+					alt_r = awas = true;
+				}
+				if (ModifierExists(RepressAfter, ModsLR.LCtrl) && IsKDown(Keys.LControlKey)) {
 					KeybdEvent(Keys.LControlKey, 0);
 					ctrl = cwas = true;
-					ctrlRP = false;
 				}
-				if (winRP) {
-					skip_kbd_events++;
+				if (ModifierExists(RepressAfter, ModsLR.RCtrl) && IsKDown(Keys.RControlKey)) {
+					KeybdEvent(Keys.RControlKey, 0);
+					ctrl_r = cwas = true;
+				}
+				if (ModifierExists(RepressAfter, ModsLR.LWin) && IsKDown(Keys.LWin)) {
 					KeybdEvent(Keys.LWin, 0);
 					win = wwas = true;
-					winRP = false;
 				}
-			       }, "repress");
+				if (ModifierExists(RepressAfter, ModsLR.RWin) && IsKDown(Keys.RWin)) {
+					KeybdEvent(Keys.RWin, 0);
+					win_r = wwas = true;
+				}
+				RepressAfter = ModsLR.None;
+	        }, "repress");
 		}
 		/// <summary>
 		/// Do action without RawInput listeners(e.g. not catch).
@@ -3382,20 +3326,20 @@ namespace Mahou {
 			} else {
 				Debug.WriteLine(pt+ mn);
 //				MMain.mahou.Invoke((MethodInvoker)delegate {
-				if (LLHook._ACTIVE)  { LLHook.UnSet(); } 
+//				if (LLHook._ACTIVE)  { LLHook.UnSet(); }
 				if (MMain.mahou != null) { MMain.mahou.UnregisterHotkeys(); }
 //			});
-				if (MMain.rif != null)
-					MMain.rif.RegisterRawInputDevices(IntPtr.Zero, WinAPI.RawInputDeviceFlags.Remove);
+//				if (MMain.rif != null)
+//					MMain.rif.RegisterRawInputDevices(IntPtr.Zero, WinAPI.RawInputDeviceFlags.Remove);
 				selfie = true;
 				busy_on = mn;
 				self_action();
 //				MMain.mahou.Invoke((MethodInvoker)delegate {
-				if (LLHook._ACTIVE) { LLHook.Set(); }
+//				if (LLHook._ACTIVE) { LLHook.Set(); }
 				if (MMain.mahou != null) { MMain.mahou.RegisterHotkeys(); }
 //				                   });
-				if (MMain.rif != null)
-					MMain.rif.RegisterRawInputDevices(MMain.rif.Handle);
+//				if (MMain.rif != null)
+//					MMain.rif.RegisterRawInputDevices(MMain.rif.Handle);
 				selfie = false;
 				Debug.WriteLine(pt+ "end " + mn);
 			}
@@ -4050,6 +3994,13 @@ namespace Mahou {
 		public static void CycleEmulateLayoutSwitch() {
 			Debug.WriteLine(">> CELS");
 			DoSelf(() => {
+				StoreCurrentModifiers();
+				uint mooods = 0;
+				if (ctrl||ctrl_r) mooods += WinAPI.MOD_CONTROL;
+				if (shift||shift_r) mooods += WinAPI.MOD_SHIFT;
+				if (alt||alt_r) mooods += WinAPI.MOD_ALT;
+				if (win||win_r) mooods += WinAPI.MOD_WIN;
+				SendModsUp((int)mooods);
 				if (MahouUI.EmulateLSType == "Alt+Shift") {
 					Logging.Log("Changing layout using cycle mode by simulating key press [Alt+Shift].");
 					//Emulate Alt+Shift
@@ -4065,6 +4016,7 @@ namespace Mahou {
 					KInputs.MakeInput(KInputs.AddPress(Keys.Space), (int)WinAPI.MOD_WIN);
 					Thread.Sleep(50); //Important!
 				}
+				RePress();
 				if (!MahouUI.UseJKL || KMHook.JKLERR)
 					DoLater(() => { MahouUI.currentLayout = MahouUI.GlobalLayout = Locales.GetCurrentLocale(); }, 25);
 	       }, "cycle emulate layout switch");
@@ -4183,17 +4135,43 @@ namespace Mahou {
 		public static void KeybdEvent(Keys key, int flags)  { // 			//Do not remove this line, it needed for "Left Control Switch Layout" to work properly
 //			Thread.Sleep(15);
 			var sc = (uint)WinAPI.MapVirtualKey((uint)key, 4);
-			Debug.WriteLine("scan" + (sc>>8));
-			WinAPI.keybd_event((byte)key, (byte)(sc & 0xff), flags | ((sc >> 8) != 0 ? 1 : 0), 0);
+			Debug.WriteLine("simulatingkey" + key);
+			WinAPI.keybd_event((byte)key, (byte)(sc & 0xff), (uint)(flags | ((sc >> 8) != 0 ? 1 : 0)), SimulationKey);
 		}
-		public static void RePressAfter(int mods) {
-			ctrlRP = Hotkey.ContainsModifier(mods, (int)WinAPI.MOD_CONTROL);
-			shiftRP = Hotkey.ContainsModifier(mods, (int)WinAPI.MOD_SHIFT);
-			altRP = Hotkey.ContainsModifier(mods, (int)WinAPI.MOD_ALT);
-			winRP = Hotkey.ContainsModifier(mods, (int)WinAPI.MOD_WIN);
+		[Flags]
+		public enum ModsLR {
+		    None   = 0,
+		    LCtrl  = 1 << 0, // 0x01 (1)
+		    RCtrl  = 1 << 1, // 0x02 (2)
+		    LShift = 1 << 2, // 0x04 (4)
+		    RShift = 1 << 3, // 0x08 (8)
+		    LAlt   = 1 << 4, // 0x10 (16)
+		    RAlt   = 1 << 5, // 0x20 (32)
+		    LWin   = 1 << 6, // 0x40 (64)
+		    RWin   = 1 << 7  // 0x80 (128)
+		}
+		public static bool ModifierExists(ModsLR mods, ModsLR seek) {
+			return (mods & seek) != 0;
+		}
+		public static bool ModifiersEquals(ModsLR mods, ModsLR seek) {
+			return (mods & seek) == seek;
+		}
+		public static void StoreCurrentModifiers() {
+			RepressAfter |= ctrl ? ModsLR.LCtrl : 0;
+			RepressAfter |= ctrl_r ? ModsLR.RCtrl : 0;
+			RepressAfter |= shift ? ModsLR.LShift : 0;
+			RepressAfter |= shift_r ? ModsLR.RShift : 0;
+			RepressAfter |= alt ? ModsLR.LAlt : 0;
+			RepressAfter |= alt_r ? ModsLR.RAlt : 0;
+			RepressAfter |= win ? ModsLR.LWin : 0;
+			RepressAfter |= win_r ? ModsLR.RWin : 0;
 		}
 		public static bool IsKDown(Keys k) {
-			return (WinAPI.GetAsyncKeyState((int)k) & 0x8000) != 0;
+//			var x = WinAPI.GetAsyncKeyState((int)k);
+//			Debug.WriteLine(k + " X: " + x);
+//			Debug.WriteLine("Keyboard state: " + LLHook.KeyboardState[(int)k]);
+			return KeyboardState[(int)k];
+//			return (x & 0x8000) != 0;
 		}
 		public static void WaitKey2Breleased(Keys key) {
 			bool k = true;
@@ -4278,7 +4256,8 @@ namespace Mahou {
 				}
 				if (Hotkey.ContainsModifier(modstoup, (int)WinAPI.MOD_ALT)) {
 	       			if (IsKDown(Keys.RMenu)) {
-	       				KInputs.MakeInput(KInputs.AddPress(Keys.LControlKey));
+						KeybdEvent((Keys)0xE8, 0);
+						KeybdEvent((Keys)0xE8, 2);
 						KMHook.KeybdEvent(Keys.RMenu, 2); // Right Alt Up
 						state[(int)Keys.RMenu] |= 0x80;
 						alt_r = false;
@@ -4286,7 +4265,8 @@ namespace Mahou {
 						modsUP += "RAlt,";
 		       		}
 	       			if (IsKDown(Keys.LMenu)) {
-	       				KInputs.MakeInput(KInputs.AddPress(Keys.LControlKey)); // stop menu focus
+						KeybdEvent((Keys)0xE8, 0);
+						KeybdEvent((Keys)0xE8, 2);
 						KMHook.KeybdEvent(Keys.LMenu, 2); // Left Alt Up
 						state[(int)Keys.LMenu] |= 0x80;
 						alt = false;
@@ -4676,6 +4656,11 @@ namespace Mahou {
 			public string cls;
 			public IntPtr hwnd;
 			public Process proc;
+		}
+		public struct kbd_data {
+			public int vk;
+			public uint msg;
+			public short flags;
 		}
 		#endregion
 	}

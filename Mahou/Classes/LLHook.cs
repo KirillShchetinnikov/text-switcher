@@ -91,6 +91,11 @@ namespace Mahou {
 			if (MMain.mahou == null || nCode < 0) return WinAPI.CallNextHookEx(_LLHook_ID, nCode, wParam, lParam);
 			if (KMHook.ExcludedProgram() && !MahouUI.ChangeLayoutInExcluded) 
 				return WinAPI.CallNextHookEx(_LLHook_ID, nCode, wParam, lParam);
+			var KK = (WinAPI.KBDLLHOOKSTRUCT)Marshal.PtrToStructure(lParam, typeof(WinAPI.KBDLLHOOKSTRUCT));
+			if (KK.ExtraInfo == KMHook.SimulationKey) {
+				Logging.Log("[LLHook] Ignored key due to extrainfo: " + KK.ExtraInfo.ToUInt32().ToString("X") + " Key: " + (Keys)KK.Vk + " MSG: " + wParam);
+				return WinAPI.CallNextHookEx(_LLHook_ID, nCode, wParam, lParam);
+			}
 			var vk = Marshal.ReadInt32(lParam);
 			var Key = (Keys)vk;
 			if (MahouUI.BlockAltUpNOW) {
@@ -102,10 +107,16 @@ namespace Mahou {
 				}
 			}
 			SetModifs(Key, wParam);
+			uint MSG = (uint)wParam;
+			if (MSG == WinAPI.WM_SYSKEYDOWN || MSG == WinAPI.WM_KEYDOWN) {
+				KMHook.KeyboardState[vk] = true;
+			} else if (MSG == WinAPI.WM_SYSKEYUP || MSG == WinAPI.WM_KEYUP) {
+				KMHook.KeyboardState[vk] = false;
+			}
+			Debug.WriteLine("--------------------------------->Key" + (Keys)vk + " down: " + KMHook.KeyboardState[vk]);
 			if ((alt || alt) && (shift || shift_r) && Key == Keys.Tab) { // mysterious Alt+Shift+Tab, sends Shift Up before Tab down!?
 				KMHook.skip_kbd_events++;
 			}
-			Debug.WriteLine("Alive" + vk + " :: " +wParam);
 			#region Redefines
 			if (redefines.len > 0) {
 				var modsstr = KMHook.GetModsStr(ctrl,ctrl_r,shift,shift_r,alt,alt_r,win,win_r).Replace("+"," ").Replace("  ", "").ToLower();
@@ -236,7 +247,7 @@ namespace Mahou {
 				if (KMHook.c_snip.Count > 0) {
 					var t = MMain.mahou.SnippetsExpandType == "Tab";
 					if (t && Key == Keys.Tab && !shift && !alt && !win && !ctrl && !shift_r && !alt_r && !ctrl_r && !win_r) {
-						WinAPI.keybd_event((byte)Keys.F14, (byte)Keys.F14, 0, 0);
+						KMHook.KeybdEvent(Keys.F14, 0);
 						return (IntPtr)1; // Disable event
 					}
 					if (!t && MMain.mahou.SnippetsExpandType != "Space" && wParam == (IntPtr)WinAPI.WM_KEYDOWN || wParam == (IntPtr)WinAPI.WM_SYSKEYDOWN) {
@@ -246,7 +257,7 @@ namespace Mahou {
 						Debug.WriteLine("Checking SnippetsExpOther: [" + ms + "] == [" + MMain.mahou.SnippetsExpKeyOther + "] => " + othmatch);
 						if (othmatch) {
 							KMHook.ClearModifiers();
-							WinAPI.keybd_event((byte)Keys.F20, (byte)Keys.F20, 0, 0);
+							KMHook.KeybdEvent(Keys.F20, 0);
 							return (IntPtr)1;
 						}
 					}
@@ -291,7 +302,7 @@ namespace Mahou {
 					var flags = (int)(KInputs.IsExtended(Key) ? WinAPI.KEYEVENTF_EXTENDEDKEY : 0);
 					if (wParam == (IntPtr)WinAPI.WM_KEYUP)
 						flags |= (int)WinAPI.KEYEVENTF_KEYUP;
-					WinAPI.keybd_event((byte)Keys.F18, (byte)Keys.F18, flags , 0);
+					KMHook.KeybdEvent(Keys.F18, flags);
 					return (IntPtr)1; // Disable event
 				}
 	//			Debug.WriteLine(Marshal.GetLastWin32Error());

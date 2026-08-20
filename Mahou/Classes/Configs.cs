@@ -572,7 +572,7 @@ namespace Mahou {
             CheckBool("Functions", "ConvertSelectionLayoutSwitchingPlus", "false");
             CheckBool("Functions", "AddOneEnterToLastWord", "false");
             CheckBool("Functions", "AddOneSpaceToLastWord", "true");
-            CheckBool("Functions", "RePress", "false");
+            CheckBool("Functions", "RePress", "true");
             CheckBool("Functions", "ReSelect", "true");
             CheckBool("Functions", "ConvertSelectionLayoutSwitching", "false");
             CheckBool("Functions", "TrayIconVisible", "true");

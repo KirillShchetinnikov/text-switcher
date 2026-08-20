@@ -81,7 +81,9 @@ public static class WinAPI {
 	    /// <summary>If set, the application-defined keyboard device hotkeys are not handled. However, the system hotkeys; for example, ALT+TAB and CTRL+ALT+DEL, are still handled. By default, all keyboard hotkeys are handled. NoHotKeys can be specified even if NoLegacy is not specified and WindowHandle is NULL.</summary>
 	    NoHotKeys = 0x00000200,
 	    /// <summary>If set, application keys are handled.  NoLegacy must be specified.  Keyboard only.</summary>
-	    AppKeys = 0x00000400
+	    AppKeys = 0x00000400,
+	    /// <summary>If set, this enables the caller to receive WM_INPUT_DEVICE_CHANGE notifications for device arrival and device removal. (Vista+)</summary>
+	    DevNotify = 0x00002000
 	}
 	public enum RawInputType {
         Mouse = 0,	
@@ -175,7 +177,7 @@ public static class WinAPI {
 		public short Reserved;
 		public ushort VKey;
 		public uint   Message;
-		public UInt32  ExtraInformation;
+		public UIntPtr  ExtraInformation;
 	}
     [StructLayout(LayoutKind.Sequential)]
 	public struct RAWHID {
@@ -349,9 +351,7 @@ public static class WinAPI {
 	[DllImport("user32.dll")]
 	public static extern ushort GetAsyncKeyState(int vKey);
 	[DllImport("user32.dll", CharSet = CharSet.Auto, ExactSpelling = true)]
-	public static extern void keybd_event(byte bVk, byte bScan, int dwFlags, int extraInfo);
-	[DllImport("user32.dll", CharSet = CharSet.Auto, ExactSpelling = true)]
-	public static extern void keybd_event(byte bVk, byte bScan, uint dwFlags, uint extraInfo);
+	public static extern void keybd_event(byte bVk, byte bScan, uint dwFlags, UIntPtr extraInfo);
 	[DllImport("kernel32.dll", CharSet = CharSet.Auto, SetLastError = true)]
 	public static extern IntPtr GetModuleHandle(string lpModuleName);
 	[return: MarshalAs(UnmanagedType.Bool)]
@@ -633,8 +633,16 @@ public static class WinAPI {
         public UInt16 Scan;
         public UInt32 Flags;
         public UInt32 Time;
-        public IntPtr ExtraInfo;
+        public UIntPtr ExtraInfo;
     }
+	[StructLayout(LayoutKind.Sequential)]
+	public struct KBDLLHOOKSTRUCT {
+	    public UInt32 Vk;
+	    public UInt32 ScanCode;
+	    public UInt32 Flags;
+	    public UInt32 Time;
+	    public UIntPtr ExtraInfo;
+	}
     public struct MOUSEINPUT {
         public Int32 X;
         public Int32 Y;

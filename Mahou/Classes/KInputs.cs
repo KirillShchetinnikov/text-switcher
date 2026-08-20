@@ -24,7 +24,7 @@ namespace Mahou {
 	                                               (WinAPI.KEYEVENTF_KEYUP | WinAPI.KEYEVENTF_EXTENDEDKEY)) : 
 	                    							(down ? 0 : WinAPI.KEYEVENTF_KEYUP),
 	                    Scan = scan,
-	                    ExtraInfo = IntPtr.Zero,
+	                    ExtraInfo = KMHook.SimulationKey,
 	                    Time = 0
 	                }
 	            }
@@ -118,7 +118,7 @@ namespace Mahou {
 	                    	Vk = MahouUI.GuessKeyCodeFix ? resultvk : (ushort)0,
 	                        Flags = (UInt32)(WinAPI.KEYEVENTF_UNICODE),
 	                        Scan = (UInt16)s,
-	                        ExtraInfo = IntPtr.Zero,
+	                        ExtraInfo = KMHook.SimulationKey,
 	                        Time = 0
 	                    }
 	                }
@@ -130,7 +130,7 @@ namespace Mahou {
 	                    	Vk = MahouUI.GuessKeyCodeFix ? resultvk : (ushort)0,
 	                        Flags = (UInt32)(WinAPI.KEYEVENTF_UNICODE | WinAPI.KEYEVENTF_KEYUP),
 	                        Scan = (UInt16)s,
-	                        ExtraInfo = IntPtr.Zero,
+	                        ExtraInfo = KMHook.SimulationKey,
 	                        Time = 0
 	                    }
 	                }

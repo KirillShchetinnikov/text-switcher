@@ -149,7 +149,7 @@ namespace Mahou {
 					if (MahouUI.BlockHKWithCtrl && ContainsModifier((int)hotkey.Modifiers, (int)WinAPI.MOD_CONTROL)) { } else {
 						if (hotkey.Modifiers > 0 && MahouUI.RePress) {
 							KMHook.hotkeywithmodsfired = true;
-							KMHook.RePressAfter(Convert.ToInt32(hotkey.Modifiers));
+							KMHook.StoreCurrentModifiers();
 						}
 					}
 					if (hotkey.ID <= (int)Hotkey.HKID.TransliterateSelection || hotkey.ID == (int)Hotkey.HKID.ShowSelectionTranslation ||

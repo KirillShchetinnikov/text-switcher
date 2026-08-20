@@ -166,6 +166,8 @@ namespace Mahou
 				MyConfs.WriteToDisk();
 //				if (!string.IsNullOrEmpty(MahouUI.MainLayout1))
 				MahouUI.GlobalLayout = MahouUI.currentLayout = Locales.GetCurrentLocale();
+				Logging.Log("Starting dedicated keyboard events processing thread...");
+				System.Threading.Tasks.Task.Run(()=>KMHook.ListenKeyboardThread());
 				Application.Run();
 			}
 		}
