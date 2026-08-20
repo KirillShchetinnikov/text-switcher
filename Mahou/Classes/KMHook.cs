@@ -3271,6 +3271,7 @@ namespace Mahou {
 		/// Re-presses modifiers you hold when hotkey fired(due to SendModsUp()).
 		/// </summary>
 		public static void RePress()  {
+			if (!MahouUI.RePress) return;
 			DoSelf(() => {
 				//Repress's modifiers by RePress variables
 				if (ModifierExists(RepressAfter, ModsLR.LShift) && IsKDown(Keys.LShiftKey)) {

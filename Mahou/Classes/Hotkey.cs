@@ -163,8 +163,7 @@ namespace Mahou {
 					}
 					KMHook.IfKeyIsMod((Keys)hotkey.VirtualKeyCode);
 					hkAction();
-					if (MahouUI.RePress)
-						KMHook.RePress();
+					KMHook.RePress();
 				} else if (hotkey.Double) {
 					Logging.Log("Waiting for second hotkey ["+Enum.GetName(typeof(HKID), hkID) +"] press.");
 					hkOK = true;
