@@ -30,7 +30,7 @@ namespace Mahou {
 				if (ignorable && (input.Header.Device == IntPtr.Zero || input.Data.Keyboard.ExtraInformation == KMHook.SimulationKey)) {
 					Logging.Log("[RIF] Ignored key due device being 0 or ExtraInfo: " +
 					            " Key: " + (Keys)input.Data.Keyboard.VKey+ " MSG: " + input.Data.Keyboard.Message +
-					            " ExtraInfo: " + input.Data.Keyboard.ExtraInformation.ToUInt32().ToString("X"));
+					            " ExtraInfo: " + input.Data.Keyboard.ExtraInformation.ToUInt64().ToString("X"));
 					base.WndProc(ref m);
 					return;
 	            } else if (!ignorable) {
