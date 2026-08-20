@@ -177,7 +177,7 @@ public static class WinAPI {
 		public short Reserved;
 		public ushort VKey;
 		public uint   Message;
-		public UIntPtr  ExtraInformation;
+		public uint  ExtraInformation;
 	}
     [StructLayout(LayoutKind.Sequential)]
 	public struct RAWHID {
