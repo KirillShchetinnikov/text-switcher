@@ -152,6 +152,7 @@ namespace Mahou {
 							KMHook.StoreCurrentModifiers();
 						}
 					}
+					KMHook.StoreCurrentModifiers();
 					if (hotkey.ID <= (int)Hotkey.HKID.TransliterateSelection || hotkey.ID == (int)Hotkey.HKID.ShowSelectionTranslation ||
 					    hotkey.ID == (int)Hotkey.HKID.CycleCase
 					   ) {
