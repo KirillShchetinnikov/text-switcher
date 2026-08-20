@@ -17,7 +17,6 @@ namespace Mahou {
 	            int size = Marshal.SizeOf(typeof(WinAPI.RAWINPUT));
 	            outSize = WinAPI.GetRawInputData(m.LParam, WinAPI.RawInputCommand.Input, out input, ref size,
 	                                             Marshal.SizeOf(typeof(WinAPI.RAWINPUTHEADER)));
-	            var device = input.Header.Device.ToInt32();
 	            var ignorable = true;
 	            if (input.Data.Keyboard.VKey == (ushort)Keys.F18 ||
 		                input.Data.Keyboard.VKey == (ushort)Keys.F14 ||
@@ -28,9 +27,8 @@ namespace Mahou {
 						ignorable = false; break;
 					}
 				}
-				if (ignorable && (device == 0 || input.Data.Keyboard.ExtraInformation == KMHook.SimulationKey)) {
+				if (ignorable && (input.Header.Device == IntPtr.Zero || input.Data.Keyboard.ExtraInformation == KMHook.SimulationKey)) {
 					Logging.Log("[RIF] Ignored key due device being 0 or ExtraInfo: " +
-					            device +
 					            " Key: " + (Keys)input.Data.Keyboard.VKey+ " MSG: " + input.Data.Keyboard.Message +
 					            " ExtraInfo: " + input.Data.Keyboard.ExtraInformation.ToUInt32().ToString("X"));
 					base.WndProc(ref m);
