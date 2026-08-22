@@ -3277,34 +3277,42 @@ namespace Mahou {
 				if (ModifierExists(RepressAfter, ModsLR.LShift) && IsKDown(Keys.LShiftKey)) {
 					KeybdEvent(Keys.LShiftKey, 0);
 					shift = swas = true;
+					LLHook.SetModifier(WinAPI.MOD_SHIFT, true);
 				}
 				if (ModifierExists(RepressAfter, ModsLR.RShift) && IsKDown(Keys.RShiftKey)) {
 					KeybdEvent(Keys.RShiftKey, 0);
 					shift_r = swas = true;
+					LLHook.SetModifier(WinAPI.MOD_SHIFT, true, false);
 				}
 				if (ModifierExists(RepressAfter, ModsLR.LAlt) && IsKDown(Keys.LMenu)) {
 					KeybdEvent(Keys.LMenu, 0);
 					alt = awas = true;
+					LLHook.SetModifier(WinAPI.MOD_ALT, true);
 				}
 				if (ModifierExists(RepressAfter, ModsLR.RAlt) && IsKDown(Keys.RMenu)) {
 					KeybdEvent(Keys.RMenu, 0);
 					alt_r = awas = true;
+					LLHook.SetModifier(WinAPI.MOD_ALT, true, false);
 				}
 				if (ModifierExists(RepressAfter, ModsLR.LCtrl) && IsKDown(Keys.LControlKey)) {
 					KeybdEvent(Keys.LControlKey, 0);
 					ctrl = cwas = true;
+					LLHook.SetModifier(WinAPI.MOD_CONTROL, true);
 				}
 				if (ModifierExists(RepressAfter, ModsLR.RCtrl) && IsKDown(Keys.RControlKey)) {
 					KeybdEvent(Keys.RControlKey, 0);
 					ctrl_r = cwas = true;
+					LLHook.SetModifier(WinAPI.MOD_CONTROL, true, false);
 				}
 				if (ModifierExists(RepressAfter, ModsLR.LWin) && IsKDown(Keys.LWin)) {
 					KeybdEvent(Keys.LWin, 0);
 					win = wwas = true;
+					LLHook.SetModifier(WinAPI.MOD_WIN, true);
 				}
 				if (ModifierExists(RepressAfter, ModsLR.RWin) && IsKDown(Keys.RWin)) {
 					KeybdEvent(Keys.RWin, 0);
 					win_r = wwas = true;
+					LLHook.SetModifier(WinAPI.MOD_WIN, true, false);
 				}
 				RepressAfter = ModsLR.None;
 	        }, "repress");
@@ -4186,7 +4194,7 @@ namespace Mahou {
 		/// Sends modifiers up by modstoup array. 
 		/// </summary>
 		/// <param name="modstoup">Array of modifiers which will be send up. 0 = ctrl, 1 = shift, 2 = alt.</param>
-		public static void SendModsUp(int modstoup, bool waitwin = false)  { //			//These three below are needed to release all modifiers, so even if you will still hold any of it
+		public static void SendModsUp(int modstoup, bool waitwin = false, bool force = false)  { //			//These three below are needed to release all modifiers, so even if you will still hold any of it
 			//it will skip them and do as it must.
 			if (modstoup <= 0) return;
 			Debug.WriteLine(">> SMU: " + Hotkey.GetMods(modstoup));
@@ -4205,7 +4213,7 @@ namespace Mahou {
 						state[(int)Keys.RWin] |= 0x80;
 						modsUP += "LWin,RWin,";
 		       		} else {
-		       			if (IsKDown(Keys.LWin)) {
+		       			if (IsKDown(Keys.LWin) || force) {
 		       				KInputs.MakeInput(KInputs.AddPress(Keys.LControlKey));
 							KMHook.KeybdEvent(Keys.LWin, 2); // Left Win Up
 							state[(int)Keys.LWin] |= 0x80;
@@ -4213,7 +4221,7 @@ namespace Mahou {
 							LLHook.SetModifier(WinAPI.MOD_WIN, false);
 							modsUP += "LWin,";
 		       			}
-		       			if (IsKDown(Keys.RWin)) {
+		       			if (IsKDown(Keys.RWin) || force) {
 		       				KInputs.MakeInput(KInputs.AddPress(Keys.LControlKey));
 							KMHook.KeybdEvent(Keys.RWin, 2); // Right Win Up
 							state[(int)Keys.RWin] |= 0x80;
@@ -4224,14 +4232,16 @@ namespace Mahou {
 		       		}
 				}
 				if (Hotkey.ContainsModifier(modstoup, (int)WinAPI.MOD_SHIFT)) {
-	       			if (IsKDown(Keys.RShiftKey)) {
+	       			if (IsKDown(Keys.RShiftKey) || force) {
 						KMHook.KeybdEvent(Keys.RShiftKey, 2); // Right Shift Up
 						state[(int)Keys.RShiftKey] |= 0x80;
 						shift_r = false;
 						LLHook.SetModifier(WinAPI.MOD_SHIFT, false, false);
 						modsUP += "RShift,";
+		       		} else {
+		       			Debug.WriteLine("RShift is not down...");
 		       		}
-	       			if (IsKDown(Keys.LShiftKey)) {
+	       			if (IsKDown(Keys.LShiftKey) || force) {
 						KMHook.KeybdEvent(Keys.LShiftKey, 2); // Left Shift Up
 						state[(int)Keys.LShiftKey] |= 0x80;
 						LLHook.SetModifier(WinAPI.MOD_SHIFT, false);
@@ -4240,14 +4250,14 @@ namespace Mahou {
 					}
 				}
 				if (Hotkey.ContainsModifier(modstoup, (int)WinAPI.MOD_CONTROL)) {
-	       			if (IsKDown(Keys.RControlKey)) {
+	       			if (IsKDown(Keys.RControlKey) || force) {
 						KMHook.KeybdEvent(Keys.RControlKey, 2); // Right Control Up
 						state[(int)Keys.RControlKey] |= 0x80;
 						ctrl_r = false;
 						LLHook.SetModifier(WinAPI.MOD_CONTROL, false);
 						modsUP += "RCtrl,";
 			       	}
-	       			if (IsKDown(Keys.LControlKey)) {
+	       			if (IsKDown(Keys.LControlKey) || force) {
 						KMHook.KeybdEvent(Keys.LControlKey, 2); // Left Control Up
 						state[(int)Keys.LControlKey] |= 0x80;
 						ctrl = false;
@@ -4256,7 +4266,7 @@ namespace Mahou {
 		       		}
 				}
 				if (Hotkey.ContainsModifier(modstoup, (int)WinAPI.MOD_ALT)) {
-	       			if (IsKDown(Keys.RMenu)) {
+	       			if (IsKDown(Keys.RMenu) || force) {
 						KeybdEvent((Keys)0xE8, 0);
 						KeybdEvent((Keys)0xE8, 2);
 						KMHook.KeybdEvent(Keys.RMenu, 2); // Right Alt Up
@@ -4265,7 +4275,7 @@ namespace Mahou {
 						LLHook.SetModifier(WinAPI.MOD_ALT, false, false);
 						modsUP += "RAlt,";
 		       		}
-	       			if (IsKDown(Keys.LMenu)) {
+	       			if (IsKDown(Keys.LMenu) || force) {
 						KeybdEvent((Keys)0xE8, 0);
 						KeybdEvent((Keys)0xE8, 2);
 						KMHook.KeybdEvent(Keys.LMenu, 2); // Left Alt Up
@@ -4280,6 +4290,7 @@ namespace Mahou {
 		       		}
 				}
 				WinAPI.SetKeyboardState(state);
+				Debug.WriteLine("Sent up: " + modsUP);
 		       	Logging.Log("Modifiers ["+((modsUP.Length >2) ? modsUP.Substring(0,modsUP.Length-1) : "")+ "] sent up.");
               }, "sendmodsup");
 		}

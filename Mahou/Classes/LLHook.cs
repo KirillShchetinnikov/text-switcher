@@ -165,9 +165,10 @@ namespace Mahou {
 	//				Debug.WriteLine("dhk_eq: "+eq);
 					if (eq) {
 						Logging.Log("[TR_HK] > Executing action of (double)hotkey: " + dhk_tray_hk_real	+ " on second hotkey: " + dhk_tray_hk);
+						KMHook.SendModsUp(15, false, true); // less overkill when whole hotkey is being hold
 						KMHook.DoSelf(dhk_tray_act, "tray_hotkeys_double");
 						dhk_unset();
-						KMHook.SendModsUp(15, false); // less overkill when whole hotkey is being hold
+						KMHook.RePress();
 						return(IntPtr)1;
 					}
 				}
@@ -175,11 +176,12 @@ namespace Mahou {
 				for (int i = 0; i != MahouUI.tray_hotkeys.len; i++) {
 					var hk = Hotkey.tray_hk_parse(MahouUI.tray_hotkeys[i].k);
 					var UpOrDown = OnUpOrDown((Keys)hk.Rest.Item2, wParam);
-//					Debug.WriteLine((UpOrDown ? "UP":"DOWN") + " key: " +Key);
+					Debug.WriteLine((UpOrDown ? "UP":"DOWN") + " key: " +Key);
 					if (UpOrDown) {
 						if (Hotkey.cmp_hotkey(hk, x)) {
 							var d = Hotkey.tray_hk_is_double(MahouUI.tray_hotkeys[i].k);
 							if (d.Item1) {
+								KMHook.StoreCurrentModifiers();
 								dhk_tray_wait = true;
 								dhk_tray_hk = d.Item3;
 								dhk_tray_act = MahouUI.tray_hotkeys[i].v.Item1;
@@ -193,6 +195,7 @@ namespace Mahou {
 								dhk_timer.Tick += (_, __) => { Debug.WriteLine("Unset timer dhk! "+dhk_timer.Interval+"ms"); dhk_unset(); dhk_timer.Stop(); dhk_timer.Dispose(); };
 								dhk_timer.Start();
 							} else {
+								KMHook.StoreCurrentModifiers();
 								Logging.Log("[TR_HK] > Executing action of hotkey: " + MahouUI.tray_hotkeys[i].k );
 								dhk_unset();
 								if (MahouUI.tray_hotkeys[i].v.Item2.Contains("hk|c") || MahouUI.tray_hotkeys[i].v.Item2.Contains("hk|s")) {
@@ -209,7 +212,7 @@ namespace Mahou {
 											MahouUI.chrome_window_alt_fix();
 										}
 									} else {
-										KMHook.SendModsUp(15, false); // less overkill when whole hotkey is being hold
+										KMHook.SendModsUp(15, false, true); // less overkill when whole hotkey is being hold
 									}
 									if (altl) {
 										KMHook.KeybdEvent(Keys.LMenu, 0);
@@ -236,6 +239,7 @@ namespace Mahou {
 									}
 								}
 								KMHook.DoSelf(MahouUI.tray_hotkeys[i].v.Item1, "tray_hotkeys");
+								KMHook.RePress();
 								return(IntPtr)1;
 							}
 					    }
