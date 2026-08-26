@@ -3880,9 +3880,10 @@ namespace Mahou {
 	        var notify = WinAPI.FindWindowEx(
 	            tray, IntPtr.Zero, "TrayNotifyWnd", null);
 	        var pager = WinAPI.FindWindowEx(
-	            notify, IntPtr.Zero, "SysPager", null);
-	        return WinAPI.FindWindowEx(
-	            pager, IntPtr.Zero, "ToolbarWindow32", null);
+	            notify, IntPtr.Zero, "TrayInputIndicatorWClass", null);
+	        return pager; 
+	        // WinAPI.FindWindowEx(
+	        //     pager, IntPtr.Zero, "ToolbarWindow32", null);
 	    }
 	    public static int ChangeLayoutToTray(IntPtr lastWin, uint layout) {
 	        if (lastWin == IntPtr.Zero) {
