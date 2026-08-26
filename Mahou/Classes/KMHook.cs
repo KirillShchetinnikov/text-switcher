@@ -3877,8 +3877,8 @@ namespace Mahou {
 		}
 		static IntPtr FindTrayToolbar() {
 	        var tray = WinAPI.FindWindow("Shell_TrayWnd", null);
-	        var notify = WinAPI.FindWindowEx(
-	            tray, IntPtr.Zero, "TrayNotifyWnd", null);
+//	        var notify = WinAPI.FindWindowEx(
+//	            tray, IntPtr.Zero, "TrayNotifyWnd", null);
 	        var pager = WinAPI.FindWindowEx(
 	            tray, IntPtr.Zero, "ReBarWindow32", null);
 	        return pager; 
