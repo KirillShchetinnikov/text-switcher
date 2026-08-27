@@ -3916,9 +3916,9 @@ namespace Mahou {
 	        for (var i = 0; i < 1000 && WinAPI.GetForegroundWindow() != tray; i++) Thread.Sleep(1);
 	        NormalChangeToLayout(toolbar, layout);
 	        Logging.Log(string.Format("[TrayLayoutSwitch] >Tray FG = {0:X}", WinAPI.GetForegroundWindow()), 0);
-	        var fgTid = WinAPI.GetWindowThreadProcessId(WinAPI.GetForegroundWindow(), out dummy);
-	        if (fgTid != 0 && fgTid != curTid) WinAPI.AttachThreadInput(curTid, fgTid, true);
-	        if (lastTid != curTid && lastTid != fgTid) WinAPI.AttachThreadInput(curTid, lastTid, true);
+//	        var fgTid = WinAPI.GetWindowThreadProcessId(WinAPI.GetForegroundWindow(), out dummy);
+//	        if (fgTid != 0 && fgTid != curTid) WinAPI.AttachThreadInput(curTid, fgTid, true);
+//	        if (lastTid != curTid && lastTid != fgTid) WinAPI.AttachThreadInput(curTid, lastTid, true);
 	        WinAPI.BringWindowToTop(lastWin);
 	        WinAPI.SetForegroundWindow(lastWin);
 	        WinAPI.SetActiveWindow(info.hwndActive);
@@ -3930,8 +3930,8 @@ namespace Mahou {
 	        if (WinAPI.GetGUIThreadInfo(lastTid, ref restore)) {
 	            Logging.Log(string.Format("[TrayLayoutSwitch] > Restore: fg={0:X} act={1:X} foc={2:X}", WinAPI.GetForegroundWindow(), restore.hwndActive, restore.hwndFocus), 0);
 	        }
-	        if (lastTid != curTid && lastTid != fgTid) WinAPI.AttachThreadInput(curTid, lastTid, false);
-	        if (fgTid != 0 && fgTid != curTid) WinAPI.AttachThreadInput(curTid, fgTid, false);
+//	        if (lastTid != curTid && lastTid != fgTid) WinAPI.AttachThreadInput(curTid, lastTid, false);
+//	        if (fgTid != 0 && fgTid != curTid) WinAPI.AttachThreadInput(curTid, fgTid, false);
 	        Logging.Log(string.Format("[TrayLayoutSwitch] > Final FG = {0:X}", WinAPI.GetForegroundWindow()), 0);
 	        return 0;
 	    }
