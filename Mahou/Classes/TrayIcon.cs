@@ -4,10 +4,11 @@ using System.Windows.Forms;
 namespace Mahou {
     public class TrayIcon {
         public event EventHandler<EventArgs> Exit, EnaDisable,
-       		ShowHide, Restart, ConvertClip, TransliClip, ChangeLt, MLBAct;
+       		ShowHide, Restart, ConvertClip, TransliClip, ChangeLt, MLBAct, SwitchBL;
         public NotifyIcon trIcon;
         ContextMenuStrip cMenu;
         ToolStripMenuItem Exi, ShHi, EnDis, Resta, ChLa;
+        public ToolStripMenuItem SwBe;
         /// <summary> Clipboard menu item. </summary>
 		ToolStripMenuItem Clip, CConvert, CTransli, CLast;
         /// <summary>Initializes new tray icon.</summary>
@@ -26,9 +27,11 @@ namespace Mahou {
             EnDis = new ToolStripMenuItem("Enable",null,EnaDisableHandler);
             Resta = new ToolStripMenuItem("Restart",null,RestartHandler);
             ChLa = new ToolStripMenuItem("Change layout",null,ChangeLayout);
+            SwBe = new ToolStripMenuItem("Switch between layouts",null,SwitchBetweenToggle);
             EnDis.Checked = true;
             cMenu.Items.Add(ShHi);
             cMenu.Items.Add(Clip);
+            cMenu.Items.Add(SwBe);
             cMenu.Items.Add(EnDis);
             cMenu.Items.Add(ChLa);
             cMenu.Items.Add(Resta);
@@ -45,6 +48,10 @@ namespace Mahou {
         }
         public void CheckEnDis(bool endis) {
         	EnDis.Checked = endis;
+        }
+        /// <summary>Toggle switch between layouts event handler.</summary>
+        void SwitchBetweenToggle(object sender, EventArgs e) {
+            if (SwitchBL != null) SwitchBL(this, null);
         }
         /// <summary>Transliterate the text in clipboard.</summary>
         void TransliClipHandler(object sender, EventArgs e) {
@@ -96,7 +103,8 @@ namespace Mahou {
         }
         /// <summary>Refreshes tray icon various text.</summary>
         public void RefreshText(string TrText, string ShHiText, string ExiText, string EnaDisText,
-                                string RestartText, string ConvClipText, string TransliClipText, string ClipbText, string LatestText, string ChLaText) {
+                                string RestartText, string ConvClipText, string TransliClipText, 
+                                string ClipbText, string LatestText, string ChLaText, string SwitchBetween) {
             trIcon.Text = TrText;
             if (!String.IsNullOrEmpty(ShHiText))
             	ShHi.Text = ShHiText;
@@ -116,6 +124,8 @@ namespace Mahou {
             	Clip.Text = ClipbText;
             if (!String.IsNullOrEmpty(LatestText))
             	CLast.Text = LatestText;
+            if (!String.IsNullOrEmpty(SwitchBetween))
+            	SwBe.Text = SwitchBetween;
         }
     }
 }

@@ -1739,6 +1739,7 @@ namespace Mahou {
 			}
 			TrayIconVisible = chk_TrayIcon.Checked = MMain.MyConfs.ReadBool("Functions", "TrayIconVisible");
 			loadHidden();
+			SwitchBetweenLayouts = chk_SwitchBetweenLayouts.Checked = MMain.MyConfs.ReadBool("Layouts", "SwitchBetweenLayouts");
 			InitializeTrayIcon();
 			decim = (string)Registry.GetValue(@"HKEY_CURRENT_USER\Control Panel\International", "sDecimal", null);
 			TrSetsValues = new Dictionary<string, string>();
@@ -1786,7 +1787,6 @@ namespace Mahou {
 			WriteInputHistoryHourly = MMain.MyConfs.ReadBool("Functions", "WriteInputHistoryHourly");
 			#endregion
 			#region Layouts
-			SwitchBetweenLayouts = chk_SwitchBetweenLayouts.Checked = MMain.MyConfs.ReadBool("Layouts", "SwitchBetweenLayouts");
 			EmulateLS = chk_EmulateLS.Checked = MMain.MyConfs.ReadBool("Layouts", "EmulateLayoutSwitch");
 			ChangeLayouByKey = chk_SpecificLS.Checked = MMain.MyConfs.ReadBool("Layouts", "ChangeToSpecificLayoutByKey");
 			MainLayout1 = MMain.MyConfs.Read("Layouts", "MainLayout1");
@@ -2846,6 +2846,10 @@ DEL """+restartMahouPath + @"""";
 				icon.EnaDisable += (_, __) => ToggleMahou();
 				icon.Restart += (_, __) => Restart();
 				icon.ChangeLt += (_, __) => LastWindowChangeLayout();
+				icon.SwBe.Checked = SwitchBetweenLayouts;
+				icon.SwitchBL += (_, __) => {
+					icon.SwBe.Checked = chk_SwitchBetweenLayouts.Checked = SwitchBetweenLayouts = !SwitchBetweenLayouts;
+				};
 				icon.ConvertClip += (_, __) => {
 					var t = KMHook.ConvertText(KMHook.GetClipboard(2));
 					KMHook.RestoreClipBoard(t);
@@ -5083,7 +5087,8 @@ DEL ""ExtractASD.cmd""";
 			                 MMain.Lang[Languages.Element.ExitMahou], MMain.Lang[Languages.Element.Enable],
 			                 MMain.Lang[Languages.Element.RestartMahou], MMain.Lang[Languages.Element.Convert],
 			                 MMain.Lang[Languages.Element.Transliterate], MMain.Lang[Languages.Element.Clipboard],
-			                 MMain.Lang[Languages.Element.Latest], MMain.Lang[Languages.Element.ChangeLayout]);
+			                 MMain.Lang[Languages.Element.Latest], MMain.Lang[Languages.Element.ChangeLayout],
+			                 MMain.Lang[Languages.Element.SwitchBetween]);
 			#endregion
 			Logging.Log("Language changed.");
 			SetTooltips();
