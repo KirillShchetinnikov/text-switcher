@@ -1740,6 +1740,9 @@ namespace Mahou {
 			TrayIconVisible = chk_TrayIcon.Checked = MMain.MyConfs.ReadBool("Functions", "TrayIconVisible");
 			loadHidden();
 			SwitchBetweenLayouts = chk_SwitchBetweenLayouts.Checked = MMain.MyConfs.ReadBool("Layouts", "SwitchBetweenLayouts");
+			LDForMouse = chk_LangTooltipMouse.Checked = MMain.MyConfs.ReadBool("Appearence", "DisplayLangTooltipForMouse");
+			LDForCaret = chk_LangTooltipCaret.Checked = MMain.MyConfs.ReadBool("Appearence", "DisplayLangTooltipForCaret");
+			SoundEnabled = chk_EnableSnd.Checked = MMain.MyConfs.ReadBool("Sounds", "Enabled");
 			InitializeTrayIcon();
 			decim = (string)Registry.GetValue(@"HKEY_CURRENT_USER\Control Panel\International", "sDecimal", null);
 			TrSetsValues = new Dictionary<string, string>();
@@ -1833,8 +1836,6 @@ namespace Mahou {
 			PersistentLayout2Processes = txt_PersistentLayout2Processes.Text = MMain.MyConfs.Read("PersistentLayout", "Layout2Processes").Replace("^cr^lf", Environment.NewLine);
 			#endregion
 			#region Appearence
-			LDForMouse = chk_LangTooltipMouse.Checked = MMain.MyConfs.ReadBool("Appearence", "DisplayLangTooltipForMouse");
-			LDForCaret = chk_LangTooltipCaret.Checked = MMain.MyConfs.ReadBool("Appearence", "DisplayLangTooltipForCaret");
 			LDForMouseOnChange = chk_LangTTMouseOnChange.Checked = MMain.MyConfs.ReadBool("Appearence", "DisplayLangTooltipForMouseOnChange");
 			LDForCaretOnChange = chk_LangTTCaretOnChange.Checked = MMain.MyConfs.ReadBool("Appearence", "DisplayLangTooltipForCaretOnChange");
 			DiffAppearenceForLayouts = chk_LangTTDiffLayoutColors.Checked = MMain.MyConfs.ReadBool("Appearence", "DifferentColorsForLayouts");
@@ -1984,7 +1985,6 @@ namespace Mahou {
 			} catch { Logging.Log("Password invalidly encoded, reset to none.", 2); }
 			#endregion
 			#region Sounds
-			SoundEnabled = chk_EnableSnd.Checked = MMain.MyConfs.ReadBool("Sounds", "Enabled");
 			SoundOnAutoSwitch = chk_SndAutoSwitch.Checked = MMain.MyConfs.ReadBool("Sounds", "OnAutoSwitch");
 			SoundOnSnippets = chk_SndSnippets.Checked = MMain.MyConfs.ReadBool("Sounds", "OnSnippets");
 			SoundOnConvLast = chk_SndLast.Checked = MMain.MyConfs.ReadBool("Sounds", "OnConvertLast");
@@ -2849,6 +2849,20 @@ DEL """+restartMahouPath + @"""";
 				icon.SwBe.Checked = SwitchBetweenLayouts;
 				icon.SwitchBL += (_, __) => {
 					icon.SwBe.Checked = chk_SwitchBetweenLayouts.Checked = SwitchBetweenLayouts = !SwitchBetweenLayouts;
+				};
+				icon.TTOM.Checked = LDForMouse;
+				icon.TTMouse += (_, __) => {
+					icon.TTOM.Checked = chk_LangTooltipMouse.Checked = LDForMouse = !LDForMouse;
+					InitLangDisplays();
+				};
+				icon.TTOC.Checked = LDForCaret;
+				icon.TTCaret += (_, __) => {
+					icon.TTOC.Checked = chk_LangTooltipCaret.Checked = LDForCaret = !LDForCaret;
+					InitLangDisplays();
+				};
+				icon.EnSo.Checked = SoundEnabled;
+				icon.EnableSound += (_, __) => {
+					icon.EnSo.Checked = chk_EnableSnd.Checked = SoundEnabled = !SoundEnabled;
 				};
 				icon.ConvertClip += (_, __) => {
 					var t = KMHook.ConvertText(KMHook.GetClipboard(2));
@@ -5088,7 +5102,12 @@ DEL ""ExtractASD.cmd""";
 			                 MMain.Lang[Languages.Element.RestartMahou], MMain.Lang[Languages.Element.Convert],
 			                 MMain.Lang[Languages.Element.Transliterate], MMain.Lang[Languages.Element.Clipboard],
 			                 MMain.Lang[Languages.Element.Latest], MMain.Lang[Languages.Element.ChangeLayout],
-			                 MMain.Lang[Languages.Element.SwitchBetween]);
+			                 MMain.Lang[Languages.Element.SwitchBetween] + " [" +MMain.Lang[Languages.Element.tab_Layouts] + "]",
+			                 MMain.Lang[Languages.Element.LDAroundMouse] + " [" +MMain.Lang[Languages.Element.tab_Appearence] + "]",
+			                 MMain.Lang[Languages.Element.LDAroundCaret] + " [" +MMain.Lang[Languages.Element.tab_Appearence] + "]",
+			                 MMain.Lang[Languages.Element.EnableSounds] + " [" +MMain.Lang[Languages.Element.tab_Sounds] + "]",
+							 MMain.Lang[Languages.Element.QuickToggle]		                 
+			                );
 			#endregion
 			Logging.Log("Language changed.");
 			SetTooltips();

@@ -250,6 +250,7 @@ public class Languages
 		Disable,
 		Enable,
 		Open,
+		QuickToggle,
 		#endregion
 		#region Buttons
 		ButtonOK,
@@ -568,6 +569,7 @@ public class Languages
 		{ Element.Disable, "Disable" },
 		{ Element.Enable, "Enable" },
 		{ Element.Open, "Open" },
+		{ Element.QuickToggle, "Quick toggle" },
 		#endregion
 		#region Buttons
 		{ Element.ButtonOK, "OK" }, 
@@ -902,6 +904,7 @@ Specify layout code 0 to disable this feature." },
 		{ Element.Disable, "Отключить" },
 		{ Element.Enable, "Включить" },
 		{ Element.Open, "Открыть" },
+		{ Element.QuickToggle, "Быстрое переключение" },
 		#endregion
 		#region Buttons
 		{ Element.ButtonOK, "ОК" }, 

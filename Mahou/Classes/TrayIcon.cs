@@ -4,11 +4,14 @@ using System.Windows.Forms;
 namespace Mahou {
     public class TrayIcon {
         public event EventHandler<EventArgs> Exit, EnaDisable,
-       		ShowHide, Restart, ConvertClip, TransliClip, ChangeLt, MLBAct, SwitchBL;
+       		ShowHide, Restart, ConvertClip, TransliClip, ChangeLt, MLBAct, SwitchBL,
+       		TTMouse, TTCaret, EnableSound;
         public NotifyIcon trIcon;
         ContextMenuStrip cMenu;
-        ToolStripMenuItem Exi, ShHi, EnDis, Resta, ChLa;
-        public ToolStripMenuItem SwBe;
+        ToolStripMenuItem Exi, ShHi, EnDis, Resta, ChLa, QuTo;
+        // Switch Between Layouts, Tooltip on mouse
+        // Tooltip on caret, Enable sounds
+        public ToolStripMenuItem SwBe, TTOM, TTOC, EnSo; 
         /// <summary> Clipboard menu item. </summary>
 		ToolStripMenuItem Clip, CConvert, CTransli, CLast;
         /// <summary>Initializes new tray icon.</summary>
@@ -28,10 +31,14 @@ namespace Mahou {
             Resta = new ToolStripMenuItem("Restart",null,RestartHandler);
             ChLa = new ToolStripMenuItem("Change layout",null,ChangeLayout);
             SwBe = new ToolStripMenuItem("Switch between layouts",null,SwitchBetweenToggle);
+            TTOM = new ToolStripMenuItem("Tooltip mouse",null,TooltipOnMouseToggle);
+            TTOC = new ToolStripMenuItem("Tooltip caret",null,TooltipOnCaretToggle);
+            EnSo = new ToolStripMenuItem("Enable sounds",null,EnableSoundsToggle);
+            QuTo = new ToolStripMenuItem("Extra"); QuTo.DropDownItems.AddRange(new []{SwBe, TTOM, TTOC, EnSo});
             EnDis.Checked = true;
             cMenu.Items.Add(ShHi);
             cMenu.Items.Add(Clip);
-            cMenu.Items.Add(SwBe);
+            cMenu.Items.Add(QuTo);
             cMenu.Items.Add(EnDis);
             cMenu.Items.Add(ChLa);
             cMenu.Items.Add(Resta);
@@ -48,6 +55,18 @@ namespace Mahou {
         }
         public void CheckEnDis(bool endis) {
         	EnDis.Checked = endis;
+        }
+        /// <summary>Toggle show tooltip around mouse event handler.</summary>
+        void TooltipOnMouseToggle(object sender, EventArgs e) {
+            if (TTMouse != null) TTMouse(this, null);
+        }
+        /// <summary>Toggle show tooltip around caret event handler.</summary>
+        void TooltipOnCaretToggle(object sender, EventArgs e) {
+            if (TTCaret != null) TTCaret(this, null);
+        }
+        /// <summary>Toggle enable sounds event handler.</summary>
+        void EnableSoundsToggle(object sender, EventArgs e) {
+            if (EnableSound != null) EnableSound(this, null);
         }
         /// <summary>Toggle switch between layouts event handler.</summary>
         void SwitchBetweenToggle(object sender, EventArgs e) {
@@ -104,7 +123,8 @@ namespace Mahou {
         /// <summary>Refreshes tray icon various text.</summary>
         public void RefreshText(string TrText, string ShHiText, string ExiText, string EnaDisText,
                                 string RestartText, string ConvClipText, string TransliClipText, 
-                                string ClipbText, string LatestText, string ChLaText, string SwitchBetween) {
+                                string ClipbText, string LatestText, string ChLaText, string SwitchBetween,
+                                string TTMouse, string TTCaret, string EnaSounds, string QuickToggle) {
             trIcon.Text = TrText;
             if (!String.IsNullOrEmpty(ShHiText))
             	ShHi.Text = ShHiText;
@@ -126,6 +146,14 @@ namespace Mahou {
             	CLast.Text = LatestText;
             if (!String.IsNullOrEmpty(SwitchBetween))
             	SwBe.Text = SwitchBetween;
+            if (!String.IsNullOrEmpty(TTMouse))
+            	TTOM.Text = TTMouse;
+            if (!String.IsNullOrEmpty(TTCaret))
+            	TTOC.Text = TTCaret;
+            if (!String.IsNullOrEmpty(EnaSounds))
+            	EnSo.Text = EnaSounds;
+            if (!String.IsNullOrEmpty(QuickToggle))
+            	QuTo.Text = QuickToggle;
         }
     }
 }
