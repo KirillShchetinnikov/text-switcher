@@ -2849,20 +2849,21 @@ DEL """+restartMahouPath + @"""";
 				icon.SwBe.Checked = SwitchBetweenLayouts;
 				icon.SwitchBL += (_, __) => {
 					icon.SwBe.Checked = chk_SwitchBetweenLayouts.Checked = SwitchBetweenLayouts = !SwitchBetweenLayouts;
+					MMain.MyConfs.WriteSave("Layouts", "SwitchBetweenLayouts", SwitchBetweenLayouts.ToString());
 				};
-				icon.TTOM.Checked = LDForMouse;
 				icon.TTMouse += (_, __) => {
 					icon.TTOM.Checked = chk_LangTooltipMouse.Checked = LDForMouse = !LDForMouse;
+					MMain.MyConfs.WriteSave("Appearence", "DisplayLangTooltipForMouse", LDForMouse.ToString());
 					InitLangDisplays();
 				};
-				icon.TTOC.Checked = LDForCaret;
 				icon.TTCaret += (_, __) => {
 					icon.TTOC.Checked = chk_LangTooltipCaret.Checked = LDForCaret = !LDForCaret;
+					MMain.MyConfs.WriteSave("Appearence", "DisplayLangTooltipForCaret", LDForCaret.ToString());
 					InitLangDisplays();
 				};
-				icon.EnSo.Checked = SoundEnabled;
 				icon.EnableSound += (_, __) => {
 					icon.EnSo.Checked = chk_EnableSnd.Checked = SoundEnabled = !SoundEnabled;
+					MMain.MyConfs.WriteSave("Sounds", "Enabled", SoundEnabled.ToString());
 				};
 				icon.ConvertClip += (_, __) => {
 					var t = KMHook.ConvertText(KMHook.GetClipboard(2));
@@ -2873,6 +2874,9 @@ DEL """+restartMahouPath + @"""";
 					KMHook.RestoreClipBoard(t);
 				};
 			}
+			icon.TTOM.Checked = LDForMouse;
+			icon.TTOC.Checked = LDForCaret;
+			icon.EnSo.Checked = SoundEnabled;
 			icon.MLBActReset();
 			if (Hchk_LMBTrayLayoutChange.Checked) {
 					if (Hchk_LMBTrayLayoutChangeDC.Checked) {

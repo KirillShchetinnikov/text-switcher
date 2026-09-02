@@ -9,6 +9,7 @@ namespace Mahou
 		/// </summary>
 		public bool lastTransparentBG, transparentBG, caretDisplay, mouseDisplay, DisplayFlag, onInit = true, Empty;
 		public string lastText = "NO";
+		bool lastFlag = false;
 		Size lastsize = new Size(0,0);
 		public LangDisplay() {
 			this.Location = new Point(77777,77777);
@@ -24,9 +25,10 @@ namespace Mahou
 		public void ChangeLD(string to) {
 			Logging.Log("[LangDisplay] Changing lang to [" + to + "] (" + 
 			            (caretDisplay ? "caret" : (mouseDisplay ? "mouse" : "")) + ") last: " + lastText);
-			if (to == lastText) return;
+			if (to == lastText && lastFlag == DisplayFlag) return;
 			lbLang.Text = lastText = to;
 			lbLang.Visible = !DisplayFlag;
+			lastFlag = DisplayFlag;
 			if (DisplayFlag) {
 				MahouUI.RefreshFLAG(true);
 				if (MahouUI.MouseTTAlways && mouseDisplay) {// fix for tray stuck due to variable "LayoutChanged" which being changed by this mouse tooltip always
