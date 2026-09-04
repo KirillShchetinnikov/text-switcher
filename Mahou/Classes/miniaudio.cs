@@ -2,6 +2,8 @@
 using System.IO;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace Mahou {
 	public static class miniaudio {
@@ -63,10 +65,13 @@ namespace Mahou {
 	        if (rr != 0) { Logging.Log("[miniaudio] init source returned: " + rr + ".", 1); return false; }
 	        rr = playS(snd);
 	        if (rr == 0) isPlaying = true;
-	        System.Threading.Tasks.Task.Run(() => {
-				while (isPlaying && !atEnd(snd)) System.Threading.Thread.Sleep(10);
-		        Logging.Log("[miniaudio] Played sound using " + dll + " result code: " + rr);
-            });
+	        Task.Factory.StartNew(() => {
+					while (isPlaying && !atEnd(snd)) System.Threading.Thread.Sleep(10);
+			        Logging.Log("[miniaudio] Played sound using " + dll + " result code: " + rr);
+	            }, CancellationToken.None,
+                TaskCreationOptions.DenyChildAttach,
+                TaskScheduler.Default
+            );
 	        return true;
 	    }
 	    static void CleanupNative() {

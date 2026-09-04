@@ -4,6 +4,7 @@ using System.Threading;
 using System.IO;
 using System.Windows.Forms;
 using System.Runtime.InteropServices;
+using System.Threading.Tasks;
 namespace Mahou
 {
 	class MMain {
@@ -167,7 +168,10 @@ namespace Mahou
 //				if (!string.IsNullOrEmpty(MahouUI.MainLayout1))
 				MahouUI.GlobalLayout = MahouUI.currentLayout = Locales.GetCurrentLocale();
 				Logging.Log("Starting dedicated keyboard events processing thread...");
-				System.Threading.Tasks.Task.Run(()=>KMHook.ListenKeyboardThread());
+				Task.Factory.StartNew(()=>KMHook.ListenKeyboardThread(),
+                                     CancellationToken.None,
+                                     TaskCreationOptions.DenyChildAttach,
+                                     TaskScheduler.Default);
 				Application.Run();
 			}
 		}

@@ -12,6 +12,7 @@ using System.Reflection;
 using Microsoft.Win32;
 using System.Runtime.InteropServices;
 using System.Web;
+using System.Threading.Tasks;
 
 namespace Mahou {
 	public partial class MahouUI : Form {
@@ -3497,12 +3498,15 @@ DEL """+restartMahouPath + @"""";
 				} else {
 					try {
 						Logging.Log("[Sound] Using: [System.Media.Soundplayer] to play audio...");
-						System.Threading.Tasks.Task.Run(() => {
-							using(var sp = new System.Media.SoundPlayer(audio)) {
-								sp.PlaySync();
-								audio.Dispose();
-							}
-                        });
+						Task.Factory.StartNew(() => {
+								using(var sp = new System.Media.SoundPlayer(audio)) {
+									sp.PlaySync();
+									audio.Dispose();
+								}
+	                        }, System.Threading.CancellationToken.None,
+	                        TaskCreationOptions.DenyChildAttach,
+	                        TaskScheduler.Default
+                      );
 					} catch (Exception e) {
 						Logging.Log("[Sound] Error during SoundPlayer playback: "+e.Message + "\n" + e.StackTrace, 1);
 						// Most likely won't be able to play non-PCM WAV on windows 7 through mciSS
@@ -3514,11 +3518,14 @@ DEL """+restartMahouPath + @"""";
 							File.WriteAllBytes(tf, snd);
 						} else tf = csf;
 						Logging.Log("[Sound] Using: [mciSendString] to play the file: [" + tf + "]");
-						System.Threading.Tasks.Task.Run(() => {
-							WinAPI.mciSendString("play \"" + tf + "\" wait", null, 0, 0);
-							WinAPI.mciSendString("close \"" + tf + "\"", null, 0, 0);
-							if (File.Exists(tff)) File.Delete(tff);
-						});
+						Task.Factory.StartNew(() => {
+								WinAPI.mciSendString("play \"" + tf + "\" wait", null, 0, 0);
+								WinAPI.mciSendString("close \"" + tf + "\"", null, 0, 0);
+								if (File.Exists(tff)) File.Delete(tff);
+							}, System.Threading.CancellationToken.None,
+	                        TaskCreationOptions.DenyChildAttach,
+	                        TaskScheduler.Default
+                        );
 						audio.Dispose();
 					}
 				}
