@@ -69,7 +69,7 @@ namespace Mahou {
 					while (isPlaying && !atEnd(snd)) System.Threading.Thread.Sleep(10);
 			        Logging.Log("[miniaudio] Played sound using " + dll + " result code: " + rr);
 	            }, CancellationToken.None,
-                TaskCreationOptions.DenyChildAttach,
+                TaskCreationOptions.None,
                 TaskScheduler.Default
             );
 	        return true;

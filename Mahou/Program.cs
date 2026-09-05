@@ -170,7 +170,7 @@ namespace Mahou
 				Logging.Log("Starting dedicated keyboard events processing thread...");
 				Task.Factory.StartNew(()=>KMHook.ListenKeyboardThread(),
                                      CancellationToken.None,
-                                     TaskCreationOptions.DenyChildAttach,
+                                     TaskCreationOptions.None,
                                      TaskScheduler.Default);
 				Application.Run();
 			}

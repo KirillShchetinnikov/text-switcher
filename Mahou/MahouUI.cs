@@ -3504,7 +3504,7 @@ DEL """+restartMahouPath + @"""";
 									audio.Dispose();
 								}
 	                        }, System.Threading.CancellationToken.None,
-	                        TaskCreationOptions.DenyChildAttach,
+	                        TaskCreationOptions.None,
 	                        TaskScheduler.Default
                       );
 					} catch (Exception e) {
@@ -3523,7 +3523,7 @@ DEL """+restartMahouPath + @"""";
 								WinAPI.mciSendString("close \"" + tf + "\"", null, 0, 0);
 								if (File.Exists(tff)) File.Delete(tff);
 							}, System.Threading.CancellationToken.None,
-	                        TaskCreationOptions.DenyChildAttach,
+	                        TaskCreationOptions.None,
 	                        TaskScheduler.Default
                         );
 						audio.Dispose();
