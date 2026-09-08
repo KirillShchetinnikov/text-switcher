@@ -65,13 +65,10 @@ namespace Mahou {
 	        if (rr != 0) { Logging.Log("[miniaudio] init source returned: " + rr + ".", 1); return false; }
 	        rr = playS(snd);
 	        if (rr == 0) isPlaying = true;
-	        Task.Factory.StartNew(() => {
-					while (isPlaying && !atEnd(snd)) System.Threading.Thread.Sleep(10);
-			        Logging.Log("[miniaudio] Played sound using " + dll + " result code: " + rr);
-	            }, CancellationToken.None,
-                TaskCreationOptions.None,
-                TaskScheduler.Default
-            );
+	        Threads.Run(() => {
+				while (isPlaying && !atEnd(snd)) Thread.Sleep(10);
+		        Logging.Log("[miniaudio] Played sound using " + dll + " result code: " + rr);
+            });
 	        return true;
 	    }
 	    static void CleanupNative() {

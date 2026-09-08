@@ -168,10 +168,7 @@ namespace Mahou
 //				if (!string.IsNullOrEmpty(MahouUI.MainLayout1))
 				MahouUI.GlobalLayout = MahouUI.currentLayout = Locales.GetCurrentLocale();
 				Logging.Log("Starting dedicated keyboard events processing thread...");
-				Task.Factory.StartNew(()=>KMHook.ListenKeyboardThread(),
-                                     CancellationToken.None,
-                                     TaskCreationOptions.None,
-                                     TaskScheduler.Default);
+				Threads.Run(KMHook.ListenKeyboardThread, TaskCreationOptions.LongRunning);
 				Application.Run();
 			}
 		}

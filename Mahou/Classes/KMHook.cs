@@ -2166,10 +2166,10 @@ namespace Mahou {
 			return Environment.OSVersion.Version.Major == 10 || (Environment.OSVersion.Version.Major == 6 && Environment.OSVersion.Version.Minor > 1);
 		}
 		public static void DoLater(Action act, int timeout) {
-			System.Threading.Tasks.Task.Factory.StartNew(() => {
-			                                             	Thread.Sleep(timeout);
-			                                             	act();
-			                                             });
+			Threads.Run(() => {
+	         	Thread.Sleep(timeout);
+	         	act();
+	         });
 		}
 		public static string GetModsStr(bool c,bool cr, bool s, bool sr, bool a, bool ar, bool w, bool wr) {
 			var modstr = new StringBuilder();

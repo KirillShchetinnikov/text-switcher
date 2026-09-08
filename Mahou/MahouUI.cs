@@ -3441,7 +3441,7 @@ DEL """+restartMahouPath + @"""";
   </Actions>
 </Task>";
 			var xml_path = Path.Combine(Path.GetTempPath(), "MahouStartup+.xml");
-			System.Threading.Tasks.Task.Factory.StartNew(() => File.WriteAllText(xml_path, xml)).Wait();
+			File.WriteAllText(xml_path, xml);
 			var pif = new ProcessStartInfo { 
 				FileName = "schtasks.exe",
 				WindowStyle = ProcessWindowStyle.Hidden,
@@ -3498,15 +3498,12 @@ DEL """+restartMahouPath + @"""";
 				} else {
 					try {
 						Logging.Log("[Sound] Using: [System.Media.Soundplayer] to play audio...");
-						Task.Factory.StartNew(() => {
-								using(var sp = new System.Media.SoundPlayer(audio)) {
-									sp.PlaySync();
-									audio.Dispose();
-								}
-	                        }, System.Threading.CancellationToken.None,
-	                        TaskCreationOptions.None,
-	                        TaskScheduler.Default
-                      );
+						Threads.Run(() => {
+							using(var sp = new System.Media.SoundPlayer(audio)) {
+								sp.PlaySync();
+								audio.Dispose();
+							}
+                        });
 					} catch (Exception e) {
 						Logging.Log("[Sound] Error during SoundPlayer playback: "+e.Message + "\n" + e.StackTrace, 1);
 						// Most likely won't be able to play non-PCM WAV on windows 7 through mciSS
@@ -3518,14 +3515,11 @@ DEL """+restartMahouPath + @"""";
 							File.WriteAllBytes(tf, snd);
 						} else tf = csf;
 						Logging.Log("[Sound] Using: [mciSendString] to play the file: [" + tf + "]");
-						Task.Factory.StartNew(() => {
-								WinAPI.mciSendString("play \"" + tf + "\" wait", null, 0, 0);
-								WinAPI.mciSendString("close \"" + tf + "\"", null, 0, 0);
-								if (File.Exists(tff)) File.Delete(tff);
-							}, System.Threading.CancellationToken.None,
-	                        TaskCreationOptions.None,
-	                        TaskScheduler.Default
-                        );
+						Threads.Run(() => {
+							WinAPI.mciSendString("play \"" + tf + "\" wait", null, 0, 0);
+							WinAPI.mciSendString("close \"" + tf + "\"", null, 0, 0);
+							if (File.Exists(tff)) File.Delete(tff);
+						});
 						audio.Dispose();
 					}
 				}
@@ -4799,7 +4793,7 @@ DEL ""ExtractASD.cmd""";
 			if (update_delay <= 0) update_delay = 1;
 			Logging.Log("[UPD] > Delaying updates by " + update_delay +"s.");
 			System.Threading.Thread.Sleep(update_delay*1000);
-			System.Threading.Tasks.Task.Factory.StartNew(GetUpdateInfo).Wait();
+			GetUpdateInfo();
 			SetUInfo();
 			bool silent = MMain.MyConfs.ReadBool("Functions", "SilentUpdate");
 			Debug.WriteLine(UpdInfo[2]);
@@ -6144,7 +6138,7 @@ DEL ""ExtractASD.cmd""";
 				var btChkTextWas = btn_CheckForUpdates.Text;
 				btn_CheckForUpdates.Text = MMain.Lang[Languages.Element.Checking];
 				UpdInfo = null;
-				System.Threading.Tasks.Task.Factory.StartNew(GetUpdateInfo).Wait();
+				GetUpdateInfo();
 				tmr.Tick += (_, __) => {;
 					btn_CheckForUpdates.Text = btChkTextWas;
 					SetUInfo();
