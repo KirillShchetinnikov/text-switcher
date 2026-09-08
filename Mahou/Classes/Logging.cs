@@ -22,10 +22,10 @@ namespace Mahou
 			// due to data-functions being always executed even when the
 			// Logging is turned off.
 			// Example:
-			// Logging.Log(()=>() => "ActiveWindow: " + Locales.ActiveWindow());
+			// Logging.Log(()=>"ActiveWindow: " + Locales.ActiveWindow());
 			// will not execute Locales.ActiveWindow when Logging is disabled.
 			// Previously:
-			// Logging.Log(()=>"ActiveWindow: " + Locales.ActiveWindow());
+			// Logging.Log("ActiveWindow: " + Locales.ActiveWindow());
 			// Locales.ActiveWindow will be executed all the time
 			var logmsg = logmsgf();
 			if (!File.Exists(Configs.filePath)) 
