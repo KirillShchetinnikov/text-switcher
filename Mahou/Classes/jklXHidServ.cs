@@ -61,24 +61,24 @@ namespace Mahou {
 				bool exist = true;
 				if (Environment.Is64BitOperatingSystem) {
 					if (Process.GetProcessesByName("jkl").Length > 0) {
-						Logging.Log("[JKL] > JKL already running.");
+						Logging.Log(()=>"[JKL] > JKL already running.");
 					} else 
 						exist = false;
 				} else 	{
 					if (Process.GetProcessesByName("jklx86").Length > 0) {
-						Logging.Log("[JKL] > JKLx86 already running.");
+						Logging.Log(()=>"[JKL] > JKLx86 already running.");
 					} else 
 						exist = false;
 				}
 				if (!exist) {
-					Logging.Log("[JKL] > JKL seems closed, restarting...");
+					Logging.Log(()=>"[JKL] > JKL seems closed, restarting...");
 					running = false;
 				}
 			}
 			if (s == null) {
-				Logging.Log("[JKL] > Initializing JKL HWND server...");
+				Logging.Log(()=>"[JKL] > Initializing JKL HWND server...");
 				s = new HServer();
-		        Logging.Log("[JKL] > SERVER HWND: " +s.Handle + " WinTitle: " +s.Text);
+		        Logging.Log(()=>"[JKL] > SERVER HWND: " +s.Handle + " WinTitle: " +s.Text);
 			}
 			if (!running) {
 				if (jklExist()) {
@@ -87,11 +87,11 @@ namespace Mahou {
 					jkl.UseShellExecute = true;
 					jkl.WorkingDirectory = Path.Combine(Path.GetTempPath());
 					if (Environment.Is64BitOperatingSystem) {
-						Logging.Log("[JKL] > Starting jkl.exe...");
+						Logging.Log(()=>"[JKL] > Starting jkl.exe...");
 						jkl.FileName = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "jkl.exe");
 			        	Process.Start(jkl);
 					} else { ii = 1; }
-					Logging.Log("[JKL] > Starting \"jklx86.exe\"...");
+					Logging.Log(()=>"[JKL] > Starting \"jklx86.exe\"...");
 					jkl.FileName = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "jklx86.exe");
 		        	Process.Start(jkl);
 					var umsgIDs = new []{Path.Combine(Path.GetTempPath(), "umsg.id"), Path.Combine(Path.GetTempPath(), "umsg32.id")};
@@ -102,14 +102,14 @@ namespace Mahou {
 							Thread.Sleep(350);
 							tries++;
 							if (tries > 20) {
-								Logging.Log("[JKL] > Error, "+umsgID+" not found after 20 tries by 350 ms timeout.", 1);
+								Logging.Log(()=>"[JKL] > Error, "+umsgID+" not found after 20 tries by 350 ms timeout.", 1);
 								Destroy();
 								break;
 							}
 						}
 						if (tries <= 20) {
-							Logging.Log("[JKL] > "+umsgID+" found, after " + tries + " tries * 350ms timeout.");
-							Logging.Log("[JKL] > Retrieving umsg.id...");
+							Logging.Log(()=>"[JKL] > "+umsgID+" found, after " + tries + " tries * 350ms timeout.");
+							Logging.Log(()=>"[JKL] > Retrieving umsg.id...");
 							int max_tries = 5;
 							while (max_tries > 0) {
 								try {
@@ -127,13 +127,13 @@ namespace Mahou {
 						}
 					}
 				} else {
-					Logging.Log("[JKL] > " + jklInfoStr, 1);
+					Logging.Log(()=>"[JKL] > " + jklInfoStr, 1);
 				}
 				if ((jkluMSG[0] == -1 && Environment.Is64BitOperatingSystem) || jkluMSG[1] == -1)
 					KMHook.JKLERR = true;
 				else {
 					KMHook.JKLERR = false;
-					Logging.Log("[JKL] > Init done, umsg: ["+jkluMSG[0]+" "+jkluMSG[1]+"], JKLXServ: ["+s.Handle+"].");
+					Logging.Log(()=>"[JKL] > Init done, umsg: ["+jkluMSG[0]+" "+jkluMSG[1]+"], JKLXServ: ["+s.Handle+"].");
 				}
 			}
 	    }
@@ -142,9 +142,9 @@ namespace Mahou {
 //			for (int i = 0; i!=MMain.PHLayouts; i++) {
 //				if (MMain.MahouActive()) return; // Else creates invalid culture 0 exception.
 				var root = WinAPI.GetAncestor(hwnd, WinAPI.GetAncestorFlags.GetRoot);
-				Logging.Log("Root window: " + root + " focus: " +hwnd);
+				Logging.Log(()=>"Root window: " + root + " focus: " +hwnd);
 				WinAPI.SendMessage(root, (int)WinAPI.WM_INPUTLANGCHANGEREQUEST, 0, WinAPI.HKL_NEXT);
-//				Logging.Log("[JKL] > Cycle all: "+i+"/"+MMain.PHLayouts);
+//				Logging.Log(()=>"[JKL] > Cycle all: "+i+"/"+MMain.PHLayouts);
 //				Thread.Sleep(5);
 				WinAPI.SendMessage(root, (int)WinAPI.WM_INPUTLANGCHANGEREQUEST, 0, WinAPI.HKL_PREV);
 //			}/
@@ -166,21 +166,22 @@ namespace Mahou {
 						repeat++;
 					} else {
 						if (repeat != 0) {
-							Logging.Log("[JKL] > Last layout change to ["+last_change_layout+"] was repeated "+repeat+"x times.");
+							Logging.Log(()=>"[JKL] > Last layout change to ["+last_change_layout+"] was repeated "+repeat+"x times.");
 							repeat = 0;
 						}
 						MahouUI.GlobalLayout = MahouUI.currentLayout = layout;
 						last_change_layout = layout;
-						Logging.Log("[JKL]("+(m.Msg==jkluMSG[0]?"64":"32")+") > Layout changed to [" + layout + "] / [0x"+layout.ToString("X") +"].");
+						var xCC = (m.Msg==jkluMSG[0]?"64":"32");
+						Logging.Log(()=>"[JKL]("+xCC+") > Layout changed to [" + layout + "] / [0x"+layout.ToString("X") +"].");
 						Debug.WriteLine(">> JKL LC: " + layout);
-						Logging.Log("[JKL] > On layout act:" +OnLayoutAction);
+						Logging.Log(()=>"[JKL] > On layout act:" +OnLayoutAction);
 						var anull = ActionOnLayout==null;
-						Logging.Log("[JKL] > ACtion: " +(anull?"null":ActionOnLayout.Method.Name));
+						Logging.Log(()=>"[JKL] > ACtion: " +(anull?"null":ActionOnLayout.Method.Name));
 						if (KMHook.CompareLayouts(layout, OnLayoutAction)) {
 							actionOnLayoutExecuted = true;
 							OnLayoutAction = 0;
 							if (anull) {
-								Logging.Log("[JKL] > Action is null, something terribly went wrong... Please try to disable JKL, if layout changing went wild.",1);
+								Logging.Log(()=>"[JKL] > Action is null, something terribly went wrong... Please try to disable JKL, if layout changing went wild.",1);
 							} else {
 								Debug.WriteLine("Executing action: " + ActionOnLayout.Method.Name + " on layout: " +layout);
 							    ActionOnLayout();
@@ -190,10 +191,10 @@ namespace Mahou {
 						if (start_cyclEmuSwitch) {
 							jklChangeTries++;
 							if (jklChangeTries>=jklMaxChangeTries) {
-								Logging.Log("Emulate layout switch to "+cycleEmuDesiredLayout+" failed, could not reach that layout after " + jklMaxChangeTries +" tries.",1);
+								Logging.Log(()=>"Emulate layout switch to "+cycleEmuDesiredLayout+" failed, could not reach that layout after " + jklMaxChangeTries +" tries.",1);
 								jklChangeTries = 0;
 								start_cyclEmuSwitch = false;
-								Logging.Log("Fallback to NormalChangeToLayout");
+								Logging.Log(()=>"Fallback to NormalChangeToLayout");
 								MahouUI.EmulateLS = false;
 								KMHook.ChangeToLayout(Locales.ActiveWindow(), cycleEmuDesiredLayout);
 								if (!anull && KMHook.CompareLayouts(OnLayoutAction, cycleEmuDesiredLayout)) {

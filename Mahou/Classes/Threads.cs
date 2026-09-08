@@ -19,10 +19,10 @@ namespace Mahou
 		        );
 			}
 			if (TaskRun != null) {
-				Logging.Log("[Threads] Using Task.Run to start a new thread for: " + t.Method.Name);
+				Logging.Log(()=>"[Threads] Using Task.Run to start a new thread for: " + t.Method.Name);
 				return (Task)TaskRun.Invoke(null, new object[] { t });
 			}
-			Logging.Log("[Threads] Using Task.Factory.StartNew to start a new thread for: " + t.Method.Name);
+			Logging.Log(()=>"[Threads] Using Task.Factory.StartNew to start a new thread for: " + t.Method.Name);
 			// Fallback to TaskFactory for .Net 4.0
 			if (o == TaskCreationOptions.LongRunning)
 				return Task.Factory.StartNew(t, o);

@@ -36,29 +36,29 @@ namespace Mahou {
 			var accessible = (Accessibility.IAccessible) ppvObject;
 			int x, y, w, h; x=y=w=h=0;
 			if (accessible == null) {
-				Logging.Log("OleAcc failed: " + Marshal.GetLastWin32Error(), 1);
+				Logging.Log(()=>"OleAcc failed: " + Marshal.GetLastWin32Error(), 1);
 				return new Point(77777,77777);
 			}
 			try {
 				uint state = UInt32.Parse(accessible.get_accState(0).ToString());
 				if (state == (uint)WinAPI.OBJECTSTATE.STATE_SYSTEM_INVISIBLE) {
-					Logging.Log("OleAcc says caret is invisible.");
+					Logging.Log(()=>"OleAcc says caret is invisible.");
 					return new Point(77777,77777);
 				}
 			} catch (Exception e) { 
-				Logging.Log("get_accState error: " + e.Message + "\r\n" + e.StackTrace, 1);
+				Logging.Log(()=>"get_accState error: " + e.Message + "\r\n" + e.StackTrace, 1);
 			}
 			try { 
 			accessible.accLocation(out x, out y, out w, out h, 0);
 			} catch (Exception e) { 
-				Logging.Log("accLocation error: " + e.Message + "\r\n" + e.StackTrace, 1);
+				Logging.Log(()=>"accLocation error: " + e.Message + "\r\n" + e.StackTrace, 1);
 			}
-			Logging.Log("Received CARET information from OleAcc: " + x + " x " + y);
+			Logging.Log(()=>"Received CARET information from OleAcc: " + x + " x " + y);
 			return new Point(x, y);
 		}
 		public static bool GetGuiInfo(uint thread_id, ref WinAPI.GUITHREADINFO gui_info) {
 			if (!WinAPI.GetGUIThreadInfo(thread_id, ref gui_info)) {
-				Logging.Log("Error getting GUI info for thread id: [" + thread_id +
+				Logging.Log(()=>"Error getting GUI info for thread id: [" + thread_id +
 				            "], L-W32Err: [" + Marshal.GetLastWin32Error() + "].", 2);
 				return false;
 			}
@@ -80,7 +80,7 @@ namespace Mahou {
 			IntPtr _fwFCS = IntPtr.Zero;
 			var _clsNMb = new StringBuilder(256);
 			string _clsNMfw = "";
-			Logging.Log("_c HWND: [" +MMain.MAHOU_HANDLE+ "], _c ThrId: ["+_cThr_id+
+			Logging.Log(()=>"_c HWND: [" +MMain.MAHOU_HANDLE+ "], _c ThrId: ["+_cThr_id+
 			            "], "+"_fw HWND: ["+_fw+"]"+", _fw ThrId: "+_fwThr_id+".");
 			if (_fwThr_id != _cThr_id) {
 				var gti = new WinAPI.GUITHREADINFO();
@@ -89,7 +89,7 @@ namespace Mahou {
 				    return LuckyNone;
 				_fwFCS = gti.hwndFocus;
 				WinAPI.GetClassName(_fw, _clsNMb, _clsNMb.Capacity);
-				Logging.Log("Gui thread info caret point: " + gti.rectCaret.Left + " x " + gti.rectCaret.Top + " on " + _clsNMb);
+				Logging.Log(()=>"Gui thread info caret point: " + gti.rectCaret.Left + " x " + gti.rectCaret.Top + " on " + _clsNMb);
 				_clsNMfw = _clsNMb.ToString();
 				if (_fwFCS != IntPtr.Zero && _fwFCS != _fw) {
 					var _fwFCSThr_id = WinAPI.GetWindowThreadProcessId(_fwFCS, out dummy);
@@ -97,9 +97,9 @@ namespace Mahou {
 					gtiFCS.cbSize = Marshal.SizeOf(gtiFCS);
 					if (!GetGuiInfo(_fwFCSThr_id, ref gtiFCS))
 					    return LuckyNone;
-					Logging.Log("_fcs: ["+_fwFCS+"]."+"_fw classname = ["+_clsNMb+"], " +"_fcs thread_id = ["+_fwFCSThr_id+"].");
+					Logging.Log(()=>"_fcs: ["+_fwFCS+"]."+"_fw classname = ["+_clsNMb+"], " +"_fcs thread_id = ["+_fwFCSThr_id+"].");
 					WinAPI.GetClassName(_fwFCS, _clsNMb, _clsNMb.Capacity);
-					Logging.Log("_fcs classname = ["+_clsNMb+"].");
+					Logging.Log(()=>"_fcs classname = ["+_clsNMb+"].");
 					WinAPI.GetWindowRect(_fwFCS, out _fwFCS_Re);
 					_pntCR = new Point(gtiFCS.rectCaret.Left, gtiFCS.rectCaret.Top);
 				} else {
@@ -124,7 +124,7 @@ namespace Mahou {
 				if (_pntCR.Equals(new Point(0,0)))
 					_pntCR = GetCaretPosFromOleAcc(_fw);
 				if (_pntCR.Equals(new Point(0,0))) {
-					Logging.Log("No way to get caret position information for " + _clsNMb + " window.", 2);
+					Logging.Log(()=>"No way to get caret position information for " + _clsNMb + " window.", 2);
 					return LuckyNone;
 				}
 				// Do not display caret for these classes:
@@ -141,7 +141,7 @@ namespace Mahou {
 				    _clsNM == "static" ||  _clsNM == "netuihwnd" || _clsNMfw == "mspaintapp" ||
 				    _clsNM == "potplayer" || _clsNM == "mdiclient" || 
 				    (_clsNMfw == "#32770" && _clsNM != "edit")) {
-					Logging.Log("Window class matched exception rules: " + _clsNMb, 2);
+					Logging.Log(()=>"Window class matched exception rules: " + _clsNMb, 2);
 					return LuckyNone;
 				}
 				if (_clsNM.Contains("sharpdevelop.exe")) {
@@ -151,7 +151,7 @@ namespace Mahou {
 				if (_clsNM.Contains("mintty")) { _pntCR.Y += 31; _pntCR.X += 4; }
 				caretOnlyPos = _pntCR;
 				var _pos = _pntCR;
-				Logging.Log("Get caret position finished successfully. Caret Pos: " + _pntCR.X + " x " + _pntCR.Y + " offset: " + _fwFCS_Re.Left + " x " + _fwFCS_Re.Top, 0);
+				Logging.Log(()=>"Get caret position finished successfully. Caret Pos: " + _pntCR.X + " x " + _pntCR.Y + " offset: " + _fwFCS_Re.Left + " x " + _fwFCS_Re.Top, 0);
 				// for some reason OleAcc returns caret pos with window coords as well for chromium
 				// so we skip adding the window's x and y
 				if (_clsNM != "chrome_widgetwin_1") { 

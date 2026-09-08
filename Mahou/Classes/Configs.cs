@@ -23,7 +23,7 @@ namespace Mahou {
 		#region Debug
 		public void log(string str) {
 			if (!DEBUG) return;
-			Logging.Log(str);
+			Logging.Log(()=>str);
 		}
 		#endregion
 		#region Has/Is
@@ -160,7 +160,7 @@ namespace Mahou {
         }
         public static bool SwitchToAppData(bool create, Exception e) {
         	if (MMain.C_SWITCH) { return false; }
-        	Logging.Log("Configs read/write error, details: " + e.Message +"\n"+e.StackTrace);
+        	Logging.Log(()=>"Configs read/write error, details: " + e.Message +"\n"+e.StackTrace);
          	if (MessageBox.Show(MMain.Lang[Languages.Element.ConfigsCannot]+(create ? MMain.Lang[Languages.Element.Created] : MMain.Lang[Languages.Element.Readen])+", "+ MMain.Lang[Languages.Element.Error].ToLower() + ":\r\n" + e.Message + "\r\n" + MMain.Lang[Languages.Element.RetryInAppData],
         		                    MMain.Lang[Languages.Element.Error], MessageBoxButtons.YesNo, MessageBoxIcon.Error) == DialogResult.Yes) {
     			if (!Directory.Exists(MahouUI.mahou_folder_appd))
@@ -202,7 +202,7 @@ namespace Mahou {
 		    	using (var sr = new StreamReader(filePath)) {
     				sr.Read();
         		}
-        	} catch(Exception e) { Logging.Log("Configs file ["+filePath+"] cannot be readen, error:\r\n" + e.Message); return false; }
+        	} catch(Exception e) { Logging.Log(()=>"Configs file ["+filePath+"] cannot be readen, error:\r\n" + e.Message); return false; }
         	return true;
         }
         /// <summary> Initializes settings, if some of values or settings file, not exists it creates them with default value. </summary>
@@ -627,7 +627,7 @@ namespace Mahou {
         	try {
         		File.WriteAllText(filePath, _INI.Raw);
         	} catch (Exception e) {
-        		Logging.Log("Can't write configs file by path: ["+filePath+"].", 1);
+        		Logging.Log(()=>"Can't write configs file by path: ["+filePath+"].", 1);
         		if (!MahouUI.ReadOnlyNA) {
         			SwitchToAppData(true, e);
 	        		_INI.SetValue("Functions", "AppDataConfigs", "true");

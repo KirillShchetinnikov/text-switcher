@@ -29,14 +29,14 @@ namespace Mahou {
 					_LLHook_ID = WinAPI.SetWindowsHookEx(WinAPI.WH_KEYBOARD_LL, _LLHook_proc, 
 					                                     WinAPI.GetModuleHandle(currModule.ModuleName), 0);
 			if (_LLHook_ID == IntPtr.Zero)
-				Logging.Log("Registering LLHook failed: " + Marshal.GetLastWin32Error(), 1);
+				Logging.Log(()=>"Registering LLHook failed: " + Marshal.GetLastWin32Error(), 1);
 			if (restarter != null) {
 				restarter.Stop();
 				restarter.Dispose();
 			}
 			restarter = new Timer();
 			restarter.Interval = 5000;
-			restarter.Tick += (_, __) => { Logging.Log("Planed LLHook restart"); restarter_running = true; Set(); };
+			restarter.Tick += (_, __) => { Logging.Log(()=>"Planed LLHook restart"); restarter_running = true; Set(); };
 			if (!restarter_running) {
 				restarter.Start();
 			}
@@ -46,7 +46,7 @@ namespace Mahou {
 			if (r)
 				_LLHook_ID = IntPtr.Zero;
 			else 
-				Logging.Log("BAD! LLHook unregister failed: " + System.Runtime.InteropServices.Marshal.GetLastWin32Error(), 1);
+				Logging.Log(()=>"BAD! LLHook unregister failed: " + System.Runtime.InteropServices.Marshal.GetLastWin32Error(), 1);
 			if (restarter_running) {
 				restarter.Stop();
 				restarter.Dispose();
@@ -62,7 +62,7 @@ namespace Mahou {
 			Keys[] x = null;
 			try {
 				x = new[]{(Keys)MahouUI.Layout1ModifierKey, (Keys)MahouUI.Layout2ModifierKey, (Keys)MahouUI.LayoutDModifierKey, (Keys)MahouUI.LayoutSModifierKey};
-			} catch(Exception e) { Logging.Log("LMod error:" + e.Message); return br; }
+			} catch(Exception e) { Logging.Log(()=>"LMod error:" + e.Message); return br; }
 			for (int i = 0; i != 4; i++) {
 				if (k == x[i]) {
 					if ((wp == (IntPtr)WinAPI.WM_KEYDOWN ||
@@ -93,7 +93,7 @@ namespace Mahou {
 				return WinAPI.CallNextHookEx(_LLHook_ID, nCode, wParam, lParam);
 			var KK = (WinAPI.KBDLLHOOKSTRUCT)Marshal.PtrToStructure(lParam, typeof(WinAPI.KBDLLHOOKSTRUCT));
 			if (KK.ExtraInfo == KMHook.SimulationKey) {
-				Logging.Log("[LLHook] Ignored key due to extrainfo: " + KK.ExtraInfo.ToUInt32().ToString("X") + " Key: " + (Keys)KK.Vk + " MSG: " + wParam);
+				Logging.Log(()=>"[LLHook] Ignored key due to extrainfo: " + KK.ExtraInfo.ToUInt32().ToString("X") + " Key: " + (Keys)KK.Vk + " MSG: " + wParam);
 				return WinAPI.CallNextHookEx(_LLHook_ID, nCode, wParam, lParam);
 			}
 			var vk = Marshal.ReadInt32(lParam);
@@ -122,7 +122,7 @@ namespace Mahou {
 				var modsstr = KMHook.GetModsStr(ctrl,ctrl_r,shift,shift_r,alt,alt_r,win,win_r).Replace("+"," ").Replace("  ", "").ToLower();
 				for (int i = 0; i != redefines.len; i++) {
 					if (Key == redefines[i].k) {
-						Logging.Log("[REDEF] > Redefined: " + redefines[i].k + " => " + redefines[i].v);
+						Logging.Log(()=>"[REDEF] > Redefined: " + redefines[i].k + " => " + redefines[i].v);
 						var rli = redefines_excl_mods[i].ToLower();
 						var redy = true;
 						if (rli == "all" && !(!shift && !alt && !ctrl && !win && !shift_r && !alt_r && !ctrl_r && !win_r)) {
@@ -131,7 +131,7 @@ namespace Mahou {
 							var srli = rli.Split(' ');
 							for (int y = 0; y != srli.Length; y++) {
 								if (!String.IsNullOrEmpty(srli[y]) && modsstr.Contains(srli[y])) {
-									Logging.Log("[REDEF] > Contains the modifier: " + srli[y]);
+									Logging.Log(()=>"[REDEF] > Contains the modifier: " + srli[y]);
 									redy = false;
 									break;
 								}
@@ -141,7 +141,7 @@ namespace Mahou {
 							KMHook.KeybdEvent(redefines[i].v, (wParam.ToInt32() == WinAPI.WM_KEYDOWN || wParam.ToInt32() == WinAPI.WM_SYSKEYDOWN) ? 0 : 2);
 							return (IntPtr)1;
 						} else {
-							Logging.Log("[REDEF] > Redefine cancelled: by mods: "+ redefines_excl_mods[i] + " ("+modsstr+")");
+							Logging.Log(()=>"[REDEF] > Redefine cancelled: by mods: "+ redefines_excl_mods[i] + " ("+modsstr+")");
 						}
 					}
 				}
@@ -164,7 +164,7 @@ namespace Mahou {
 					var eq = Hotkey.cmp_hotkey(hk, x);
 	//				Debug.WriteLine("dhk_eq: "+eq);
 					if (eq) {
-						Logging.Log("[TR_HK] > Executing action of (double)hotkey: " + dhk_tray_hk_real	+ " on second hotkey: " + dhk_tray_hk);
+						Logging.Log(()=>"[TR_HK] > Executing action of (double)hotkey: " + dhk_tray_hk_real	+ " on second hotkey: " + dhk_tray_hk);
 						KMHook.SendModsUp(15, false, true); // less overkill when whole hotkey is being hold
 						KMHook.DoSelf(dhk_tray_act, "tray_hotkeys_double");
 						dhk_unset();
@@ -196,7 +196,7 @@ namespace Mahou {
 								dhk_timer.Start();
 							} else {
 								KMHook.StoreCurrentModifiers();
-								Logging.Log("[TR_HK] > Executing action of hotkey: " + MahouUI.tray_hotkeys[i].k );
+								Logging.Log(()=>"[TR_HK] > Executing action of hotkey: " + MahouUI.tray_hotkeys[i].k );
 								dhk_unset();
 								if (MahouUI.tray_hotkeys[i].v.Item2.Contains("hk|c") || MahouUI.tray_hotkeys[i].v.Item2.Contains("hk|s")) {
 									var altl = ((hk.Item1 || hk.Rest.Item2 == (int)Keys.LMenu) && !hk.Item2 && // l alt not r alt

@@ -28,13 +28,13 @@ namespace Mahou {
 					}
 				}
 	            if (ignorable && (input.Header.Device == IntPtr.Zero || input.Data.Keyboard.ExtraInformation == (uint)KMHook.SimulationKey)) {
-	            	Logging.Log("[RIF] Ignored key due device being 0 or ExtraInfo, device " + input.Header.Device.ToInt64().ToString("X") + 
+	            	Logging.Log(()=>"[RIF] Ignored key due device being 0 or ExtraInfo, device " + input.Header.Device.ToInt64().ToString("X") + 
 					            " Key: " + (Keys)input.Data.Keyboard.VKey+ " MSG: " + input.Data.Keyboard.Message +
 					            " ExtraInfo: " + input.Data.Keyboard.ExtraInformation.ToString("X"));
 					base.WndProc(ref m);
 					return;
 	            } else if (!ignorable) {
-					Logging.Log("[RIF] Allowed a expected redefine key: " + (Keys)input.Data.Keyboard.VKey +
+					Logging.Log(()=>"[RIF] Allowed a expected redefine key: " + (Keys)input.Data.Keyboard.VKey +
 								" MSG: " + input.Data.Keyboard.Message);
 	            }
 	            if (outSize != -1) {
@@ -91,7 +91,7 @@ namespace Mahou {
             rids[1].WindowHandle = hwnd;
             // Registering devices
             if(!WinAPI.RegisterRawInputDevices(rids, 2, Marshal.SizeOf(typeof(WinAPI.RAWINPUTDEVICE)))) {
-                Logging.Log("Registering raw input devices failed! " + flag);
+                Logging.Log(()=>"Registering raw input devices failed! " + flag);
             }
 		}
 	}

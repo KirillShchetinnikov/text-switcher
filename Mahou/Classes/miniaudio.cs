@@ -39,7 +39,7 @@ namespace Mahou {
 	    public static bool Play(byte[] bytes) {
 			var dll = DllPath();
 			if (hDll == IntPtr.Zero) hDll = WinAPI.LoadLibrary(dll);
-	        if (hDll == IntPtr.Zero) { Logging.Log("[miniaudio] Can't find [" + dll + "].", 2); return false; }
+	        if (hDll == IntPtr.Zero) { Logging.Log(()=>"[miniaudio] Can't find [" + dll + "].", 2); return false; }
 	        CleanupNative();
 	        var initE = (InitEngine)Bind("ma_engine_init", typeof(InitEngine));
 	        var initD = (InitDecoderMem)Bind("ma_decoder_init_memory", typeof(InitDecoderMem));
@@ -55,19 +55,19 @@ namespace Mahou {
 	        if (!engine_initialized) {
 	            Zero(eng, 4096);
 	            rr = initE(IntPtr.Zero, eng);
-	            if (rr != 0) { Logging.Log("[miniaudio] init engine returned: " + rr + ".", 1); return false; }
+	            if (rr != 0) { Logging.Log(()=>"[miniaudio] init engine returned: " + rr + ".", 1); return false; }
 	            engine_initialized = true;
 	        }
 	        pin = GCHandle.Alloc(bytes, GCHandleType.Pinned);
 	        rr = initD(pin.AddrOfPinnedObject(), (UIntPtr)bytes.Length, IntPtr.Zero, dec);
-	        if (rr != 0) { Logging.Log("[miniaudio] init decoder returned: " + rr + ".", 1); return false; }
+	        if (rr != 0) { Logging.Log(()=>"[miniaudio] init decoder returned: " + rr + ".", 1); return false; }
 	        rr = initS(eng, dec, MA_SOUND_FLAG_DECODE, IntPtr.Zero, snd);
-	        if (rr != 0) { Logging.Log("[miniaudio] init source returned: " + rr + ".", 1); return false; }
+	        if (rr != 0) { Logging.Log(()=>"[miniaudio] init source returned: " + rr + ".", 1); return false; }
 	        rr = playS(snd);
 	        if (rr == 0) isPlaying = true;
 	        Threads.Run(() => {
 				while (isPlaying && !atEnd(snd)) Thread.Sleep(10);
-		        Logging.Log("[miniaudio] Played sound using " + dll + " result code: " + rr);
+		        Logging.Log(()=>"[miniaudio] Played sound using " + dll + " result code: " + rr);
             });
 	        return true;
 	    }

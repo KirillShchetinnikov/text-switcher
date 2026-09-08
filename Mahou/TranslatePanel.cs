@@ -617,7 +617,7 @@ namespace Mahou {
 			if (Directory.Exists(speech_dir))
 				Directory.Delete(speech_dir, true);
 			} catch (Exception e) {
-				Logging.Log("Can't delete temp files, error: " + e.Message, 2);
+				Logging.Log(()=>"Can't delete temp files, error: " + e.Message, 2);
 			}
 		}
 		protected override CreateParams CreateParams {
@@ -739,7 +739,7 @@ namespace Mahou {
 				if (!File.Exists(speech_file))
 	    			client.DownloadFile(gtr.speech_url, speech_file);
 			    } catch (Exception x) {
-			    	Logging.Log("Network exception: " + x.Message);
+			    	Logging.Log(()=>"Network exception: " + x.Message);
 			    }
 				if (File.Exists(speech_file)) {
 					Debug.WriteLine("Playing " + speech_file);

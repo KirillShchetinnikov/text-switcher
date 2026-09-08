@@ -181,7 +181,7 @@ namespace Mahou {
 	    	WinAPI.BlockInput(false);
 	    	//System.Diagnostics.Debug.WriteLine("VK SENDED: " + sinputs[0].Data.Keyboard.Vk);
 	    	if (done != sinputs.Length)
-	    		Mahou.Logging.Log("ERROR during send input, lenght: " +done+ ", Win32ERR: " + Marshal.GetLastWin32Error());
+	    		Mahou.Logging.Log(()=>"ERROR during send input, lenght: " +done+ ", Win32ERR: " + Marshal.GetLastWin32Error());
 	    }
 	}
 }

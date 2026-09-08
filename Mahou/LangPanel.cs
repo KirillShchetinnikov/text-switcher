@@ -125,7 +125,7 @@ namespace Mahou {
 			bool moved = false;
 			if (e.Button == MouseButtons.Left) {
 				if (moveevt != moveevtmax) {
-					Logging.Log("Changing layout.");
+					Logging.Log(()=>"Changing layout.");
 					KMHook.ChangeLayout(true);
 				} else {
 					moved = true;
@@ -135,7 +135,7 @@ namespace Mahou {
 				moved = true;
 			}
 			if (moved) {
-				Logging.Log("Saved position of LangPanel");
+				Logging.Log(()=>"Saved position of LangPanel");
 				MMain.MyConfs.WriteSave("LangPanel", "Position", "X" + Location.X + " Y" + Location.Y);
 			}
 		}

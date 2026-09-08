@@ -30,9 +30,9 @@ namespace Mahou
 				IfCmdExe(actv, out pid); 
 				if (pid != 0) 
 					return pid;
-			} catch (Exception e) { Logging.Log("Error in IfCmdExe (getconkbl.dll), details: \r\n" + e.Message + e.StackTrace +"\r\n", 1); }
+			} catch (Exception e) { Logging.Log(()=>"Error in IfCmdExe (getconkbl.dll), details: \r\n" + e.Message + e.StackTrace +"\r\n", 1); }
 			//Produces TOO much logging, disabled.
-            //Logging.Log("Current locale id is [" + (uint)(layout.ToInt32() & 0xFFFF) + "].");
+            //Logging.Log(()=>"Current locale id is [" + (uint)(layout.ToInt32() & 0xFFFF) + "].");
             //Debug.WriteLine(layout + " A " + actv);
 			return (uint)layout;
 		}
@@ -54,12 +54,12 @@ namespace Mahou
 				uint lid = 0;
 				try {
 					var init = Initialize();
-					Logging.Log("INIT: "+init);
+					Logging.Log(()=>"INIT: "+init);
 					lid = GetConsoleAppKbLayout(pid);
 				} catch {
-					Logging.Log("getconkbl.dll not found, console layout get will not be right.", 2);
+					Logging.Log(()=>"getconkbl.dll not found, console layout get will not be right.", 2);
 				}
-				Logging.Log("Tried to get console layout id, return ["+lid+"], pid ["+pid+"].");
+				Logging.Log(()=>"Tried to get console layout id, return ["+lid+"], pid ["+pid+"].");
 				layoutId = lid;
 			} else layoutId = 0;
 		}
@@ -82,7 +82,7 @@ namespace Mahou
 			uint pid = 0;
 			WinAPI.GetWindowThreadProcessId(Locales.ActiveWindow(), out pid);
 			Process prc = null;
-			try { prc = Process.GetProcessById((int)pid); } catch { Logging.Log("Process with id ["+pid+"] not exist...", 1); }
+			try { prc = Process.GetProcessById((int)pid); } catch { Logging.Log(()=>"Process with id ["+pid+"] not exist...", 1); }
 			return prc;
 			
 		}
@@ -149,7 +149,7 @@ namespace Mahou
 					usrord2 = vl.ToArray();
 				}
 			}
-			Logging.Log("[Locales] Locales installed: " + usrord.Length);
+			Logging.Log(()=>"[Locales] Locales installed: " + usrord.Length);
 			var subs = new Dictionary<uint, uint>();
             using (var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Keyboard Layout\Substitutes")) {
                 if (key != null) {
@@ -165,11 +165,11 @@ namespace Mahou
                     }
                 }
             }
-			Logging.Log("[Locales] Substitutes: " + subs.Count);
+			Logging.Log(()=>"[Locales] Substitutes: " + subs.Count);
 			for(var i = 0; i < usrord2.Length; i++) {
 				foreach (InputLanguage lang in InputLanguage.InstalledInputLanguages) {
 					if (i == 0) {
-						Logging.Log("[Locales] Processing: " + lang.Handle + " " + lang.LayoutName);
+						Logging.Log(()=>"[Locales] Processing: " + lang.Handle + " " + lang.LayoutName);
 					}
 					uint u = (uint)lang.Handle;
 					if (locs.Exists(x => x.uId == u)) continue;
@@ -188,10 +188,10 @@ namespace Mahou
 					}
 					if (!matches) {
 						if (uint.TryParse(usrord2[i], System.Globalization.NumberStyles.HexNumber, null, out hex)) {
-							Logging.Log("[Locales] Using HKCU\\Keyboard Layout\\Preload order...");
+							Logging.Log(()=>"[Locales] Using HKCU\\Keyboard Layout\\Preload order...");
 							foreach(var h in subs.Keys) {
 								if (hex == h) {
-									Logging.Log("[Locales] Layout substitute: " + hex.ToString("X") + " => " + subs[h].ToString("X"));
+									Logging.Log(()=>"[Locales] Layout substitute: " + hex.ToString("X") + " => " + subs[h].ToString("X"));
 									hex = subs[h];
 									break;
 								}
@@ -203,13 +203,13 @@ namespace Mahou
 						uint shc = u >> 16;
 						if (!PHl.Contains(shc))
 							PHl.Add(shc);
-						Logging.Log("[Locales] Adding " + usrord[i] + "/" + u.ToString("X") + " as #" + (i+1));
+						Logging.Log(()=>"[Locales] Adding " + usrord[i] + "/" + u.ToString("X") + " as #" + (i+1));
 						var ln = lang.LayoutName;
 						if (!null_or_empty_layoutname) {
 							if (string.Equals(ln, "Standard", StringComparison.OrdinalIgnoreCase) ||
 							    ln.Contains("Unknown")) {
 								ln = GetLayoutNameFromRegistry(hex);
-								Logging.Log("[Locales] Layout name from registry: " + ln + " / " + hex);
+								Logging.Log(()=>"[Locales] Layout name from registry: " + ln + " / " + hex);
 							}
 						}
 						locs.Add(new Locale {
@@ -223,9 +223,9 @@ namespace Mahou
 			for (var i = 0; i < locs.Count; i++) {
 				locsstr += "[" + locs[i].uId + " " + locs[i].Lang + "]" + (i+1 != locs.Count ? "," : "");
 			}
-			Logging.Log("[Locales] Final layouts: " + locs.Count + ": " + locsstr);
+			Logging.Log(()=>"[Locales] Final layouts: " + locs.Count + ": " + locsstr);
 			if (locs.Count != InputLanguage.InstalledInputLanguages.Count) {
-				Logging.Log("[Locales] Layout count mismatch with installedinputlanguages: " + InputLanguage.InstalledInputLanguages.Count, 2);
+				Logging.Log(()=>"[Locales] Layout count mismatch with installedinputlanguages: " + InputLanguage.InstalledInputLanguages.Count, 2);
 			}
 			MMain.PHLayouts = PHl.Count;
 			return locs.ToArray();
@@ -240,7 +240,7 @@ namespace Mahou
 			var lang = getLocale.Match(localeString).Groups[1].Value;
 			uint id = 0;
 			if (!UInt32.TryParse(getLocale.Match(localeString).Groups[2].Value, out id)) {
-				Logging.Log("Locale string ["+localeString+"] does not contain a layout uID.");
+				Logging.Log(()=>"Locale string ["+localeString+"] does not contain a layout uID.");
 				return new Locale();
 			}
 			return new Locale() { Lang = lang, uId = id};

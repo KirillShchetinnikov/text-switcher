@@ -39,7 +39,7 @@ namespace Mahou
                 System.Threading.Thread.Sleep(1);
             }
             WinAPI.CloseClipboard();
-            Logging.Log("Clipboard text was get.");
+            Logging.Log(()=>"Clipboard text was get.");
             return data;
         }
         /// <summary> Clipboard data/formats in two lists.</summary>
@@ -91,7 +91,7 @@ namespace Mahou
 			WinAPI.OpenClipboard(IntPtr.Zero);
 			WinAPI.EmptyClipboard();
 			for (int i = 0; i < c.Count; i++) {
-				Logging.Log("[clip] Setting: "+ c.f[i] + " format.");
+				Logging.Log(()=>"[clip] Setting: "+ c.f[i] + " format.");
 //				IntPtr hglob = Marshal.AllocHGlobal(c.d[i].Length);
 				IntPtr alloc = WinAPI.GlobalAlloc(WinAPI.GMEM_MOVEABLE | WinAPI.GMEM_DDESHARE, new UIntPtr(Convert.ToUInt32(c.d[i].GetLength(0))));
 				IntPtr glock = WinAPI.GlobalLock(alloc);
@@ -108,7 +108,7 @@ namespace Mahou
     		var open = WinAPI.OpenClipboard(IntPtr.Zero);
 			if (!open) {
     			WinAPI.CloseClipboard();
-				Logging.Log("[clip] Error can't open clipboard.");
+				Logging.Log(()=>"[clip] Error can't open clipboard.");
 				return null;
 			}
 			int size = 0, all_size = 0;
@@ -128,7 +128,7 @@ namespace Mahou
 					|| format == dib_skip) // also only one of dib/dibv5 formats should be calculated
 					continue;
 				hglob = WinAPI.GetClipboardData(format);
-				if (hglob == IntPtr.Zero) { Logging.Log("[clip] hglob Fail: " +format);continue;  } // GetClipboardData() failed: skip this format.
+				if (hglob == IntPtr.Zero) { Logging.Log(()=>"[clip] hglob Fail: " +format);continue;  } // GetClipboardData() failed: skip this format.
 //				if (format == WinAPI.CF_HDROP) {
 //					System.Diagnostics.Debug.WriteLine("HGLOGADDR:" +hglob.ToInt32());
 //					glock = WinAPI.GlobalLock(hglob);
@@ -140,7 +140,7 @@ namespace Mahou
 ////							size = ((fc - 1) * 2);  // Init; -1 if don't want a newline after last file.
 ////							for (uint i = 0; i < fc; ++i) {
 ////								var tsize = WinAPI.DragQueryFile(glock, i, null, 0);
-////								Logging.Log("[clip] File:" + i+ ", size:" +tsize);
+////								Logging.Log(()=>"[clip] File:" + i+ ", size:" +tsize);
 ////								size+=tsize;
 ////							}
 ////						}
@@ -174,12 +174,12 @@ namespace Mahou
 					size = WinAPI.GlobalSize(glock).ToInt32();
 					all_size += size;
 					byte[] bin = new byte[size];
-					Logging.Log("[clip] Marshal copy: size:" + size +", bin-len: " + bin.Length + " glock:" + glock);
+					Logging.Log(()=>"[clip] Marshal copy: size:" + size +", bin-len: " + bin.Length + " glock:" + glock);
 					Marshal.Copy(glock, bin, 0, (int)size);
 					c[format] = bin;
-				} else { Logging.Log("[clip] glock Fail: " +format); }
+				} else { Logging.Log(()=>"[clip] glock Fail: " +format); }
 				WinAPI.GlobalUnlock(glock);
-				Logging.Log("[clip] hglob:" + hglob + " x fmt: " + format);
+				Logging.Log(()=>"[clip] hglob:" + hglob + " x fmt: " + format);
 				if (dib_skip == 0) {
 					if (format == WinAPI.CF_DIB)
 						dib_skip = WinAPI.CF_DIBV5;
@@ -187,7 +187,7 @@ namespace Mahou
 						dib_skip = WinAPI.CF_DIB;
 				}
 			}
-			Logging.Log("[clip] formats_count:," + c.Count);
+			Logging.Log(()=>"[clip] formats_count:," + c.Count);
 			WinAPI.CloseClipboard();
 			return c;
     	}

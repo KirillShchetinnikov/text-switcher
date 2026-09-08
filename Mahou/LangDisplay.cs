@@ -23,7 +23,7 @@ namespace Mahou
 		/// </summary>
 		/// <param name="to">Text to be changed to.</param>
 		public void ChangeLD(string to) {
-			Logging.Log("[LangDisplay] Changing lang to [" + to + "] (" + 
+			Logging.Log(()=>"[LangDisplay] Changing lang to [" + to + "] (" + 
 			            (caretDisplay ? "caret" : (mouseDisplay ? "mouse" : "")) + ") last: " + lastText);
 			if (to == lastText && lastFlag == DisplayFlag) return;
 			lbLang.Text = lastText = to;
@@ -104,7 +104,7 @@ namespace Mahou
 					try {
 						clangname = new System.Globalization.CultureInfo((int)(cLid & 0xffff));
 					} catch {
-						Logging.Log("[LangDisplay] Couldn't find name for layout: " + cLid);
+						Logging.Log(()=>"[LangDisplay] Couldn't find name for layout: " + cLid);
 					}
 				}
 				if (clangname == null) return;
@@ -145,7 +145,7 @@ namespace Mahou
 					ReSize(); onInit = false;
 				}
 			} else {
-				Logging.Log("Language tooltip text NOT changed, locale id = [" + cLid + "].", 2);
+				Logging.Log(()=>"Language tooltip text NOT changed, locale id = [" + cLid + "].", 2);
 			}
 		}
 		void ReSize() {
@@ -192,7 +192,7 @@ namespace Mahou
 			try {
 				WinAPI.ShowWindow(Handle, WinAPI.SW_SHOWNOACTIVATE);
 			} catch (System.Exception e) {
-				Logging.Log(">> LD - Show error" + e.Message + e.StackTrace, 1);
+				Logging.Log(()=>">> LD - Show error" + e.Message + e.StackTrace, 1);
 			}
 		}
 		/// <summary>

@@ -277,11 +277,11 @@ namespace Mahou {
 				uche.Name = "Startup Check";
 				uche.Start();
 				showUpdWnd.Tick += (_, __) => {
-					Logging.Log("Checking: " + AtUpdateShow);
+					Logging.Log(()=>"Checking: " + AtUpdateShow);
 					if (AtUpdateShow == 1) {
 						if (MMain.MyConfs.ReadBool("Functions", "SilentUpdate")) {
 							Btn_DownloadUpdateClick((object)0, new EventArgs());
-							Logging.Log("Silent UPDATE!");
+							Logging.Log(()=>"Silent UPDATE!");
 						}
 						else {
 							tabs.SelectedIndex = tabs.TabPages.IndexOf(tab_updates);
@@ -294,12 +294,12 @@ namespace Mahou {
 						showUpdWnd.Dispose();
 					}
 					if (AtUpdateShow == 2) {
-						Logging.Log("No new version updates found.");
+						Logging.Log(()=>"No new version updates found.");
 						showUpdWnd.Stop();
 						showUpdWnd.Dispose();
 					}
 					if (AtUpdateShow == 3) {
-						Logging.Log("Network error.", 1);
+						Logging.Log(()=>"Network error.", 1);
 						showUpdWnd.Stop();
 						showUpdWnd.Dispose();
 					}
@@ -450,10 +450,10 @@ namespace Mahou {
 		protected override void WndProc(ref Message m) {
 			if (m.Msg == MMain.ao) { // ao = Already Opened
 				ToggleVisibility();
-        		Logging.Log("Another instance detected, closing it.");
+        		Logging.Log(()=>"Another instance detected, closing it.");
 			}
 			if (m.Msg == MMain.re) { // Restart Mahou
-				Logging.Log("Restarting Mahou from command line...");
+				Logging.Log(()=>"Restarting Mahou from command line...");
 				Restart();
 			}
 			if (m.Msg == WinAPI.WM_MOUSEWHEEL) {
@@ -471,11 +471,11 @@ namespace Mahou {
 						else
 							tabs.SelectedIndex -=1;
 					}
-					} catch (Exception e) { Logging.Log("Error in tabs wheel scroll, details: " + e.Message + "\r\n" + e.StackTrace + "\r\n"); }
+					} catch (Exception e) { Logging.Log(()=>"Error in tabs wheel scroll, details: " + e.Message + "\r\n" + e.StackTrace + "\r\n"); }
 					tabs.Focus();
 				}
 			}
-//			Logging.Log("MSG: "+m.Msg+", LP: "+m.LParam+", WP: "+m.WParam+", KMS: "+KMHook.self+" 0x312");
+//			Logging.Log(()=>"MSG: "+m.Msg+", LP: "+m.LParam+", WP: "+m.WParam+", KMS: "+KMHook.self+" 0x312");
 			if (m.Msg == WinAPI.WM_HOTKEY) {
 				if (HKBlockAlt.Contains(m.WParam.ToInt32())) {
 					BlockAltUpNOW = true;
@@ -511,7 +511,7 @@ namespace Mahou {
 				if (m.WParam.ToInt32() >= 100 && m.WParam.ToInt32() <= 109 && KMHook.waitfornum) {
 					int wordnum = m.WParam.ToInt32() - 100;
 					if (wordnum == 0) wordnum = 10;
-					Logging.Log("Attempt to convert " + wordnum + " word(s).");
+					Logging.Log(()=>"Attempt to convert " + wordnum + " word(s).");
 					var words = new List<KMHook.YuKey>();
 					try {
 						var wasLocale = Locales.GetCurrentLocale();
@@ -522,9 +522,9 @@ namespace Mahou {
 							var mt = KMHook.LayoutKeyReplace(MMain.c_words[w], (int)(wasLocale>>16), (int)(desl>>16)).ToArray();
 							words.AddRange(mt);
 						}
-						Logging.Log("Full character count in all " + wordnum + " last word(s) is " + words.Count + ".");
+						Logging.Log(()=>"Full character count in all " + wordnum + " last word(s) is " + words.Count + ".");
 					} catch {
-						Logging.Log("Converting " + wordnum + " word(s) impossible it is bigger that entered words.");
+						Logging.Log(()=>"Converting " + wordnum + " word(s) impossible it is bigger that entered words.");
 					}
 					FlushConvertMoreWords();
 					KMHook.ConvertLast(words, true);
@@ -562,7 +562,7 @@ namespace Mahou {
 				                }, "specific_keys_capslock");
 							}
 						} catch (Exception e) {
-							Logging.Log("Possibly layout switch type was not selected for " + HotkeyReadable(SpecKeySetsValues["txt_key"+si+"_mods"], key)
+							Logging.Log(()=>"Possibly layout switch type was not selected for " + HotkeyReadable(SpecKeySetsValues["txt_key"+si+"_mods"], key)
 							            + ". Layout string: ["+type+"]. Exception: " + e.Message + "\r\n" + e.StackTrace, 2);
 						}
 					}
@@ -769,7 +769,7 @@ namespace Mahou {
 			if (CycleCaseReset) {
 				CCPos = 0;
 				if (!string.IsNullOrEmpty(info)) {
-					Logging.Log("CCPos reset, "+info);
+					Logging.Log(()=>"CCPos reset, "+info);
 					Debug.WriteLine("CCPos reset, "+info);
 				}
 			}
@@ -817,7 +817,7 @@ namespace Mahou {
 		                }, "Cycle Case [B]ase restore");
 					} break;
 				default:
-					Logging.Log("I have no idea what: " + a + " means..."); break;
+					Logging.Log(()=>"I have no idea what: " + a + " means..."); break;
 			}
 			Debug.WriteLine("Hail to the ["+a+"]");
 			if (!done) CCPos++;
@@ -852,7 +852,7 @@ namespace Mahou {
 				ChangeTrayIconToFlag(true);
 			}
 			icon.CheckEnDis(ENABLED);
-			Logging.Log("Switched Mahou enabled state to: ["+ENABLED+"].");
+			Logging.Log(()=>"Switched Mahou enabled state to: ["+ENABLED+"].");
 		}
 		public static void ShowSelectionTranslation(bool mouse = false) {
 			if (!TrEnabled) return;
@@ -1159,7 +1159,7 @@ namespace Mahou {
 			MMain.MyConfs.Write("Appearence", "Layout1LTText", Layout1TText);
 			MMain.MyConfs.Write("Appearence", "Layout2LTText", Layout2TText);
 			#endregion
-			Logging.Log("Saved from temps.");
+			Logging.Log(()=>"Saved from temps.");
 		}
 		/// <summary>
 		/// Update save paths for logs, snippets, autoswitch dictionary, configs.
@@ -1184,7 +1184,7 @@ namespace Mahou {
 				try { 
 					File.Delete(Path.Combine(mahou_folder_appd, ".force"));
 					Configs.forceAppData = false;
-				} catch { Logging.Log("Force AppData file was missing...", 2); }
+				} catch { Logging.Log(()=>"Force AppData file was missing...", 2); }
 			}
 			bool only_load = false;
 			if (!MMain.C_SWITCH) {
@@ -1197,7 +1197,7 @@ namespace Mahou {
 					nPath = AppDomain.CurrentDomain.BaseDirectory;
 				}
 			}
-			Logging.Log("Base path: " + nPath);
+			Logging.Log(()=>"Base path: " + nPath);
 			AutoStartAsAdmin = (cbb_AutostartType.SelectedIndex != 0);
 			if (chk_AutoStart.Checked) {
 				if (!AutoStartExist(AutoStartAsAdmin))
@@ -1210,7 +1210,7 @@ namespace Mahou {
 			var exist = File.Exists(Path.Combine(nPath,"Mahou.ini"));
 			if (latest_save_dir != nPath && exist) only_load = true;
 			if (!exist) {
-				Logging.Log("Creating new configs file ["+ Configs.filePath + "].");
+				Logging.Log(()=>"Creating new configs file ["+ Configs.filePath + "].");
 				Configs.CreateConfigsFile();
 			}
 			DoInMainConfigs(() => { MMain.MyConfs.WriteSave("Functions", "AppDataConfigs", chk_AppDataConfigs.Checked.ToString()); return (object)0; });
@@ -1267,7 +1267,7 @@ namespace Mahou {
 					try { MMain.MyConfs.Write("Layouts", "SpecificLayout2", cbb_Layout2.SelectedItem.ToString()); } catch { }
 					try { MMain.MyConfs.Write("Layouts", "SpecificLayout3", cbb_Layout3.SelectedItem.ToString()); } catch { }
 					try { MMain.MyConfs.Write("Layouts", "SpecificLayout4", cbb_Layout4.SelectedItem.ToString()); } catch { }
-				} catch { Logging.Log("Some settings in layouts tab failed to save, they are skipped."); }
+				} catch { Logging.Log(()=>"Some settings in layouts tab failed to save, they are skipped."); }
 				MMain.MyConfs.Write("Layouts", "OneLayout", chk_OneLayout.Checked.ToString());
 				MMain.MyConfs.Write("Layouts", "QWERTZfix", chk_qwertz.Checked.ToString());
 				MMain.MyConfs.Write("Layouts", "CTRL_ALT_TemporaryChangeLayout", txt_LCTRLLALTTempLayout.Text);
@@ -1291,7 +1291,7 @@ namespace Mahou {
 				try {
 				MMain.MyConfs.Write("Appearence", "Language", cbb_Language.SelectedItem.ToString());
 				} catch { 
-					Logging.Log("Language saving failed, restored to English.");
+					Logging.Log(()=>"Language saving failed, restored to English.");
 					MMain.MyConfs.Write("Appearence", "Language", "English");
 				}
 				MMain.MyConfs.Write("Appearence", "MouseLTUpperArrow", mouseLTUpperArrow.ToString());
@@ -1403,7 +1403,7 @@ namespace Mahou {
 				#endregion
 				saveHidden();
 				MMain.MyConfs.WriteToDisk();
-				Logging.Log("All configurations saved.");
+				Logging.Log(()=>"All configurations saved.");
 			}
 			LoadConfigs();
 		}
@@ -1541,7 +1541,7 @@ namespace Mahou {
 //			Debug.WriteLine("DECIM REPL FONT :" +mt.Groups[1] + " == " + decim);
 			if (mt.Groups[1].Value != decim && !string.IsNullOrEmpty(mt.Groups[1].Value)) {
 				repl = Regex.Replace(font_raw, pattern, decim+"$2");
-				Logging.Log("Replaced decimal in font " + font_raw + ", with: " + decim + " => " + repl);
+				Logging.Log(()=>"Replaced decimal in font " + font_raw + ", with: " + decim + " => " + repl);
 			}
 			return repl;
 		}
@@ -1553,7 +1553,7 @@ namespace Mahou {
 				var pyon = pon[i].Split(new[]{'<'}, 2);
 				var kin = pyon[0].Split(new[]{'>'}, 2);
 				if (String.IsNullOrEmpty(pon[i])) {
-					Logging.Log("[REDEF] > Ignore empty: #"+i);
+					Logging.Log(()=>"[REDEF] > Ignore empty: #"+i);
 			    	continue;
 			    }
 				if (kin.Length < 2) { 
@@ -1563,12 +1563,12 @@ namespace Mahou {
 				Keys k, k2;
 				try {
 					k = KMHook.strparsekey(kin[0])[0];
-				} catch { Logging.Log("[REDEF] > Can't parse key: " + kin[0]); continue; }
+				} catch { Logging.Log(()=>"[REDEF] > Can't parse key: " + kin[0]); continue; }
 				try {
 					k2 = KMHook.strparsekey(kin[1])[0];
-				} catch { Logging.Log("[REDEF] > Can't parse key: " + kin[1]); continue; }
+				} catch { Logging.Log(()=>"[REDEF] > Can't parse key: " + kin[1]); continue; }
 				var sn = (pyon.Length<2?"":pyon[1]);
-				Logging.Log("[REDEF] > +Redefine: " + k +" => " +k2 + " <= " + sn);
+				Logging.Log(()=>"[REDEF] > +Redefine: " + k +" => " +k2 + " <= " + sn);
 				LLHook.redefines.Add(k, k2);
 				LLHook.redefines_excl_mods.Add(sn);
 			}
@@ -1613,26 +1613,26 @@ namespace Mahou {
 					String.IsNullOrEmpty(Htxt_LayoutModifier_1.Text)?0:
 					((int)KMHook.strparsekey(Htxt_LayoutModifier_1.Text)[0])
 				).ToString()); }
-			catch { Logging.Log("Layout modifier 1 parse error, can't recognize that key:"+Htxt_LayoutModifier_1.Text, 1); }
+			catch { Logging.Log(()=>"Layout modifier 1 parse error, can't recognize that key:"+Htxt_LayoutModifier_1.Text, 1); }
 			try { MMain.MyConfs.Write("Hidden", "Layout_2_Modifier_Key", (
 					String.IsNullOrEmpty(Htxt_LayoutModifier_2.Text)?0:
 					((int)KMHook.strparsekey(Htxt_LayoutModifier_2.Text)[0])
 				).ToString()); }
-			catch { Logging.Log("Layout modifier 2 parse error, can't recognize that key:"+Htxt_LayoutModifier_2.Text, 1); }
+			catch { Logging.Log(()=>"Layout modifier 2 parse error, can't recognize that key:"+Htxt_LayoutModifier_2.Text, 1); }
 			try { MMain.MyConfs.Write("Hidden", "Layout_D_Modifier_Key", (
 					String.IsNullOrEmpty(Htxt_LayoutModifier_D.Text)?0:
 					((int)KMHook.strparsekey(Htxt_LayoutModifier_D.Text)[0])
 				).ToString()); }
-			catch { Logging.Log("Layout modifier D parse error, can't recognize that key:"+Htxt_LayoutModifier_D.Text, 1); }
+			catch { Logging.Log(()=>"Layout modifier D parse error, can't recognize that key:"+Htxt_LayoutModifier_D.Text, 1); }
 			try { MMain.MyConfs.Write("Hidden", "Layout_S_Modifier_Key", (
 					String.IsNullOrEmpty(Htxt_LayoutModifier_S.Text)?0:
 					((int)KMHook.strparsekey(Htxt_LayoutModifier_S.Text)[0])
 				).ToString()); }
-			catch { Logging.Log("Layout modifier S parse error, can't recognize that key:"+Htxt_LayoutModifier_S.Text, 1); }
+			catch { Logging.Log(()=>"Layout modifier S parse error, can't recognize that key:"+Htxt_LayoutModifier_S.Text, 1); }
 			try { MMain.MyConfs.Write("Hidden", "Layout_S_Modifier_Layout", 
 					String.IsNullOrEmpty(Htxt_LayoutModifier_S_LAYOUT.Text)? "0" :
 					Htxt_LayoutModifier_S_LAYOUT.Text ); }
-			catch { Logging.Log("Layout modifier S layout parse error, can't recognize that layout:"+Htxt_LayoutModifier_S_LAYOUT.Text, 1); }
+			catch { Logging.Log(()=>"Layout modifier S layout parse error, can't recognize that layout:"+Htxt_LayoutModifier_S_LAYOUT.Text, 1); }
 //			NCS_destroy();
 		}
 		string KeynameReplace(string input) {
@@ -1694,10 +1694,10 @@ namespace Mahou {
 				Hchk_DARK.Checked = true;
 			}
 			Hchk_cmdbackfix.Checked = cmdbackfix = MMain.MyConfs.ReadBool("Hidden", "cmdbackfix");
-			try { var k = (Keys)Layout1ModifierKey; Htxt_LayoutModifier_1.Text = k==Keys.None?"":KeynameReplace(k.ToString()); } catch { Logging.Log("Layout modifier 1 key code is not valid key."); }
-			try { var k = (Keys)Layout2ModifierKey; Htxt_LayoutModifier_2.Text = k==Keys.None?"":KeynameReplace(k.ToString()); } catch { Logging.Log("Layout modifier 2 key code is not valid key."); }
-			try { var k = (Keys)LayoutDModifierKey; Htxt_LayoutModifier_D.Text = k==Keys.None?"":KeynameReplace(k.ToString()); } catch { Logging.Log("Layout modifier D key code is not valid key."); }
-			try { var k = (Keys)LayoutSModifierKey; Htxt_LayoutModifier_S.Text = k==Keys.None?"":KeynameReplace(k.ToString()); } catch { Logging.Log("Layout modifier D key code is not valid key."); }
+			try { var k = (Keys)Layout1ModifierKey; Htxt_LayoutModifier_1.Text = k==Keys.None?"":KeynameReplace(k.ToString()); } catch { Logging.Log(()=>"Layout modifier 1 key code is not valid key."); }
+			try { var k = (Keys)Layout2ModifierKey; Htxt_LayoutModifier_2.Text = k==Keys.None?"":KeynameReplace(k.ToString()); } catch { Logging.Log(()=>"Layout modifier 2 key code is not valid key."); }
+			try { var k = (Keys)LayoutDModifierKey; Htxt_LayoutModifier_D.Text = k==Keys.None?"":KeynameReplace(k.ToString()); } catch { Logging.Log(()=>"Layout modifier D key code is not valid key."); }
+			try { var k = (Keys)LayoutSModifierKey; Htxt_LayoutModifier_S.Text = k==Keys.None?"":KeynameReplace(k.ToString()); } catch { Logging.Log(()=>"Layout modifier D key code is not valid key."); }
 			parseRedefines();
 			Hnud_TrayHoverMM.Value = TrayHoverMahouMM;
 			if (!String.IsNullOrEmpty(OverlayExcluded)) {
@@ -1983,7 +1983,7 @@ namespace Mahou {
 			txt_ProxyLogin.Text = MMain.MyConfs.Read("Proxy", "UserName");
 			try {
 				txt_ProxyPassword.Text = Encoding.Unicode.GetString(Convert.FromBase64String(MMain.MyConfs.Read("Proxy", "Password")));
-			} catch { Logging.Log("Password invalidly encoded, reset to none.", 2); }
+			} catch { Logging.Log(()=>"Password invalidly encoded, reset to none.", 2); }
 			#endregion
 			#region Sounds
 			SoundOnAutoSwitch = chk_SndAutoSwitch.Checked = MMain.MyConfs.ReadBool("Sounds", "OnAutoSwitch");
@@ -2078,7 +2078,7 @@ namespace Mahou {
 			if (this.Visible) {
 				SuspendResumeDraw(this, false);
 			}
-			Logging.Log("All configurations loaded.");
+			Logging.Log(()=>"All configurations loaded.");
 		}
 		void CustomSoundsCheck() {
 			if (txt_CustomSound == null ||
@@ -2177,7 +2177,7 @@ namespace Mahou {
 		}
 		Tuple<int, Color, int, string> GetSnippetsCount(string snippets) {
 			if (String.IsNullOrEmpty(snippets)) return new Tuple<int, Color, int, string>(0, Color.Black, 0, "");
-			Logging.Log("Starting counting snippets...");
+			Logging.Log(()=>"Starting counting snippets...");
 			Stopwatch watch = null;
 			if (MahouUI.LoggingEnabled) {
 				watch = new Stopwatch();
@@ -2233,7 +2233,7 @@ namespace Mahou {
 				}
 			}
 			var err = new StringBuilder();
-			Logging.Log("Snippets word count details: " + cic + ", " + cia + ", " + ci + "<com> " + com);
+			Logging.Log(()=>"Snippets word count details: " + cic + ", " + cia + ", " + ci + "<com> " + com);
 			for(int k = 0; k != cir.Length; k++) {
 				if (cir[k] != ciar[k] || cir[k] != cicr[k] || ciar[k] != cicr[k]) {
 					err.Append((k+1)).Append(" ");
@@ -2243,7 +2243,7 @@ namespace Mahou {
 			var result = ci+cia+cic;
 			if (MahouUI.LoggingEnabled) {
 				watch.Stop();
-				Logging.Log("Snippets with length ["+snippets.Length+"], snippets count ["+result/3+"], errors ["+(result % 3 != 0)+"], elapsed ["+watch.Elapsed.TotalMilliseconds+"] ms.");
+				Logging.Log(()=>"Snippets with length ["+snippets.Length+"], snippets count ["+result/3+"], errors ["+(result % 3 != 0)+"], elapsed ["+watch.Elapsed.TotalMilliseconds+"] ms.");
 			}
 			Memory.Flush();
 			if (result %3 == 0)
@@ -2290,7 +2290,7 @@ namespace Mahou {
 			InputHistoryBackSpaceWriteType = cbb_BackSpaceType.SelectedIndex = MMain.MyConfs.ReadInt("Functions", "WriteInputHistoryBackSpaceType");
 			if (SpecKeySetCount > 0)
 			for(int i = 1; i <= SpecKeySetCount; i++) {
-				Logging.Log("Refreshing Specific Hotkey Set #"+i);
+				Logging.Log(()=>"Refreshing Specific Hotkey Set #"+i);
 				var cbb = (pan_KeySets.Controls["set_"+i].Controls["cbb_typ"+i] as ComboBox);
 				cbb.Items.Clear();
 				cbb.Items.Add(MMain.Lang[Languages.Element.SwitchBetween]);
@@ -2299,7 +2299,7 @@ namespace Mahou {
 			}
 			if (TrSetCount > 0)
 			for(int i = 1; i <= TrSetCount; i++) {
-				Logging.Log("Refreshing Tr Set #"+i);
+				Logging.Log(()=>"Refreshing Tr Set #"+i);
 				var cbb = (pan_TrSets.Controls["set_"+i].Controls["cbb_fr"+i] as ComboBox);
 				cbb.Items.Clear();
 				cbb.Items.AddRange(TranslatePanel.GTLangs);
@@ -2346,9 +2346,9 @@ namespace Mahou {
 				RefreshComboboxes();
 				cbb_MainLayout1.SelectedIndex = 0;
 				cbb_MainLayout2.SelectedIndex = 1;
-				Logging.Log("Locales indexes select failed, error message:\n" + e.Message +"\n"+e.StackTrace+"\n", 1);
+				Logging.Log(()=>"Locales indexes select failed, error message:\n" + e.Message +"\n"+e.StackTrace+"\n", 1);
 			}
-			Logging.Log("Locales for ALL comboboxes refreshed.");
+			Logging.Log(()=>"Locales for ALL comboboxes refreshed.");
 		}
 		void SelectMainLayout(ref ComboBox cbb, string lstr) {
 			var a = -1;
@@ -2358,7 +2358,8 @@ namespace Mahou {
 				if (l == l2) { a = i; break; }
 			}
 			if (a == -1) { a = 0; }
-			Logging.Log("Setting " + cbb.Name + " selected index to " + a + " " + MMain.lcnmid[a]);
+			var name = cbb.Name;
+			Logging.Log(()=>"Setting " + name + " selected index to " + a + " " + MMain.lcnmid[a]);
 			cbb.SelectedIndex = a;
 		}
 		/// <summary>
@@ -2462,7 +2463,7 @@ namespace Mahou {
 		/// Toggles visibility of main window.
 		/// </summary>
 		public void ToggleVisibility() {
-			Logging.Log("Mahou Main window visibility changed to ["+!Visible+"].");
+			Logging.Log(()=>"Mahou Main window visibility changed to ["+!Visible+"].");
 			if (Visible) {
 				Visible = false;
 			} else {
@@ -2506,10 +2507,10 @@ TASKKILL /PID " + MahouPID + @" /F
 TASKKILL /IM Mahou.exe /F
 START """" """+AppDomain.CurrentDomain.BaseDirectory+@"\Mahou.exe""
 DEL """+restartMahouPath + @"""";
-			Logging.Log("Writing restart script.");
+			Logging.Log(()=>"Writing restart script.");
 			File.WriteAllText(restartMahouPath, restartMahou);
 			var piRestartMahou = new ProcessStartInfo() { FileName = restartMahouPath, WindowStyle = ProcessWindowStyle.Hidden };
-			Logging.Log("Starting restart script.");
+			Logging.Log(()=>"Starting restart script.");
 			Process.Start(piRestartMahou);
 		}
 		/// <summary>
@@ -2532,7 +2533,7 @@ DEL """+restartMahouPath + @"""";
 			if (explorer_not_found_tries > 5) {
 				fong = false;
 				if (explorer_not_found_tries < 15) {
-					Logging.Log("explorer.exe process not found: "+explorer_not_found_tries +" times. Tray icon etc. unavailable.", 2);
+					Logging.Log(()=>"explorer.exe process not found: "+explorer_not_found_tries +" times. Tray icon etc. unavailable.", 2);
 				}
 			}
 			if (fong) {
@@ -2607,7 +2608,7 @@ DEL """+restartMahouPath + @"""";
 				var flagpth = Path.Combine(MahouUI.nPath, "Flags\\" + flagname + ".png");
 				Debug.WriteLine("UpDATe?"+flagname+", "+(flagname != latestSwitch || (TrayText && ITEXT == null) || (TrayFlags && FLAG == null)));
 				if (flagname != latestSwitch || (TrayText && ITEXT == null) || (TrayFlags && FLAG == null) || force) {
-					Logging.Log("Changed flag to " + flagname + " lcid " + lcid);
+					Logging.Log(()=>"Changed flag to " + flagname + " lcid " + lcid);
 					Debug.WriteLine("Changed flag to " + flagname + " lcid " + lcid);
 					if (File.Exists(flagpth)) {
 						FLAG = new Bitmap(Image.FromFile(flagpth));
@@ -2670,7 +2671,7 @@ DEL """+restartMahouPath + @"""";
 								break;
 							default:
 								FLAG = new Bitmap(Properties.Resources.MahouTrayHD.ToBitmap());
-								Logging.Log("Missing flag for language [" + flagname + " / " + lcid + "].", 2);
+								Logging.Log(()=>"Missing flag for language [" + flagname + " / " + lcid + "].", 2);
 								break;
 						}
 					if (TrayText) {
@@ -2721,7 +2722,7 @@ DEL """+restartMahouPath + @"""";
 					latestSwitch = flagname;
 				}
 			} else
-				Logging.Log("Layout id was ["+lcid+"].", 2);
+				Logging.Log(()=>"Layout id was ["+lcid+"].", 2);
 			if (FLAG != null) {
 				if (FLAG.Size.Height != FLAG.Size.Width) {
 					FLAG = CenterImage(FLAG, 16, 16);
@@ -2758,7 +2759,7 @@ DEL """+restartMahouPath + @"""";
 					lastTrayFlagLayout = lcid;
 				}
 			} catch(Exception e) {
-				Logging.Log("[TrICON] > Can't change tray icon, error: " + e.Message + "\r\n" + e.StackTrace, 1);
+				Logging.Log(()=>"[TrICON] > Can't change tray icon, error: " + e.Message + "\r\n" + e.StackTrace, 1);
 			}
 		}
 		public static Bitmap CenterImage(Bitmap image, int maxWidth, int maxHeight) {
@@ -2821,7 +2822,7 @@ DEL """+restartMahouPath + @"""";
 			if (KMHook.LastWindows.Count > 0) {
 				KMHook.LastWindow lw = KMHook.LastWindows[KMHook.LastWindows.Count-1];
 				if (lw.hwnd != IntPtr.Zero) {
-					Logging.Log("[LastWindow]: " + lw.hwnd.ToString("X"));
+					Logging.Log(()=>"[LastWindow]: " + lw.hwnd.ToString("X"));
 					WinAPI.SetForegroundWindow(lw.hwnd);
 					var limit = 10;
 					while (limit > 0) {
@@ -2829,7 +2830,7 @@ DEL """+restartMahouPath + @"""";
 						System.Threading.Thread.Sleep(5);
 						limit--;
 					}
-					Logging.Log("[LastWindow]: Found window: " + (limit == 10) + " limit: " + limit + " title: " + lw.title + " class: " + lw.cls);
+					Logging.Log(()=>"[LastWindow]: Found window: " + (limit == 10) + " limit: " + limit + " title: " + lw.title + " class: " + lw.cls);
 				}
 			}
 			KMHook.ChangeLayout(true);
@@ -2980,10 +2981,10 @@ DEL """+restartMahouPath + @"""";
 				var getXY = new Regex(@"(X|Y)(\d+)");
 				var xy = MMain.MyConfs.Read("LangPanel", "Position");
 				var _xy = getXY.Matches(xy);
-				Logging.Log("XY: " + _xy[0].Groups[2].Value + " / " + _xy[1].Groups[2].Value);
+				Logging.Log(()=>"XY: " + _xy[0].Groups[2].Value + " / " + _xy[1].Groups[2].Value);
 				x = Convert.ToInt32(_xy[0].Groups[2].Value);
 				y = Convert.ToInt32(_xy[1].Groups[2].Value);
-			} catch (Exception e) { Logging.Log("Erro during latest x/y position get, details:\r\n" + e.Message + "\r\n" + e.StackTrace, 1); }
+			} catch (Exception e) { Logging.Log(()=>"Erro during latest x/y position get, details:\r\n" + e.Message + "\r\n" + e.StackTrace, 1); }
 			_langPanel.Location = new Point(x, y);
 			_langPanel.UpdateApperence(LangPanelBackColor, LangPanelForeColor, LangPanelTransparency, LangPanelFont);
 			if(LangPanelDisplay) {
@@ -3035,7 +3036,7 @@ DEL """+restartMahouPath + @"""";
 			    Hotkey.GetMods(HKSelCustConv_tempMods), (int)Hotkey.HKID.CustomConversion, HKSelCustConv_tempDouble);
 			HKShCMenuUM = new Hotkey(HKShCMenuUM_tempEnabled, (uint)HKShCMenuUM_tempKey, 
 			    Hotkey.GetMods(HKShCMenuUM_tempMods), (int)Hotkey.HKID.ShowCMenuUnderMouse, HKShCMenuUM_tempDouble);
-			Logging.Log("Hotkeys initialized.");
+			Logging.Log(()=>"Hotkeys initialized.");
 		}
 		public bool HasHotkey(Hotkey thishk) {
 			if (thishk == Mainhk || 
@@ -3063,10 +3064,10 @@ DEL """+restartMahouPath + @"""";
 			return false;
 		}
 		void WrongColorLog(string color, string err = "") {
-			Logging.Log("["+color+"]is not color, it is skipped." + (!string.IsNullOrEmpty(err) ? ("\r\nError: " + err) : ""), 2);
+			Logging.Log(()=>"["+color+"]is not color, it is skipped." + (!string.IsNullOrEmpty(err) ? ("\r\nError: " + err) : ""), 2);
 		}
 		void WrongFontLog(string font, string err = "") {
-			Logging.Log("["+font+"]is not font, or its missing from system, it is skipped." + (!string.IsNullOrEmpty(err) ? ("\r\nError: " + err) : ""), 2);
+			Logging.Log(()=>"["+font+"]is not font, or its missing from system, it is skipped." + (!string.IsNullOrEmpty(err) ? ("\r\nError: " + err) : ""), 2);
 		}
 		/// <summary>
 		/// Initializes timers.
@@ -3205,14 +3206,14 @@ DEL """+restartMahouPath + @"""";
 						_langPanel.ChangeLayout(FLAG, MMain.locales[Array.FindIndex(MMain.locales, l => l.uId == loc)].Lang);
 						lastLayoutLangPanel = loc;
 					}
-				} catch (Exception e) { Logging.Log("Error in LangPanel Refresh, loc: "+loc+ ",  details:\r\n" + e.Message + "\r\n" + e.StackTrace); }
+				} catch (Exception e) { Logging.Log(()=>"Error in LangPanel Refresh, loc: "+loc+ ",  details:\r\n" + e.Message + "\r\n" + e.StackTrace); }
 			};
 			InitLangDisplays(false, true);
 			ToggleTimers();
 		}
 		public void UpdateMouseLD() {
 			if (mouseLangDisplay == null) {
-				Logging.Log("mouseLangDisplay was null when trying to update it.", 2);
+				Logging.Log(()=>"mouseLangDisplay was null when trying to update it.", 2);
 				InitLangDisplays();
 				return;
 			}
@@ -3243,7 +3244,7 @@ DEL """+restartMahouPath + @"""";
 		}
 		public void UpdateCaredLD() {
 			if (caretLangDisplay == null) {
-				Logging.Log("caretLangDisplay was null when trying to update it.", 2);
+				Logging.Log(()=>"caretLangDisplay was null when trying to update it.", 2);
 				InitLangDisplays();
 				return;
 			}
@@ -3318,7 +3319,7 @@ DEL """+restartMahouPath + @"""";
 				}
 				var hwnd = WinAPI.GetForegroundWindow();
 				if (nplh.Contains(hwnd)) {
-					Logging.Log("Already known hwnd which shouldn't have persistent layout.");
+					Logging.Log(()=>"Already known hwnd which shouldn't have persistent layout.");
 					return;
 			    }
 				if (!plh.Contains(hwnd)) {
@@ -3327,7 +3328,7 @@ DEL """+restartMahouPath + @"""";
 					else 
 						actProcName = Locales.ActiveWindowProcess().ProcessName;
 					actProcName = actProcName.ToLower().Replace(" ", "_") + ".exe";
-					Logging.Log("Checking active window's process name: ["+actProcName+"] with processes: ["+ProcessNames+"], for layout: ["+Layout+"].");
+					Logging.Log(()=>"Checking active window's process name: ["+actProcName+"] with processes: ["+ProcessNames+"], for layout: ["+Layout+"].");
 					if (ProcessNames.ToLower().Replace(Environment.NewLine, " ").Contains(actProcName)) {
 						SetPersistentLayout(Layout);
 						plh.Add(hwnd);
@@ -3335,19 +3336,19 @@ DEL """+restartMahouPath + @"""";
 						nplh.Add(hwnd);
 					}
 				} else {
-					Logging.Log("Already known hwnd which needs to have persistent layout, setting layout " + Layout);
+					Logging.Log(()=>"Already known hwnd which needs to have persistent layout, setting layout " + Layout);
 					SetPersistentLayout(Layout);
 				}
-			} catch(Exception e) { Logging.Log("Exception in Persistent layout("+Layout+") check, error messages & stack:\r\n"+e.Message+"+\r\n"+e.StackTrace, 1); }
+			} catch(Exception e) { Logging.Log(()=>"Exception in Persistent layout("+Layout+") check, error messages & stack:\r\n"+e.Message+"+\r\n"+e.StackTrace, 1); }
 		}
 		void SetPersistentLayout(uint layout) {
 			uint CurrentLayout = currentLayout;
 			if (!UseJKL || KMHook.JKLERR)
 				CurrentLayout = Locales.GetCurrentLocale();
-			Logging.Log("Checking current layout: ["+CurrentLayout+"] with selected persistent layout: ["+layout+"].");
+			Logging.Log(()=>"Checking current layout: ["+CurrentLayout+"] with selected persistent layout: ["+layout+"].");
 			if (CurrentLayout != layout) {
 				KMHook.ChangeToLayout(Locales.ActiveWindow(), layout);
-				Logging.Log("Layout was different, changing to: ["+layout+"].");
+				Logging.Log(()=>"Layout was different, changing to: ["+layout+"].");
 			}
 		}
 		/// <summary>
@@ -3473,7 +3474,7 @@ DEL """+restartMahouPath + @"""";
 				if (File.Exists(NAudio)) {
 					if (_NAudio == null)
 						_NAudio = Assembly.Load(File.ReadAllBytes(NAudio));
-					Logging.Log("[Sound] Using: [" + NAudio + "] [" + _NAudio.FullName + "] to play audio...");
+					Logging.Log(()=>"[Sound] Using: [" + NAudio + "] [" + _NAudio.FullName + "] to play audio...");
 					Type readerType = _NAudio.GetType("NAudio.Wave.WaveFileReader");
 					Type waveOutType = _NAudio.GetType("NAudio.Wave.WaveOutEvent");
 					object reader = Activator.CreateInstance(readerType,
@@ -3497,7 +3498,7 @@ DEL """+restartMahouPath + @"""";
 					audio.Dispose();
 				} else {
 					try {
-						Logging.Log("[Sound] Using: [System.Media.Soundplayer] to play audio...");
+						Logging.Log(()=>"[Sound] Using: [System.Media.Soundplayer] to play audio...");
 						Threads.Run(() => {
 							using(var sp = new System.Media.SoundPlayer(audio)) {
 								sp.PlaySync();
@@ -3505,7 +3506,7 @@ DEL """+restartMahouPath + @"""";
 							}
                         });
 					} catch (Exception e) {
-						Logging.Log("[Sound] Error during SoundPlayer playback: "+e.Message + "\n" + e.StackTrace, 1);
+						Logging.Log(()=>"[Sound] Error during SoundPlayer playback: "+e.Message + "\n" + e.StackTrace, 1);
 						// Most likely won't be able to play non-PCM WAV on windows 7 through mciSS
 						snd = second ? Properties.Resources.snd2pcm16 : Properties.Resources.sndpcm16;
 						var fn = "Mahou-sound" + GetRandomString(4) +".wav";
@@ -3514,7 +3515,7 @@ DEL """+restartMahouPath + @"""";
 						if (!File.Exists(csf)) {
 							File.WriteAllBytes(tf, snd);
 						} else tf = csf;
-						Logging.Log("[Sound] Using: [mciSendString] to play the file: [" + tf + "]");
+						Logging.Log(()=>"[Sound] Using: [mciSendString] to play the file: [" + tf + "]");
 						Threads.Run(() => {
 							WinAPI.mciSendString("play \"" + tf + "\" wait", null, 0, 0);
 							WinAPI.mciSendString("close \"" + tf + "\"", null, 0, 0);
@@ -3556,7 +3557,7 @@ DEL """+restartMahouPath + @"""";
 				AutoStartTask();
 //				if (AutoStartExist(false))
 //					AutoStartRemove(false);
-				Logging.Log("Startup task created.");
+				Logging.Log(()=>"Startup task created.");
 			} else {
 				AutoStartRemove(false);
 				var exelocation = Assembly.GetExecutingAssembly().Location;
@@ -3583,7 +3584,7 @@ DEL """+restartMahouPath + @"""";
 	 			}
 //				if (AutoStartExist(true))
 //					AutoStartRemove(true);
-				Logging.Log("Startup shortcut created.");
+				Logging.Log(()=>"Startup shortcut created.");
 			}
 		}
 		bool AutoStartExist(bool admin) {
@@ -3645,7 +3646,7 @@ DEL """+restartMahouPath + @"""";
 		void AutoStartRemove(bool admin) {
 			if (admin) {
 				AutoStartTask(true);
-				Logging.Log("Startup task removed.");
+				Logging.Log(()=>"Startup task removed.");
 			} else {
 				if (File.Exists(Path.Combine(
 					    Environment.GetFolderPath(Environment.SpecialFolder.Startup),
@@ -3654,7 +3655,7 @@ DEL """+restartMahouPath + @"""";
 						Environment.GetFolderPath(Environment.SpecialFolder.Startup),
 						"Mahou.lnk"));
 				}
-				Logging.Log("Startup shortcut removed.");
+				Logging.Log(()=>"Startup shortcut removed.");
 			}
 		}
 		void PreExit(bool hideicon = true, int noglobal = 0) {
@@ -3687,7 +3688,7 @@ DEL """+restartMahouPath + @"""";
 		}
 		/// <summary>Exits Mahou.</summary>
 		public void ExitProgram() {
-			Logging.Log("Exit by user demand.");
+			Logging.Log(()=>"Exit by user demand.");
 			PreExit();
 			if (!KMHook.IfNW7())
 				System.Threading.Thread.Sleep(100);
@@ -3700,7 +3701,7 @@ DEL """+restartMahouPath + @"""";
 				piKill.Arguments = "/PID " + Process.GetCurrentProcess().Id + " /F";
 				Process.Start(piKill);
 			} catch (Exception e) {
-				Logging.Log("Taskkill error, try exit normally...", 1);
+				Logging.Log(()=>"Taskkill error, try exit normally...", 1);
 				Application.Exit();
 			}
 		}
@@ -3777,7 +3778,7 @@ DEL """+restartMahouPath + @"""";
 //				rk = (int)Keys.LShiftKey;
 //			}
 			var ok = WinAPI.RegisterHotKey(h, id,mod, rk);
-			Logging.Log("Registering: " + (Keys)rk + ", mod: " + mm + " ok: " + ok);
+			Logging.Log(()=>"Registering: " + (Keys)rk + ", mod: " + mm + " ok: " + ok);
 		}
 		public void RegisterHotkeys() {
 			if (HKToggleMahou_tempEnabled)
@@ -3792,7 +3793,7 @@ DEL """+restartMahouPath + @"""";
 						Debug.WriteLine("TT: Mod" + mods + " " + kk);
 						_regHK(Handle, 774, WinAPI.MOD_NO_REPEAT + mods, kk);
 					} catch(Exception e) {
-						Logging.Log("Error syntax: modifiers|keycode/key toggle AutoSwitch hotkey:" +e.Message);
+						Logging.Log(()=>"Error syntax: modifiers|keycode/key toggle AutoSwitch hotkey:" +e.Message);
 					}
 				}
 				if (HKCLast_tempEnabled)
@@ -3938,7 +3939,7 @@ DEL """+restartMahouPath + @"""";
 			t = Regex.Replace(t, @"\s+", " ", RegexOptions.Multiline);
 			t = t.Replace("Caps Lock", "CapsLock");
 			t = t.Replace(" ", " + ");
-			Logging.Log("Readable hotkey: " + t + " raw: " +modifiers + " " + key);
+			Logging.Log(()=>"Readable hotkey: " + t + " raw: " +modifiers + " " + key);
 			return t;
 		}
 		/// <summary>
@@ -4357,15 +4358,15 @@ DEL """+restartMahouPath + @"""";
 				_set.Controls["txt_key"+setIndex].Text = HotkeyReadable(modifiers, (Keys)keyCode, true);
 				(_set.Controls["chk_win"+setIndex] as CheckBox).Checked = modifiers.Contains("Win");
 			} catch (Exception e) {
-				Logging.Log("Error updating set controls: " + setIndex + " key: " + keyCode + " mods: " + modifiers, 1);
+				Logging.Log(()=>"Error updating set controls: " + setIndex + " key: " + keyCode + " mods: " + modifiers, 1);
 			}
 		}
 		void DeleteOrMove(string file) {
 			try {
 				File.Delete(file);
-				Logging.Log("Deleting file ["+file+"] succeeded.");
+				Logging.Log(()=>"Deleting file ["+file+"] succeeded.");
 			} catch {
-				Logging.Log("Deleting file [" + file + "] not succeeded, trying to move.", 2);
+				Logging.Log(()=>"Deleting file [" + file + "] not succeeded, trying to move.", 2);
 				try {
 					var name = Guid.NewGuid().ToString("n").Substring(0, 8);
 					var d = Path.GetDirectoryName(file);
@@ -4375,7 +4376,7 @@ DEL """+restartMahouPath + @"""";
 					var f = Path.Combine(trash, name);
 					File.Move(file, f);
 				} catch (Exception e) {
-					Logging.Log("Unexpected error happened when trying to move file, details:\r\n" + e.Message + "\r\n" + e.StackTrace, 1);
+					Logging.Log(()=>"Unexpected error happened when trying to move file, details:\r\n" + e.Message + "\r\n" + e.StackTrace, 1);
 				}
 			}
 		}
@@ -4384,12 +4385,12 @@ DEL """+restartMahouPath + @"""";
 			try {
 				if (Directory.Exists(trash)) {
 					Directory.Delete(trash, true);
-					Logging.Log("Deleting ["+trash+"] directory succeeded.");
+					Logging.Log(()=>"Deleting ["+trash+"] directory succeeded.");
 				} else {
-					Logging.Log("No trash found. ("+trash+")");
+					Logging.Log(()=>"No trash found. ("+trash+")");
 				}
 			} catch (Exception e) { 
-				Logging.Log("Error deleting trash directory, details:\r\n" + e.Message + "\r\n" + e.StackTrace, 2);
+				Logging.Log(()=>"Error deleting trash directory, details:\r\n" + e.Message + "\r\n" + e.StackTrace, 2);
 			}
 		}
 		void  DeleteOldJKL() {
@@ -4498,7 +4499,7 @@ DEL """+restartMahouPath + @"""";
 			prb_UpdateDownloadProgress.Value = progress = e.ProgressPercentage;
 			//Below in "if" is AUTO-UPDATE feature ;)
 			if (e.ProgressPercentage == 100 && !was) {
-				Logging.Log("Download of Mahou update [" + UpdInfo[3] +"] finished.");
+				Logging.Log(()=>"Download of Mahou update [" + UpdInfo[3] +"] finished.");
 				int MahouPID = Process.GetCurrentProcess().Id;
 				//Downloaded archive
 				var arch = Regex.Match(UpdInfo[3], @"[^\\\/]+$").Groups[0].Value;
@@ -4538,7 +4539,7 @@ DEL /Q /F /A ""%TEMP%\" + arch + @"""
 DEL /Q /F /A ""%TEMP%\unzip.vbs""
 DEL /Q /F /A ""%TEMP%\UpdateMahou.cmd""";
 				//Save Batch script
-				Logging.Log("Writing update script.");
+				Logging.Log(()=>"Writing update script.");
 				var fn = Path.Combine(Path.GetTempPath(), "UpdateMahou.cmd");
 				File.WriteAllText(fn, UpdateMahou);
 				var piUpdateMahou = new ProcessStartInfo();
@@ -4546,7 +4547,7 @@ DEL /Q /F /A ""%TEMP%\UpdateMahou.cmd""";
 				//Make UpdateMahou.cmd's startup hidden
 				piUpdateMahou.WindowStyle = ProcessWindowStyle.Hidden;
 				//Start updating(unzipping)
-				Logging.Log("Starting update script.");
+				Logging.Log(()=>"Starting update script.");
 				Process.Start(piUpdateMahou);
 				was = true;
 				ExitProgram();
@@ -4558,7 +4559,7 @@ DEL /Q /F /A ""%TEMP%\UpdateMahou.cmd""";
 					var data = getResponce("https://gitea.com/api/v1/repos/BladeMight/Mahou/releases/tags/latest-commit"); 
 					if (!String.IsNullOrEmpty(data)) {
 						var siz = (Int32.Parse(Regex.Match(data, "\"AS_Dict\\.zip.*?\"size\":\\s*(\\d+)").Groups[1].Value) / 1024 / 1024) + " MB";
-						Logging.Log("Remote size of AS_dict: " + siz);
+						Logging.Log(()=>"Remote size of AS_dict: " + siz);
 						return siz;
 					} else throw new Exception(MMain.Lang[Languages.Element.NetError]);
 				} 
@@ -4582,7 +4583,7 @@ DEL /Q /F /A ""%TEMP%\UpdateMahou.cmd""";
 					return D.ToString("0.00") + type;
 				}
 			} catch (Exception e) {
-				Logging.Log("Getting remote size of AS_dict failed, details: " + e.Message, 1);
+				Logging.Log(()=>"Getting remote size of AS_dict failed, details: " + e.Message, 1);
 				return MMain.Lang[Languages.Element.Error]; 
 			}
 		}
@@ -4601,12 +4602,12 @@ DEL /Q /F /A ""%TEMP%\UpdateMahou.cmd""";
 					var data = sr.ReadToEnd();
 					sr.Dispose();
 					response.Close();
-					Logging.Log("Responce of url [" + url + "] succeded.");
+					Logging.Log(()=>"Responce of url [" + url + "] succeded.");
 					return data;
 				}
 			    response.Close();
 			} catch(Exception e) {
-				Logging.Log("Responce of url [" + url + "] done with error, message:\r\n" + e.Message + e.StackTrace, 1);
+				Logging.Log(()=>"Responce of url [" + url + "] done with error, message:\r\n" + e.Message + e.StackTrace, 1);
 			}
 		    return null;
 			
@@ -4653,10 +4654,10 @@ CSCRIPT ""unzip.vbs"" """ + zip + @""" """ + Path.GetTempPath() + @"""
 DEL """ + zip + @"""
 DEL ""unzip.vbs""
 DEL ""ExtractASD.cmd""";
-						Logging.Log("Writing extract script.");
+						Logging.Log(()=>"Writing extract script.");
 						File.WriteAllText(Path.Combine(Path.GetTempPath(), "ExtractASD.cmd"), ExtractASD);
 						var piExtractASD = new ProcessStartInfo() { FileName = "ExtractASD.cmd", WorkingDirectory = Path.GetTempPath(), WindowStyle = ProcessWindowStyle.Hidden};
-						Logging.Log("Starting extract script.");
+						Logging.Log(()=>"Starting extract script.");
 						Process.Start(piExtractASD).WaitForExit();
 						resp = File.ReadAllText(Path.Combine(Path.GetTempPath(), "AS_dict.txt"));
 						File.Delete(Path.Combine(Path.GetTempPath(), "AS_dict.txt"));
@@ -4747,9 +4748,9 @@ DEL ""ExtractASD.cmd""";
 				Info[3] = Link;
 				if (!String.IsNullOrEmpty(Commit))
 					Info[4] = Commit;
-				Logging.Log("Check for updates succeded, GitHub "+ (beta ? ("commit:"+ Commit) : ("version: " + Version)) + ".");
+				Logging.Log(()=>"Check for updates succeded, GitHub "+ (beta ? ("commit:"+ Commit) : ("version: " + Version)) + ".");
 			} else {
-				Logging.Log("Check for updates failed, error above.", 1);
+				Logging.Log(()=>"Check for updates failed, error above.", 1);
 				Info = new string[]{
 						MMain.Lang[Languages.Element.Error],
 						MMain.Lang[Languages.Element.NetError],
@@ -4765,11 +4766,11 @@ DEL ""ExtractASD.cmd""";
 		/// </summary>
 		/// <returns>WebProxy</returns>
 		WebProxy MakeProxy() {
-			Logging.Log("Creating proxy...");
+			Logging.Log(()=>"Creating proxy...");
 			var myProxy = new WebProxy();
 			try {
 				var newUri = new Uri("http://" + txt_ProxyServerPort.Text);
-				Logging.Log("Proxy is " + newUri + ", port is " + newUri.Port + ".");
+				Logging.Log(()=>"Proxy is " + newUri + ", port is " + newUri.Port + ".");
 				myProxy.Address = newUri;
 			} catch {
 //				grb_ProxyConfig.Text = MMain.UI[51];
@@ -4788,10 +4789,10 @@ DEL ""ExtractASD.cmd""";
 		/// Check for updates at Mahou startup.
 		/// </summary>
 		public void StartupCheck() {
-			Logging.Log("Startup check for updates.");
+			Logging.Log(()=>"Startup check for updates.");
 			var update_delay = MMain.MyConfs.ReadInt("Updates", "Delay");
 			if (update_delay <= 0) update_delay = 1;
-			Logging.Log("[UPD] > Delaying updates by " + update_delay +"s.");
+			Logging.Log(()=>"[UPD] > Delaying updates by " + update_delay +"s.");
 			System.Threading.Thread.Sleep(update_delay*1000);
 			GetUpdateInfo();
 			SetUInfo();
@@ -4801,7 +4802,7 @@ DEL ""ExtractASD.cmd""";
 				if ((UpdInfo[2] == "latest-commit" || MMain.MyConfs.Read("Updates", "Channel") != "Stable") ?
 				    MMain.MyConfs.Read("Updates", "LatestCommit") != UpdInfo[4] :
 				    flVersion("v" + Application.ProductVersion) < flVersion(UpdInfo[2])) {
-					Logging.Log("New version available, " + (!silent ? "showing dialog..." : "silent updating..."));
+					Logging.Log(()=>"New version available, " + (!silent ? "showing dialog..." : "silent updating..."));
 					if (silent)
 						AtUpdateShow = 1;
 					else {
@@ -4819,7 +4820,7 @@ DEL ""ExtractASD.cmd""";
 				} else
 					AtUpdateShow = 2; // No Updates
 			} catch(Exception e) {
-				Logging.Log("Unexpected error: \n" + e.Message +"\n" + e.StackTrace);
+				Logging.Log(()=>"Unexpected error: \n" + e.Message +"\n" + e.StackTrace);
 				AtUpdateShow = 3;
 			}
 		}
@@ -5114,7 +5115,7 @@ DEL ""ExtractASD.cmd""";
 							 MMain.Lang[Languages.Element.QuickToggle]		                 
 			                );
 			#endregion
-			Logging.Log("Language changed.");
+			Logging.Log(()=>"Language changed.");
 			SetTooltips();
 		}
 		class MTheme {
@@ -5383,7 +5384,7 @@ DEL ""ExtractASD.cmd""";
 			string fORd = dir ? Path.GetDirectoryName(file) : file;
 			try {
 				Process.Start(fORd);
-			} catch (Exception ex) { Logging.Log("No program to open "+type+", opening skiped. Details:\r\n"+ex.Message + "\r\n" + ex.StackTrace, 2); }
+			} catch (Exception ex) { Logging.Log(()=>"No program to open "+type+", opening skiped. Details:\r\n"+ex.Message + "\r\n" + ex.StackTrace, 2); }
 		}
 		void Lnk_OpenHistoryClicked(object sender, LinkLabelLinkClickedEventArgs e) {
 			var path = Path.Combine(nPath, "history.txt");
@@ -5598,10 +5599,10 @@ DEL ""ExtractASD.cmd""";
 						var argn = arg.Substring(expr.Length + 1, arg.Length - expr.Length - 2);
 						KMHook.ExecExpression(expr, argn);
 					} else {
-						Logging.Log("Expression: " + arg + " missing ( or )", 2);
+						Logging.Log(()=>"Expression: " + arg + " missing ( or )", 2);
 					}
 				} else {
-					Logging.Log("Unknown expression called: " + arg, 2);
+					Logging.Log(()=>"Unknown expression called: " + arg, 2);
 				}
 			} else if (act == "input") {
 				if (!String.IsNullOrEmpty(arg)) {
@@ -5732,7 +5733,7 @@ DEL ""ExtractASD.cmd""";
 						}
 					} catch(Exception e) {
 						Debug.WriteLine(e.Message + e.StackTrace);
-						Logging.Log("Mahou.mm > DIR error: " + e.Message + e.StackTrace, 1);
+						Logging.Log(()=>"Mahou.mm > DIR error: " + e.Message + e.StackTrace, 1);
 					}
 					continue;
 				}
@@ -5932,7 +5933,7 @@ DEL ""ExtractASD.cmd""";
 				        	b.Dispose();
 				        }
 				        catch (Exception ee) {
-				        	Logging.Log("Can't extract icon..." +ee.Message + ee.StackTrace, 1);
+				        	Logging.Log(()=>"Can't extract icon..." +ee.Message + ee.StackTrace, 1);
 				        }
 						file_icons_cache["<DIRECTORY>"] = img;
 					}
@@ -6021,11 +6022,11 @@ DEL ""ExtractASD.cmd""";
 				};
 				tmr.Interval = 2000;
 				tmr.Start(); 
-				Logging.Log("Debug info copied.");
+				Logging.Log(()=>"Debug info copied.");
 			}
 			catch(Exception er) {
 				MessageBox.Show("Error during dgbcopy" + er.StackTrace);
-				Logging.Log("Error during DEBUG INFO copy, details:\r\n" +er.Message +"\r\n"+er.StackTrace);
+				Logging.Log(()=>"Error during DEBUG INFO copy, details:\r\n" +er.Message +"\r\n"+er.StackTrace);
 			}
 		}
 		void Btn_OKClick(object sender, EventArgs e) {
@@ -6188,7 +6189,7 @@ DEL ""ExtractASD.cmd""";
 					wc.Headers[HttpRequestHeader.UserAgent] = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
 					wc.DownloadFileCompleted += (s, ee) => {
 					    if (ee.Error != null) {
-					        Logging.Log("Download failed: " + ee.Error.ToString(), 1);
+					        Logging.Log(()=>"Download failed: " + ee.Error.ToString(), 1);
 						}
 					};
 					// Gets filename from url
@@ -6200,7 +6201,7 @@ DEL ""ExtractASD.cmd""";
 					if (UpdInfo.Length > 4)
 						MMain.MyConfs.WriteSave("Updates", "LatestCommit", UpdInfo[4]);
 					else MMain.MyConfs.WriteSave("Updates", "LatestCommit", "Downgraded to Stable");
-					Logging.Log("Downloading Mahou update: "+UpdInfo[3]);
+					Logging.Log(()=>"Downloading Mahou update: "+UpdInfo[3]);
 					try {
 						wc.DownloadFileAsync(new Uri(UpdInfo[3]), Path.Combine(Path.GetTempPath(), fn));
 						btn_DownloadUpdate.Text = "Downloading " + fn;
@@ -6232,7 +6233,7 @@ DEL ""ExtractASD.cmd""";
 						tmr.Interval = 15000;
 						tmr.Start();
 					} catch(Exception ex) {
-						Logging.Log("Download update error: "+ ex.Message + Environment.NewLine+ex.StackTrace, 1);
+						Logging.Log(()=>"Download update error: "+ ex.Message + Environment.NewLine+ex.StackTrace, 1);
 					}
 				}
 			}

@@ -36,7 +36,7 @@ namespace Mahou
 		public static bool C_SWITCH = false;
 		public static IntPtr MAHOU_HANDLE;
 		public static RawInputForm rif;
-		public static System.Threading.Timer _logTimer = new System.Threading.Timer((_) => { try { Logging.UpdateLog(); } catch (Exception e) { Logging.Log("Error updating log, details:\r\n" + e.Message);}}, null, 20, 300);
+		public static System.Threading.Timer _logTimer = new System.Threading.Timer((_) => { try { Logging.UpdateLog(); } catch (Exception e) { Logging.Log(()=>"Error updating log, details:\r\n" + e.Message);}}, null, 20, 300);
 		public static List<string> lcnmid = new List<string>();
 		#endregion
 		[STAThread] //DO NOT REMOVE THIS
@@ -46,7 +46,7 @@ namespace Mahou
 			//Catch any error during program runtime
 			AppDomain.CurrentDomain.UnhandledException += (obj, arg) => {
 				var e = (Exception)arg.ExceptionObject;
-				Logging.Log("Unexpected error occurred, Mahou exited, error details:\r\n" + e.Message+"\r\n" + e.StackTrace, 1);
+				Logging.Log(()=>"Unexpected error occurred, Mahou exited, error details:\r\n" + e.Message+"\r\n" + e.StackTrace, 1);
 			};
 			Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
 			if (System.Globalization.CultureInfo.InstalledUICulture.TwoLetterISOLanguageName == "ru")
@@ -54,7 +54,7 @@ namespace Mahou
 			MyConfs = new Configs();
 			if (Configs.forceAppData && Configs.fine)
 				MyConfs.Write("Functions", "AppDataConfigs", "true");
-			Logging.Log("Mahou started.");
+			Logging.Log(()=>"Mahou started.");
 			var ind = 0;
 			using (var mutex = new Mutex(false, GGPU_Mutex)) {
 				if (!mutex.WaitOne(0, false)) {
@@ -69,7 +69,7 @@ namespace Mahou
 					if (!MyConfs.ReadBool("Hidden", "IGNORE_exe_launch_show_window")) {
 						WinAPI.PostMessage((IntPtr)0xffff, ao, 0, 0);
 					} else {
-						Logging.Log("Ignored another exe launch.");
+						Logging.Log(()=>"Ignored another exe launch.");
 					}
 					return;
 				}
@@ -85,11 +85,11 @@ namespace Mahou
 									Directory.CreateDirectory(args[ind+1]);
 									ok = true;
 								} catch (Exception e) {
-									Logging.Log("Can't create directory: "+args[ind+1]);
+									Logging.Log(()=>"Can't create directory: "+args[ind+1]);
 								}
 							}
 							if (ok) {
-								Logging.Log("Switching config directory to : " + args[ind+1]);
+								Logging.Log(()=>"Switching config directory to : " + args[ind+1]);
 						    	MahouUI.nPath = args[ind+1];
 						    	C_SWITCH = true;
 							}
@@ -126,7 +126,7 @@ namespace Mahou
 				RefreshLCnMID();
 				//for first run, add your locale 1 & locale 2 to settings
 				if (MyConfs.Read("Layouts", "MainLayout1") == "" && MyConfs.Read("Layouts", "MainLayout2") == "") {
-					Logging.Log("Initializing locales.");
+					Logging.Log(()=>"Initializing locales.");
 					MyConfs.Write("Layouts", "MainLayout1", lcnmid[0]);
 					if (lcnmid.Count > 1)
 						MyConfs.Write("Layouts", "MainLayout2", lcnmid[1]);
@@ -150,13 +150,13 @@ namespace Mahou
 				                                     IntPtr.Zero, _LDevt_proc, 0, 0, WinAPI.WINEVENT_OUTOFCONTEXT);
 				if (args.Length != 0) {
 					if (args[0] == "_!_updated_!_") {
-						Logging.Log("Mahou updated.");
+						Logging.Log(()=>"Mahou updated.");
 						mahou.ToggleVisibility();
 						MessageBox.Show(Lang[Languages.Element.UpdateComplete], Lang[Languages.Element.UpdateComplete],
 						                MessageBoxButtons.OK, MessageBoxIcon.Information);
 					}
 					if (args[0] == "_!_silent_updated_!_") {
-						Logging.Log("Mahou silently updated.");
+						Logging.Log(()=>"Mahou silently updated.");
 						mahou.icon.trIcon.Visible = true;
 						mahou.icon.trIcon.ShowBalloonTip(1000, Lang[Languages.Element.UpdateComplete], "Mahou -> " + mahou.Text, ToolTipIcon.Info);
 						mahou.icon.trIcon.BalloonTipClicked += (_, __) => mahou.ToggleVisibility();
@@ -167,7 +167,7 @@ namespace Mahou
 				MyConfs.WriteToDisk();
 //				if (!string.IsNullOrEmpty(MahouUI.MainLayout1))
 				MahouUI.GlobalLayout = MahouUI.currentLayout = Locales.GetCurrentLocale();
-				Logging.Log("Starting dedicated keyboard events processing thread...");
+				Logging.Log(()=>"Starting dedicated keyboard events processing thread...");
 				Threads.Run(KMHook.ListenKeyboardThread, TaskCreationOptions.LongRunning);
 				Application.Run();
 			}
@@ -185,7 +185,7 @@ namespace Mahou
 				return false;
 			}
 			var active = mahou.Handle == ActHandle;
-			Logging.Log("Mahou is active = ["+active+"]" + ", Mahou handle [" + mahou.Handle +"], fore win handle ["+ActHandle+"]");
+			Logging.Log(()=>"Mahou is active = ["+active+"]" + ", Mahou handle [" + mahou.Handle +"], fore win handle ["+ActHandle+"]");
 			return active;
 		}
 	}
