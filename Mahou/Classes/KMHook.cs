@@ -902,8 +902,8 @@ namespace Mahou {
 //						ff_chr_wheeled = false;
 				if (skip_mouse_events-- == 0 || skip_mouse_events == 0) {
 					skip_mouse_events = MahouUI.LD_MouseSkipMessagesCount;
-					if ((MSG & (ushort)WinAPI.RawMouseFlags.MoveRelative) != 0 ||
-					    (MSG & (ushort)WinAPI.RawMouseFlags.MoveAbsolute) != 0) {
+					if (MSG == (ushort)WinAPI.RawMouseFlags.MoveRelative ||
+					   (MSG &  (ushort)WinAPI.RawMouseFlags.MoveAbsolute) != 0) {
 						if (MahouUI.LDForMouse) {
 							MMain.mahou.UpdateMouseLD();
 						}

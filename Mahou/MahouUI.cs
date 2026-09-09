@@ -1744,6 +1744,8 @@ namespace Mahou {
 			LDForMouse = chk_LangTooltipMouse.Checked = MMain.MyConfs.ReadBool("Appearence", "DisplayLangTooltipForMouse");
 			LDForCaret = chk_LangTooltipCaret.Checked = MMain.MyConfs.ReadBool("Appearence", "DisplayLangTooltipForCaret");
 			SoundEnabled = chk_EnableSnd.Checked = MMain.MyConfs.ReadBool("Sounds", "Enabled");
+			LDUseWindowsMessages = chk_LDMessages.Checked = MMain.MyConfs.ReadBool("Appearence", "WindowsMessages");
+			LD_MouseSkipMessagesCount = MMain.MyConfs.ReadInt("Timings", "LangTooltipForMouseSkipMessages");
 			InitializeTrayIcon();
 			decim = (string)Registry.GetValue(@"HKEY_CURRENT_USER\Control Panel\International", "sDecimal", null);
 			TrSetsValues = new Dictionary<string, string>();
@@ -1843,22 +1845,8 @@ namespace Mahou {
 			MouseTTAlways = chk_MouseTTAlways.Checked = MMain.MyConfs.ReadBool("Appearence", "MouseLTAlways");
 			mouseLTUpperArrow = MMain.MyConfs.ReadBool("Appearence", "MouseLTUpperArrow");
 			caretLTUpperArrow = MMain.MyConfs.ReadBool("Appearence", "CaretLTUpperArrow");
-			LDUseWindowsMessages = chk_LDMessages.Checked = MMain.MyConfs.ReadBool("Appearence", "WindowsMessages");
 			#endregion
 			#region Timings
-			LD_MouseSkipMessagesCount = MMain.MyConfs.ReadInt("Timings", "LangTooltipForMouseSkipMessages");
-			if (LDUseWindowsMessages) {
-				nud_LangTTMouseRefreshRate.Maximum = 100;
-				nud_LangTTMouseRefreshRate.Minimum = 0;
-				nud_LangTTMouseRefreshRate.Increment = 1;
-				nud_LangTTMouseRefreshRate.Value = LD_MouseSkipMessagesCount;
-				lbl_LangTTMouseRefreshRate.Text = MMain.Lang[Languages.Element.LD_MouseSkipMessages];
-			} else {
-				nud_LangTTMouseRefreshRate.Maximum = 2500;
-				nud_LangTTMouseRefreshRate.Minimum = 1;
-				nud_LangTTMouseRefreshRate.Increment = 25;
-				nud_LangTTMouseRefreshRate.Value = MMain.MyConfs.ReadInt("Timings", "LangTooltipForMouseRefreshRate");
-			}
 			nud_LangTTCaretRefreshRate.Value = MMain.MyConfs.ReadInt("Timings", "LangTooltipForCaretRefreshRate");
 			nud_DoubleHK2ndPressWaitTime.Value = DoubleHKInterval =  MMain.MyConfs.ReadInt("Timings", "DoubleHotkey2ndPressWait");
 			nud_TrayFlagRefreshRate.Value = MMain.MyConfs.ReadInt("Timings", "FlagsInTrayRefreshRate");
@@ -2816,6 +2804,18 @@ DEL """+restartMahouPath + @"""";
 				caretLangDisplay.Visible = true;
 			} else if (lc) {
 				caretLangDisplay.Visible = false;
+			}
+			if (LDUseWindowsMessages) {
+				nud_LangTTMouseRefreshRate.Maximum = 100;
+				nud_LangTTMouseRefreshRate.Minimum = 0;
+				nud_LangTTMouseRefreshRate.Increment = 1;
+				nud_LangTTMouseRefreshRate.Value = LD_MouseSkipMessagesCount;
+				lbl_LangTTMouseRefreshRate.Text = MMain.Lang[Languages.Element.LD_MouseSkipMessages];
+			} else {
+				nud_LangTTMouseRefreshRate.Maximum = 2500;
+				nud_LangTTMouseRefreshRate.Minimum = 1;
+				nud_LangTTMouseRefreshRate.Increment = 25;
+				nud_LangTTMouseRefreshRate.Value = MMain.MyConfs.ReadInt("Timings", "LangTooltipForMouseRefreshRate");
 			}
 		}
 		void LastWindowChangeLayout() {
