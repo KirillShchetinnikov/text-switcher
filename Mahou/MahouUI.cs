@@ -2857,11 +2857,13 @@ DEL """+restartMahouPath + @"""";
 					icon.TTOM.Checked = chk_LangTooltipMouse.Checked = LDForMouse = !LDForMouse;
 					MMain.MyConfs.WriteSave("Appearence", "DisplayLangTooltipForMouse", LDForMouse.ToString());
 					InitLangDisplays();
+					if (!LDUseWindowsMessages) ToggleTimers();
 				};
 				icon.TTCaret += (_, __) => {
 					icon.TTOC.Checked = chk_LangTooltipCaret.Checked = LDForCaret = !LDForCaret;
 					MMain.MyConfs.WriteSave("Appearence", "DisplayLangTooltipForCaret", LDForCaret.ToString());
 					InitLangDisplays();
+					if (!LDUseWindowsMessages) ToggleTimers();
 				};
 				icon.EnableSound += (_, __) => {
 					icon.EnSo.Checked = chk_EnableSnd.Checked = SoundEnabled = !SoundEnabled;
