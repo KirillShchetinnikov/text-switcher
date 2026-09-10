@@ -515,7 +515,7 @@ namespace Mahou {
 				if (!ab) {
 					var txttrc = (MahouUI.TextBoxCA)pan.Controls[2];
 					var strc = g.MeasureString(txttrc.Text, txttrc.Font);
-					abw = txttrc.Width = (int)strc.Width;
+					abw = txttrc.Width = (int)strc.Width+(int)txttrc.Font.Size;
 					//mod = Math.Ceiling(strc.Width / Width);
 					//txttrc.Height = 0; //(int)(Math.Floor(strc.Height)*mod);
 					txttrc.Height = (txttrc.Lines.Length+1)*(int)wsize.Height;
