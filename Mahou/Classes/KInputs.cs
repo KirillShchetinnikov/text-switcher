@@ -52,21 +52,20 @@ namespace Mahou {
 				key == Keys.Delete ||
 				key == Keys.Home ||
 				key == Keys.End || 
-				key == Keys.Prior ||
-				key == Keys.Next || 
+				key == Keys.PageUp ||
+				key == Keys.PageDown||
 				key == Keys.Right ||
 				key == Keys.Up || 
 				key == Keys.Left ||
 				key == Keys.Down || 
 				key == Keys.NumLock || 
-				key == Keys.Cancel ||
-				key == Keys.Snapshot || 
+				key == Keys.Pause ||
+				key == Keys.PrintScreen||
 				key == Keys.Return || 
 				key == Keys.Divide ||
-				key == Keys.LMenu ||
-				key == Keys.RMenu ||
-				key == Keys.Menu ||
-				key == Keys.ControlKey;
+				key == Keys.Apps ||
+				key == Keys.LWin ||
+				key == Keys.RWin;
 	    }
 	    public static string GetWordByIndex(string LINE, int index) {
 	    	var WORDS = Mahou.KMHook.SplitWords(LINE);
