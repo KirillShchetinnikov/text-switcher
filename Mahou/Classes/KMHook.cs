@@ -4144,7 +4144,8 @@ namespace Mahou {
 //			Thread.Sleep(15);
 			var sc = (uint)WinAPI.MapVirtualKey((uint)key, 4);
 			Debug.WriteLine("simulatingkey" + key);
-			WinAPI.keybd_event((byte)key, (byte)(sc & 0xff), (uint)(flags | ((sc >> 8) != 0 ? 1 : 0)), SimulationKey);
+			WinAPI.keybd_event((byte)key, (byte)(sc & 0xff), (uint)(flags | 
+				((KInputs.IsExtended(key)||(sc >> 8) != 0) ? 1 : 0)), SimulationKey);
 		}
 		[Flags]
 		public enum ModsLR {
