@@ -891,28 +891,25 @@ namespace Mahou {
 					MSG == (ushort)WinAPI.RawMouseButtons.LeftUp ||
 					MSG == (ushort)WinAPI.RawMouseButtons.RightUp ||
 					MSG == (ushort)WinAPI.RawMouseButtons.MiddleUp) {
-					if (MahouUI.LDForCaret) {
-						MMain.mahou.UpdateCaredLD();
-					}
+					var t = new System.Windows.Forms.Timer();
+					var i = 0;
+					t.Tick += (_,__) => { i++; MMain.mahou.UpdateLDs(); if (i == 3) { t.Stop(); t.Dispose(); } };
+					t.Interval = 200;
+					t.Start();
 				}
 //				if (MSG == (ushort)WinAPI.RawMouseButtons.LeftUp ||
 //					MSG == (ushort)WinAPI.RawMouseButtons.RightUp ||
 //					MSG == (ushort)WinAPI.RawMouseButtons.MiddleUp)
 //					if (MahouUI.CaretLangTooltipEnabled)
 //						ff_chr_wheeled = false;
-				if (skip_mouse_events-- == 0 || skip_mouse_events == 0) {
-					skip_mouse_events = MahouUI.LD_MouseSkipMessagesCount;
-					if (MSG == (ushort)WinAPI.RawMouseFlags.MoveRelative ||
-					   (MSG &  (ushort)WinAPI.RawMouseFlags.MoveAbsolute) != 0) {
-						if (MahouUI.LDForMouse) {
-							MMain.mahou.UpdateMouseLD();
-						}
-						if ((LMB_down || RMB_down || MMB_down)) {
-							if (MahouUI.LDForCaret) {
-								MMain.mahou.UpdateCaredLD();
-							}
-						}
+				if (MSG == (ushort)WinAPI.RawMouseFlags.MoveRelative ||
+				   (MSG &  (ushort)WinAPI.RawMouseFlags.MoveAbsolute) != 0) {
+					if (skip_mouse_events-- == 0 || skip_mouse_events == 0) {
+						skip_mouse_events = MahouUI.LD_MouseSkipMessagesCount;
+						MMain.mahou.UpdateLDs();
 					}
+				} else if ((LMB_down || RMB_down || MMB_down)) {
+					MMain.mahou.UpdateLDs();
 				}
 			}
 		}
