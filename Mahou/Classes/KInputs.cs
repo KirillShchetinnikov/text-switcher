@@ -59,7 +59,7 @@ namespace Mahou {
 				key == Keys.Left ||
 				key == Keys.Down || 
 				key == Keys.NumLock || 
-				key == Keys.Pause ||
+				key == Keys.Cancel ||
 				key == Keys.PrintScreen||
 				key == Keys.Return || 
 				key == Keys.Divide ||
