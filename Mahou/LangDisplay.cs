@@ -202,6 +202,7 @@ namespace Mahou
 			System.Diagnostics.Debug.WriteLine(Handle.ToString("X") + Visible);
 			if (!Visible) return;
 			//WinAPI.ShowWindow(Handle, 0);
+			Visible = false;
 			WinAPI.SetWindowPos(Handle.ToInt32(), 0, 0, 0, 0, 0, WinAPI.SWP_NOACTIVATE |
 			                    WinAPI.SWP_HIDEWINDOW | WinAPI.SWP_NOMOVE | WinAPI.SWP_NOSIZE |
 			                    WinAPI.SWP_NOZORDER);
