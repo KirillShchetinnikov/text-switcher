@@ -27,5 +27,22 @@ namespace Mahou
 				return Task.Factory.StartNew(t, o);
 			return Task.Factory.StartNew(t, CancellationToken.None, o, TaskScheduler.Default);
 		}
+		/// <summary>
+		/// Executes action "a" after "delay" ms and repeats it "maxtries" times (0 = 1 time).
+		/// This action normally executes in another thread, so it doesn't block main thread,
+		/// like Thread.Sleep then action.
+		/// </summary>
+		/// <param name="a">Action to be executed.</param>
+		/// <param name="delay">Wait time delay in ms.</param>
+		/// <param name="repeat">Times to repeat delay and execute action.</param>
+		/// <returns></returns>
+		public static System.Windows.Forms.Timer DelayedAction(Action a, int delay = 100, int repeat = 1) {
+			var t = new System.Windows.Forms.Timer();
+			var i = repeat;
+			t.Tick += (_,__) => { if (i <= 0) { t.Stop(); t.Dispose(); return; } a(); i--; };
+			t.Interval = delay;
+			t.Start();
+			return t;
+		}
 	}
 }

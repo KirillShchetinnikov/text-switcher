@@ -891,11 +891,7 @@ namespace Mahou {
 					MSG == (ushort)WinAPI.RawMouseButtons.LeftUp ||
 					MSG == (ushort)WinAPI.RawMouseButtons.RightUp ||
 					MSG == (ushort)WinAPI.RawMouseButtons.MiddleUp) {
-					var t = new System.Windows.Forms.Timer();
-					var i = 0;
-					t.Tick += (_,__) => { i++; MMain.mahou.UpdateLDs(); if (i == 3) { t.Stop(); t.Dispose(); } };
-					t.Interval = 200;
-					t.Start();
+					Threads.DelayedAction(MMain.mahou.UpdateLDs, 200, 3);
 				}
 //				if (MSG == (ushort)WinAPI.RawMouseButtons.LeftUp ||
 //					MSG == (ushort)WinAPI.RawMouseButtons.RightUp ||
@@ -937,7 +933,7 @@ namespace Mahou {
 						var before = MahouUI.currentLayout;
 						MahouUI.currentLayout = Locales.GetCurrentLocale();
 						Logging.Log(()=>"Force update currentLayout on focus change: " + MahouUI.currentLayout + ", prev(possibly wrong if JKL enabled): " + before);
-						MMain.mahou.UpdateLDs();
+						Threads.DelayedAction(MMain.mahou.UpdateLDs, 50);
 					}
 					//MahouUI.CCReset("object-focus");
 				}
