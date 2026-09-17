@@ -92,6 +92,10 @@ namespace Mahou {
 				Logging.Log(()=>"Gui thread info caret point: " + gti.rectCaret.Left + " x " + gti.rectCaret.Top + " on " + _clsNMb);
 				_clsNMfw = _clsNMb.ToString();
 				if (_fwFCS != IntPtr.Zero && _fwFCS != _fw) {
+					if (DetectInactiveTabControl(_fwFCS)) {
+						Logging.Log(()=>"Fix for SysTabControl32 keeping caret visible when switching tabs." + _fwFCS);
+						return LuckyNone;
+					}
 					var _fwFCSThr_id = WinAPI.GetWindowThreadProcessId(_fwFCS, out dummy);
 					var gtiFCS = new WinAPI.GUITHREADINFO();
 					gtiFCS.cbSize = Marshal.SizeOf(gtiFCS);
@@ -163,5 +167,20 @@ namespace Mahou {
 			}
 			return LuckyNone;
 		}
+		public static bool DetectInactiveTabControl(IntPtr hwnd) {
+			var hParent = WinAPI.GetAncestor(hwnd, WinAPI.GetAncestorFlags.GetParent);
+			if (hParent != IntPtr.Zero) {
+				var _clsNMb = new StringBuilder(40);
+				WinAPI.GetClassName(hParent, _clsNMb, _clsNMb.Capacity);
+				var clsNM = _clsNMb.ToString();
+				if (clsNM == "#32770") {        // Presumably underlay in window SysTabControl32
+					var wStyle = (uint)WinAPI.GetWindowLongPtr(hParent, WinAPI.GWL_STYLE);
+					if ((wStyle & WinAPI.WS_VISIBLE) != WinAPI.WS_VISIBLE) {
+						return true;            // Hide current caret on inactive invisible tab
+					}
+				}
+			}
+			return false;
+       }
 	}
 }

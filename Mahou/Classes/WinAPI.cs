@@ -381,6 +381,8 @@ public static class WinAPI {
 	}
     #endregion
 	#region Locales/CaretPos requires
+	public const int WS_VISIBLE = 0x10000000;
+	public const int GWL_STYLE = -16;
 	[DllImport("shlwapi.dll", CharSet = CharSet.Auto)]
     public static extern int SHLoadIndirectString(string pszSource, StringBuilder pszOutBuf, uint cchOutBuf, IntPtr ppvReserved);
 	[DllImport("user32.dll", SetLastError = true)]
@@ -403,10 +405,10 @@ public static class WinAPI {
 	public static extern IntPtr LoadKeyboardLayout(string pwszKLID, uint Flags);
 	[DllImport("user32.dll")]
 	public static extern bool UnloadKeyboardLayout(IntPtr hkl);
-	
 	[DllImport("user32.dll", CharSet = CharSet.Auto, SetLastError = true)]
 	public static extern IntPtr GetForegroundWindow();
-	
+	[DllImport("user32.dll", SetLastError = true, EntryPoint="GetWindowLong")]
+	public static extern IntPtr GetWindowLongPtr(IntPtr hWnd, int nIndex);
 	[DllImport("user32.dll")]
 	public static extern uint GetWindowThreadProcessId(IntPtr hwnd, IntPtr proccess);
 	[DllImport("user32.dll", SetLastError = true)]
