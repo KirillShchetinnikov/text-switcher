@@ -144,7 +144,7 @@ namespace Mahou {
 					_clsNM.Contains("удалить") || _clsNM.Contains("delete") ||
 				    _clsNM.Contains("afx:") ||
 				    _clsNM == "msctls_trackbar32"|| _clsNM.Contains("wxwindow") ||
-				    _clsNM == "systabcontrol32" || _clsNM == "directuihwnd" ||
+				    _clsNM == "systabcontrol32" || /*_clsNM == "directuihwnd"*/ ||
 				    _clsNM == "static" ||  _clsNM == "netuihwnd" || _clsNMfw == "mspaintapp" ||
 				    _clsNM == "potplayer" || _clsNM == "mdiclient" || 
 				    (_clsNMfw == "#32770" && _clsNM != "edit")) {
