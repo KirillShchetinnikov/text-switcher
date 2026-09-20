@@ -407,8 +407,10 @@ public static class WinAPI {
 	public static extern bool UnloadKeyboardLayout(IntPtr hkl);
 	[DllImport("user32.dll", CharSet = CharSet.Auto, SetLastError = true)]
 	public static extern IntPtr GetForegroundWindow();
-	[DllImport("user32.dll", SetLastError = true, EntryPoint="GetWindowLong")]
+	[DllImport("user32.dll", SetLastError = true, EntryPoint="GetWindowLongPtr")]
 	public static extern IntPtr GetWindowLongPtr(IntPtr hWnd, int nIndex);
+	[DllImport("user32.dll")]
+	public static extern bool IsWindowVisible(IntPtr hWnd);
 	[DllImport("user32.dll")]
 	public static extern uint GetWindowThreadProcessId(IntPtr hwnd, IntPtr proccess);
 	[DllImport("user32.dll", SetLastError = true)]

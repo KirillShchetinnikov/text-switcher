@@ -92,6 +92,9 @@ namespace Mahou {
 				Logging.Log(()=>"Gui thread info caret point: " + gti.rectCaret.Left + " x " + gti.rectCaret.Top + " on " + _clsNMb);
 				_clsNMfw = _clsNMb.ToString();
 				if (_fwFCS != IntPtr.Zero && _fwFCS != _fw) {
+					if (!WinAPI.IsWindowVisible(_fwFCS)) {
+						return LuckyNone;
+					}
 					if (DetectInactiveTabControl(_fwFCS)) {
 						Logging.Log(()=>"Fix for SysTabControl32 keeping caret visible when switching tabs." + _fwFCS);
 						return LuckyNone;
@@ -174,7 +177,7 @@ namespace Mahou {
 				WinAPI.GetClassName(hParent, _clsNMb, _clsNMb.Capacity);
 				var clsNM = _clsNMb.ToString();
 				if (clsNM == "#32770") {        // Presumably underlay in window SysTabControl32
-					var wStyle = (uint)WinAPI.GetWindowLongPtr(hParent, WinAPI.GWL_STYLE);
+					var wStyle = (uint)WinAPI.GetWindowLongPtr(hParent, WinAPI.GWL_STYLE).ToInt64();
 					if ((wStyle & WinAPI.WS_VISIBLE) != WinAPI.WS_VISIBLE) {
 						return true;            // Hide current caret on inactive invisible tab
 					}

@@ -933,7 +933,7 @@ namespace Mahou {
 						var before = MahouUI.currentLayout;
 						MahouUI.currentLayout = Locales.GetCurrentLocale();
 						Logging.Log(()=>"Force update currentLayout on focus change: " + MahouUI.currentLayout + ", prev(possibly wrong if JKL enabled): " + before);
-						Threads.DelayedAction(MMain.mahou.UpdateLDs, 50);
+						Threads.DelayedAction(MMain.mahou.UpdateLDs, 25);
 					}
 					//MahouUI.CCReset("object-focus");
 				}
