@@ -366,6 +366,7 @@ namespace Mahou
 		private Mahou.MahouUI.LinkLabelNew lnk_PixelDrain;
 		private System.Windows.Forms.Button btn_Sound2Test;
 		private System.Windows.Forms.Button btn_SoundTest;
+		private System.Windows.Forms.CheckBox chk_ASUsePaste;
 		/// <summary>
 		/// Disposes resources used by the form.
 		/// </summary>
@@ -536,6 +537,7 @@ namespace Mahou
 			this.chk_SnippetsSwitchToGuessLayout = new System.Windows.Forms.CheckBox();
 			this.lbl_SnippetsCount = new System.Windows.Forms.Label();
 			this.tab_autoswitch = new System.Windows.Forms.TabPage();
+			this.chk_ASUsePaste = new System.Windows.Forms.CheckBox();
 			this.chk_DownloadASD_InZip = new System.Windows.Forms.CheckBox();
 			this.lbl_AutoSwitchWordsCount = new System.Windows.Forms.Label();
 			this.chk_AutoSwitchSpaceAfter = new System.Windows.Forms.CheckBox();
@@ -2654,6 +2656,8 @@ namespace Mahou
 			// 
 			// tab_autoswitch
 			// 
+			this.tab_autoswitch.AutoScroll = true;
+			this.tab_autoswitch.Controls.Add(this.chk_ASUsePaste);
 			this.tab_autoswitch.Controls.Add(this.chk_DownloadASD_InZip);
 			this.tab_autoswitch.Controls.Add(this.lbl_AutoSwitchWordsCount);
 			this.tab_autoswitch.Controls.Add(this.chk_AutoSwitchSpaceAfter);
@@ -2668,6 +2672,16 @@ namespace Mahou
 			this.tab_autoswitch.TabIndex = 10;
 			this.tab_autoswitch.Text = "Auto Switch";
 			this.tab_autoswitch.UseVisualStyleBackColor = true;
+			// 
+			// chk_ASUsePaste
+			// 
+			this.chk_ASUsePaste.AutoSize = true;
+			this.chk_ASUsePaste.Location = new System.Drawing.Point(8, 69);
+			this.chk_ASUsePaste.Name = "chk_ASUsePaste";
+			this.chk_ASUsePaste.Size = new System.Drawing.Size(191, 19);
+			this.chk_ASUsePaste.TabIndex = 13;
+			this.chk_ASUsePaste.Text = "Use paste instead of SendInput.";
+			this.chk_ASUsePaste.UseVisualStyleBackColor = true;
 			// 
 			// chk_DownloadASD_InZip
 			// 
@@ -2722,12 +2736,12 @@ namespace Mahou
 			// 
 			// txt_AutoSwitchDictionary
 			// 
-			this.txt_AutoSwitchDictionary.Location = new System.Drawing.Point(8, 69);
+			this.txt_AutoSwitchDictionary.Location = new System.Drawing.Point(8, 93);
 			this.txt_AutoSwitchDictionary.MaxLength = 0;
 			this.txt_AutoSwitchDictionary.Multiline = true;
 			this.txt_AutoSwitchDictionary.Name = "txt_AutoSwitchDictionary";
 			this.txt_AutoSwitchDictionary.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
-			this.txt_AutoSwitchDictionary.Size = new System.Drawing.Size(541, 193);
+			this.txt_AutoSwitchDictionary.Size = new System.Drawing.Size(526, 193);
 			this.txt_AutoSwitchDictionary.TabIndex = 6;
 			this.txt_AutoSwitchDictionary.Text = "EMPTY, need to update.";
 			this.txt_AutoSwitchDictionary.TextChanged += new System.EventHandler(this.Txt_AutoSwitchDictionaryTextChanged);
@@ -2749,7 +2763,7 @@ namespace Mahou
 			this.lbl_AutoSwitchDependsOnSnippets.ForeColor = System.Drawing.Color.OrangeRed;
 			this.lbl_AutoSwitchDependsOnSnippets.Location = new System.Drawing.Point(0, 0);
 			this.lbl_AutoSwitchDependsOnSnippets.Name = "lbl_AutoSwitchDependsOnSnippets";
-			this.lbl_AutoSwitchDependsOnSnippets.Size = new System.Drawing.Size(554, 24);
+			this.lbl_AutoSwitchDependsOnSnippets.Size = new System.Drawing.Size(537, 24);
 			this.lbl_AutoSwitchDependsOnSnippets.TabIndex = 10;
 			this.lbl_AutoSwitchDependsOnSnippets.Text = "To use this feature enable snippets.";
 			this.lbl_AutoSwitchDependsOnSnippets.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;

@@ -421,6 +421,7 @@ namespace Mahou {
 			// Toggle main window hotkey
 			#endregion
 			#region AutoSwitch section
+			CheckBool("AutoSwitch", "UsePaste", "false");
 			CheckBool("AutoSwitch", "DownloadInZip", "true");
 			CheckBool("AutoSwitch", "SwitchToGuessLayout", "true");
 			CheckBool("AutoSwitch", "SpaceAfter", "true");

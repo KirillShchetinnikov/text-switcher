@@ -129,6 +129,7 @@ public class Languages
 		AutoSwitchDictionaryWordsCount,
 		DownloadAutoSwitchDictionaryInZip,
 		AutoSwitchDictionaryTooBigToDisplay,
+		AutoSwitchUsePaste,
 		#endregion
 		#region Hotkeys
 		ToggleMainWnd,
@@ -440,7 +441,8 @@ public class Languages
 		{ Element.AutoSwitchDependsOnSnippets, "To use this feature enable Snippets feature!" },
 		{ Element.AutoSwitchDictionaryWordsCount, "Words: " }, 
 		{ Element.DownloadAutoSwitchDictionaryInZip, "Download auto-switch dictionary in zip." }, 
-		{ Element.AutoSwitchDictionaryTooBigToDisplay, "Too big dictionary, it will take a lot time to display, dictionary display disabled.\r\nDictionary WON'T be updated every time you press [Apply] button, it will be updated once only after restart or after disabling=>Apply=>enabling=>Apply AutoSwitch feature or through \"[Hidden] Toggle AutoSwitch Hotkey\" also only once." }, 
+		{ Element.AutoSwitchDictionaryTooBigToDisplay, "Too big dictionary, it will take a lot time to display, dictionary display disabled.\r\nDictionary WON'T be updated every time you press [Apply] button, it will be updated once only after restart or after disabling=>Apply=>enabling=>Apply AutoSwitch feature or through \"[Hidden] Toggle AutoSwitch Hotkey\" also only once." },
+		{ Element.AutoSwitchUsePaste, "Use clipboard to paste text instead of typing through SendInput." },		
 		#endregion
 		#region Hotkeys
 		{ Element.ToggleMainWnd, "Toggle settings window" }, 
@@ -776,7 +778,8 @@ Specify layout code 0 to disable this feature." },
 		{ Element.AutoSwitchDependsOnSnippets, "Чтобы использовать эту функцию, включите функцию Сниппетов!" },
 		{ Element.AutoSwitchDictionaryWordsCount, "Слов: " }, 
 		{ Element.DownloadAutoSwitchDictionaryInZip, "Скачивать словарь автозамены в zip-архиве." }, 
-		{ Element.AutoSwitchDictionaryTooBigToDisplay, "Словарь слишком большой, уйдет много времени на его отображение, поэтому оно отключено.\r\nСловарь НЕ будет обновляться каждый раз по нажатию кнопки «Применить», только один раз при запуске или при выключении функции Автозамены=>Применить=>включении=>Применить, или через горячую клавишу „[Hidden] Toggle AutoSwitch Hotkey“, тоже только один раз." }, 
+		{ Element.AutoSwitchDictionaryTooBigToDisplay, "Словарь слишком большой, уйдет много времени на его отображение, поэтому оно отключено.\r\nСловарь НЕ будет обновляться каждый раз по нажатию кнопки «Применить», только один раз при запуске или при выключении функции Автозамены=>Применить=>включении=>Применить, или через горячую клавишу „[Hidden] Toggle AutoSwitch Hotkey“, тоже только один раз." },
+		{ Element.AutoSwitchUsePaste, "Вставлять текст через буфер обмена вместо ввода через SendInput." },
 		#endregion
 		#endregion
 		#region Hotkeys

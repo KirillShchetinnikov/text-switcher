@@ -37,7 +37,7 @@ namespace Mahou {
 						   UseCustomSound2, SoundOnAutoSwitch2, SoundOnConvLast2, SoundOnSnippets2, SoundOnLayoutSwitch2, TrOnDoubleClick,
 						   TrEnabled, TrBorderAero, OnceSpecific, WriteInputHistory, ExcludeCaretLD, UsePaste,
 						   WriteInputHistoryByDate, WriteInputHistoryHourly, MahouMM = false,
-						   hk_result, multi_continue = true, ZxZ = true, configs_loading;
+						   hk_result, multi_continue = true, ZxZ = true, configs_loading, AutoSwitchUsePaste;
 		static string[] UpdInfo;
 		public static List<int> HKBlockAlt = new List<int>();
 		public static bool BlockAltUpNOW = false;
@@ -1337,6 +1337,7 @@ namespace Mahou {
 				MMain.MyConfs.Write("AutoSwitch", "DownloadInZip", chk_DownloadASD_InZip.Checked.ToString());
 				if (AutoSwitchEnabled && !string.IsNullOrEmpty(AutoSwitchDictionaryRaw) && !AutoSwitchDictionaryTooBig)
 					File.WriteAllText(AS_dictfile, AutoSwitchDictionaryRaw, Encoding.UTF8);
+				MMain.MyConfs.Write("AutoSwitch", "UsePaste", chk_ASUsePaste.Checked.ToString());
 				#endregion
 				#region Appearence & Hotkeys
 				SaveFromTemps();
@@ -1949,6 +1950,7 @@ namespace Mahou {
 					               }, 650);
 				}
 			}
+			AutoSwitchUsePaste = chk_ASUsePaste.Checked = MMain.MyConfs.ReadBool("AutoSwitch", "UsePaste");
 			#endregion
 			LoadTemps();
 			#region DICT reload
@@ -2396,7 +2398,7 @@ namespace Mahou {
 			// Snippets tab
 			lbl_NCR.Enabled = lbl_NCRCount.Enabled = pan_NoConvertRules.Enabled = btn_NCRAdd.Enabled = btn_NCR_Sub.Enabled = lbl_SnippetsCount.Enabled = lbl_SnippetExpandKey.Enabled = cbb_SnippetExpandKeys.Enabled = txt_Snippets.Enabled = chk_SnippetsSwitchToGuessLayout.Enabled = chk_SnippetsSpaceAfter.Enabled = lnk_SnipOpen.Enabled = chk_Snippets.Checked;
 			// Auto Switch tab
-			lbl_AutoSwitchWordsCount.Enabled = btn_UpdateAutoSwitchDictionary.Enabled = txt_AutoSwitchDictionary.Enabled = chk_AutoSwitchSwitchToGuessLayout.Enabled = chk_AutoSwitchSpaceAfter.Enabled = chk_DownloadASD_InZip.Enabled = chk_AutoSwitch.Checked;
+			chk_ASUsePaste.Enabled = lbl_AutoSwitchWordsCount.Enabled = btn_UpdateAutoSwitchDictionary.Enabled = txt_AutoSwitchDictionary.Enabled = chk_AutoSwitchSwitchToGuessLayout.Enabled = chk_AutoSwitchSpaceAfter.Enabled = chk_DownloadASD_InZip.Enabled = chk_AutoSwitch.Checked;
 			// Persistent Layout tab
 			chk_ChangeLayoutOnlyOnce.Enabled = chk_OnlyOnWindowChange.Checked;
 			txt_PersistentLayout1Processes.Enabled = chk_PersistentLayout1Active.Checked;
@@ -5012,6 +5014,7 @@ DEL ""ExtractASD.cmd""";
 			} else
 				lbl_AutoSwitchWordsCount.Text = MMain.Lang[Languages.Element.AutoSwitchDictionaryWordsCount];
 			chk_DownloadASD_InZip.Text = MMain.Lang[Languages.Element.DownloadAutoSwitchDictionaryInZip];
+			chk_ASUsePaste.Text = MMain.Lang[Languages.Element.AutoSwitchUsePaste];
 			#endregion
 			#region Hotkeys
 			grb_Hotkey.Text = MMain.Lang[Languages.Element.Hotkey];

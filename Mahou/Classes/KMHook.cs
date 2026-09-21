@@ -1126,8 +1126,14 @@ namespace Mahou {
 												DoSelf(() => KInputs.MakeInput(KInputs.AddPress(Keys.Back)), "jkl_autoswitch_back2");
 												word.RemoveAt(word.Count-1);
 											}
-											word = QWERTZ_wordFIX(word);
-				        					StartConvertWord(word.ToArray(), was, true, true);
+											if (MahouUI.AutoSwitchUsePaste) {
+												Logging.Log(()=>"Deleting old word, with lenght of [" + word.Count + "].");
+												KInputs.MakeInput(KInputs.AddPress(Keys.Back, word.Count));
+												PasteText(corr + (MahouUI.AutoSwitchSpaceAfter ? " " : ""), "AutoSwitch paste");
+											} else {
+												word = QWERTZ_wordFIX(word);
+					        					StartConvertWord(word.ToArray(), was, true, true);
+											}
 											ExpandSnippet(snip, as_corrects[i], !MahouUI.AddOneSpace && MahouUI.AutoSwitchSpaceAfter,
 				        						MahouUI.AutoSwitchSwitchToGuessLayout, true, false, asl);
 										};
@@ -1142,8 +1148,14 @@ namespace Mahou {
 										DoSelf(() => KInputs.MakeInput(KInputs.AddPress(Keys.Back)), "autoswitch_back2");
 										word.RemoveAt(word.Count-1);
 									}
-									word = QWERTZ_wordFIX(word);
-									 StartConvertWord(word.ToArray(), Locales.GetCurrentLocale(), true, true);
+									if (MahouUI.AutoSwitchUsePaste) {
+										Logging.Log(()=>"Deleting old word, with lenght of [" + word.Count + "].");
+										KInputs.MakeInput(KInputs.AddPress(Keys.Back, word.Count));
+										PasteText(corr + (MahouUI.AutoSwitchSpaceAfter ? " " : ""), "AutoSwitch paste");
+									} else {
+										word = QWERTZ_wordFIX(word);
+										StartConvertWord(word.ToArray(), Locales.GetCurrentLocale(), true, true);
+									}
 									ExpandSnippet(snip, as_corrects[i], !MahouUI.AddOneSpace && MahouUI.AutoSwitchSpaceAfter,
 		        					              MahouUI.AutoSwitchSwitchToGuessLayout, true, false, asl);
 	        					}
