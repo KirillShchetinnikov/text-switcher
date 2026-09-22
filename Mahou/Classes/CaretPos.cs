@@ -144,7 +144,7 @@ namespace Mahou {
 				    _clsNM == "msctls_trackbar32"|| _clsNM.Contains("wxwindow") ||
 				    _clsNM == "systabcontrol32" || /*_clsNM == "directuihwnd" || */
 				    _clsNM == "static" ||  _clsNM == "netuihwnd" || _clsNMfw == "mspaintapp" ||
-				    _clsNM == "potplayer" || _clsNM == "mdiclient" || 
+				    _clsNM == "potplayer" || _clsNM == "mdiclient" || _clsNM == "shelldll_defview" ||
 				    (_clsNMfw == "#32770" && _clsNM != "edit")) {
 					Logging.Log(()=>"Window class matched exception rules: " + _clsNMb, 2);
 					return LuckyNone;
