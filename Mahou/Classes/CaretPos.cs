@@ -92,7 +92,7 @@ namespace Mahou {
 				Logging.Log(()=>"Gui thread info caret point: " + gti.rectCaret.Left + " x " + gti.rectCaret.Top + " on " + _clsNMb);
 				_clsNMfw = _clsNMb.ToString();
 				if (_fwFCS != IntPtr.Zero && _fwFCS != _fw) {
-					if (!WinAPI.IsWindowVisible(_fwFCS)) {
+					if (DetectInvisibleWindow(_fwFCS)) {
 //					if (DetectInactiveTabControl(_fwFCS)) {
 						Logging.Log(()=>"Ignore invisible window." + _fwFCS);
 						return LuckyNone;
@@ -167,6 +167,16 @@ namespace Mahou {
 //				}
 			}
 			return LuckyNone;
+		}
+		public static bool DetectInvisibleWindow(IntPtr hwnd) {
+			if (!WinAPI.IsWindowVisible(hwnd)) return true;
+			if (KMHook.IfNW7()) {
+				int c;
+				if (WinAPI.DwmGetWindowAttribute(hwnd, WinAPI.DWMWINDOWATTRIBUTE.DWMWA_CLOAKED, out c, sizeof(int)) == 0) {
+					return c != 0;
+				}
+			}
+			return false;
 		}
 //		public static bool DetectInactiveTabControl(IntPtr hwnd) {
 //			var hParent = WinAPI.GetAncestor(hwnd, WinAPI.GetAncestorFlags.GetParent);

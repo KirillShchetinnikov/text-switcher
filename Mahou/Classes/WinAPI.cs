@@ -411,6 +411,26 @@ public static class WinAPI {
 	public static extern IntPtr GetWindowLongPtr(IntPtr hWnd, int nIndex);
 	[DllImport("user32.dll")]
 	public static extern bool IsWindowVisible(IntPtr hWnd);
+	[DllImport("dwmapi.dll")]
+	public static extern int DwmGetWindowAttribute(IntPtr hWnd, DWMWINDOWATTRIBUTE dwAttribute,
+	                                               out int pvAttribute, int cbAttribute);
+	public enum DWMWINDOWATTRIBUTE : uint {
+		DWMWA_NCRENDERING_ENABLED = 1,
+		DWMWA_NCRENDERING_POLICY,
+		DWMWA_TRANSITIONS_FORCEDISABLED,
+		DWMWA_ALLOW_NCPAINT,
+		DWMWA_CAPTION_BUTTON_BOUNDS,
+		DWMWA_NONCLIENT_RTL_LAYOUT,
+		DWMWA_FORCE_ICONIC_REPRESENTATION,
+		DWMWA_FLIP3D_POLICY,
+		DWMWA_EXTENDED_FRAME_BOUNDS,
+		DWMWA_HAS_ICONIC_BITMAP,
+		DWMWA_DISALLOW_PEEK,
+		DWMWA_EXCLUDED_FROM_PEEK,
+		DWMWA_CLOAK,
+		DWMWA_CLOAKED
+	}
+
 	[DllImport("user32.dll")]
 	public static extern uint GetWindowThreadProcessId(IntPtr hwnd, IntPtr proccess);
 	[DllImport("user32.dll", SetLastError = true)]
