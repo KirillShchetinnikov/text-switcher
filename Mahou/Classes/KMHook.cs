@@ -1119,45 +1119,48 @@ namespace Mahou {
 	        						if (MahouUI.UseJKL && MahouUI.SwitchBetweenLayouts && MahouUI.EmulateLS && !KMHook.JKLERR) {
 										jklXHidServ.OnLayoutAction = asl;
 										var was = Locales.GetCurrentLocale();
-	        							jklXHidServ.ActionOnLayout = () => {
+	        							jklXHidServ.ActionOnLayout = () => KInputs.ExecuteWithBlockInput(() => {
 											if (!MahouUI.AddOneSpace)
 												DoSelf(() => KInputs.MakeInput(KInputs.AddPress(Keys.Back)), "jkl_autoswitch_back");
 											else if (!MahouUI.AutoSwitchSpaceAfter) {
 												DoSelf(() => KInputs.MakeInput(KInputs.AddPress(Keys.Back)), "jkl_autoswitch_back2");
-												word.RemoveAt(word.Count-1);
+												word.RemoveAt(word.Count - 1);
 											}
 											if (MahouUI.AutoSwitchUsePaste) {
-												Logging.Log(()=>"Deleting old word, with lenght of [" + word.Count + "].");
+												Logging.Log(() => "Deleting old word, with lenght of [" + word.Count + "].");
 												KInputs.MakeInput(KInputs.AddPress(Keys.Back, word.Count));
 												PasteText(corr + (MahouUI.AutoSwitchSpaceAfter ? " " : ""), "AutoSwitch paste");
 											} else {
 												word = QWERTZ_wordFIX(word);
-					        					StartConvertWord(word.ToArray(), was, true, true);
+												StartConvertWord(word.ToArray(), was, true, true);
 											}
-											ExpandSnippet(snip, as_corrects[i], !MahouUI.AddOneSpace && MahouUI.AutoSwitchSpaceAfter,
-				        						MahouUI.AutoSwitchSwitchToGuessLayout, true, false, asl);
-										};
+											ExpandSnippet(snip, as_corrects[i], !MahouUI.AddOneSpace && MahouUI.AutoSwitchSpaceAfter, MahouUI.AutoSwitchSwitchToGuessLayout, true, false, asl);
+											LLHook.ReplayCapturedRealInput();
+										});
 	        						} else ofk = true;
         							ChangeToLayout(Locales.ActiveWindow(), asl);
         							Debug.WriteLine("ASL"+asl);
 	        					} else ofk = true;
 	        					if (ofk) {
-									if (!MahouUI.AddOneSpace)
-										DoSelf(() => KInputs.MakeInput(KInputs.AddPress(Keys.Back)), "autoswitch_back");
-									else if (!MahouUI.AutoSwitchSpaceAfter) {
-										DoSelf(() => KInputs.MakeInput(KInputs.AddPress(Keys.Back)), "autoswitch_back2");
-										word.RemoveAt(word.Count-1);
-									}
-									if (MahouUI.AutoSwitchUsePaste) {
-										Logging.Log(()=>"Deleting old word, with lenght of [" + word.Count + "].");
-										KInputs.MakeInput(KInputs.AddPress(Keys.Back, word.Count));
-										PasteText(corr + (MahouUI.AutoSwitchSpaceAfter ? " " : ""), "AutoSwitch paste");
-									} else {
-										word = QWERTZ_wordFIX(word);
-										StartConvertWord(word.ToArray(), Locales.GetCurrentLocale(), true, true);
-									}
-									ExpandSnippet(snip, as_corrects[i], !MahouUI.AddOneSpace && MahouUI.AutoSwitchSpaceAfter,
-		        					              MahouUI.AutoSwitchSwitchToGuessLayout, true, false, asl);
+	        						KInputs.ExecuteWithBlockInput(() => {
+										if (!MahouUI.AddOneSpace)
+											DoSelf(() => KInputs.MakeInput(KInputs.AddPress(Keys.Back)), "autoswitch_back");
+										else if (!MahouUI.AutoSwitchSpaceAfter) {
+											DoSelf(() => KInputs.MakeInput(KInputs.AddPress(Keys.Back)), "autoswitch_back2");
+											word.RemoveAt(word.Count-1);
+										}
+										if (MahouUI.AutoSwitchUsePaste) {
+											Logging.Log(()=>"Deleting old word, with lenght of [" + word.Count + "].");
+											KInputs.MakeInput(KInputs.AddPress(Keys.Back, word.Count));
+											PasteText(corr + (MahouUI.AutoSwitchSpaceAfter ? " " : ""), "AutoSwitch paste");
+										} else {
+											word = QWERTZ_wordFIX(word);
+											StartConvertWord(word.ToArray(), Locales.GetCurrentLocale(), true, true);
+										}
+										ExpandSnippet(snip, as_corrects[i], !MahouUI.AddOneSpace && MahouUI.AutoSwitchSpaceAfter,
+			        					              MahouUI.AutoSwitchSwitchToGuessLayout, true, false, asl);
+										LLHook.ReplayCapturedRealInput();
+									});
 	        					}
 								matched = true;
 								break;

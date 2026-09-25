@@ -2020,7 +2020,7 @@ namespace Mahou {
 			txt_PDApiKey.Text = Safify(MMain.MyConfs.Read("Sync", "PixelDrainAPIKey"));
 			grb_backup.Enabled = txt_PDApiKey.Text != "";
 			#endregion
-			LLHook._ACTIVE = (RemapCapslockAsF18 || SnippetsExpandType != "Space" || MahouMM || LLHook.redefines.len > 0);
+			LLHook._ACTIVE = (AutoSwitchEnabled || RemapCapslockAsF18 || SnippetsExpandType != "Space" || MahouMM || LLHook.redefines.len > 0);
 			if (LLHook._ACTIVE)
 				LLHook.Set();
 			else

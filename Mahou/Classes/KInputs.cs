@@ -182,5 +182,26 @@ namespace Mahou {
 	    	if (done != sinputs.Length)
 	    		Mahou.Logging.Log(()=>"ERROR during send input, lenght: " +done+ ", Win32ERR: " + Marshal.GetLastWin32Error());
 	    }
+		/// <summary> Stores the state of BlockInput. </summary>
+		public static bool BlockingInput;
+		/// <summary> Calls BlockIput(true), sets BlockInput state to true if successful. If fails, logs it.</summary>
+		public static void StartBlockInput() {
+			if (BlockingInput) return;
+			BlockingInput = WinAPI.BlockInput(true);
+			if (!BlockingInput)
+				Logging.Log(()=>"[KInputs] BlockInput fails, can be bacause Mahou doesn't have elevated rights. Can lead to potential mixups of real input and simulated input.", 2);
+		}
+		/// <summary> Calls BlockInput(false), sets BlockInput state to false if successful. If fails, logs it. </summary>
+		public static void StopBlockInput() {
+			if (!BlockingInput) return;
+			BlockingInput = WinAPI.BlockInput(false);
+			if (BlockingInput) BlockingInput = false;
+			else Logging.Log(()=>"[KInputs] BlockInput unblock fails... In case your input is completely blocked, Ctrl+Alt+Delete will \"unstuck\".", 1);
+		}
+		/// <summary> Executes an action while calling StartBlockInput before and StopBlockInput after execution. </summary>
+		/// <param name="a">Action to be executed while BlockInput is active. </param>
+		public static void ExecuteWithBlockInput(Action a) {
+			StartBlockInput(); try { a(); } finally { StopBlockInput(); }
+		}
 	}
 }

@@ -3,6 +3,8 @@ using System.Windows.Forms;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Collections.Generic;
+using System.Collections.Concurrent;
+
 namespace Mahou {
 	/// <summary>
 	/// Low level hook.
@@ -92,8 +94,18 @@ namespace Mahou {
 			if (KMHook.ExcludedProgram() && !MahouUI.ChangeLayoutInExcluded) 
 				return WinAPI.CallNextHookEx(_LLHook_ID, nCode, wParam, lParam);
 			var KK = (WinAPI.KBDLLHOOKSTRUCT)Marshal.PtrToStructure(lParam, typeof(WinAPI.KBDLLHOOKSTRUCT));
-			if (KK.ExtraInfo == KMHook.SimulationKey) {
+			if (KK.ExtraInfo == KMHook.SimulationKey || KK.ExtraInfo == ReplayKey) {
 				Logging.Log(()=>"[LLHook] Ignored key due to extrainfo: " + KK.ExtraInfo.ToUInt32().ToString("X") + " Key: " + (Keys)KK.Vk + " MSG: " + wParam);
+				return WinAPI.CallNextHookEx(_LLHook_ID, nCode, wParam, lParam);
+			}
+			// Race-condition fix: a correction (word backspace+retype/paste) is in flight and
+			// really did block real input this time (BlockInput succeeded) -- capture this genuine
+			// keystroke instead of letting the OS silently drop it, and play it back right after
+			// the block lifts, so fast typing across the correction no longer loses characters.
+			if (KInputs.BlockingInput && KK.Vk != (uint)Keys.Space && KK.Vk != (uint)Keys.LControlKey) {
+				// Space itself is excluded: it's the key that triggered this very correction, its
+				// own tail keyup carries nothing worth replaying and would only be a phantom event.
+				CaptureRealKey(KK, wParam);
 				return WinAPI.CallNextHookEx(_LLHook_ID, nCode, wParam, lParam);
 			}
 			var vk = Marshal.ReadInt32(lParam);
@@ -378,6 +390,53 @@ namespace Mahou {
 			dhk_tray_wait = false;
 			dhk_tray_hk = dhk_tray_hk_real = "";
 			dhk_tray_act = null;
+		}
+		// Specific code to distinguish simulated inputs.
+		public static readonly UIntPtr ReplayKey = (UIntPtr)0xC0FFEE;
+		/// <summary> Storage for real keyboard inputs during BlockInput. </summary>
+		volatile static ConcurrentQueue<WinAPI.INPUT> _capturedRealInput = new ConcurrentQueue<WinAPI.INPUT>();
+		/// <summary>
+		/// Stores "real" keyboard inputs into _capturedRealInput. Called in LLHook.
+		/// Uses ReplayKey to distinguish it from other inputs in RIF and LLHook.
+		/// </summary>
+		public static void CaptureRealKey(WinAPI.KBDLLHOOKSTRUCT kk, IntPtr wParam) {
+			bool isUp = wParam == (IntPtr)WinAPI.WM_KEYUP || wParam == (IntPtr)WinAPI.WM_SYSKEYUP;
+			// LLKHF_EXTENDED (bit 0 of KBDLLHOOKSTRUCT.Flags) and KEYEVENTF_EXTENDEDKEY share the
+			// same bit value by design, so the extended-key state can be carried over directly.
+			uint flags = (kk.Flags & 0x1) | (isUp ?WinAPI.KEYEVENTF_KEYUP : 0);
+			var input = new WinAPI.INPUT {
+				Type = WinAPI.INPUT_KEYBOARD,
+				Data = {
+					Keyboard = new WinAPI.KEYBDINPUT {
+						Vk = (UInt16)kk.Vk,
+						Scan = (ushort)kk.ScanCode,
+						Flags = flags,
+						ExtraInfo = ReplayKey,
+						Time = 0
+					}
+				}
+			};
+			_capturedRealInput.Enqueue(input);
+		}
+		/// <summary>
+		/// Replays all the stored keyboard input during BlockInput.
+		/// </summary>
+		public static void ReplayCapturedRealInput() {
+			if (_capturedRealInput.IsEmpty) return;
+			var list = new List<WinAPI.INPUT>();
+			WinAPI.INPUT item;
+			var d = "";
+			var q = System.Threading.Interlocked.Exchange(ref _capturedRealInput, new ConcurrentQueue<WinAPI.INPUT>());
+			while (q.TryDequeue(out item)) {
+				list.Add(item);
+				d += MMain.mahou.OemReadable(((Keys)item.Data.Keyboard.Vk).ToString()) + (item.Data.Keyboard.Flags == WinAPI.KEYEVENTF_KEYUP ? "↑" : "↓")  ;
+			}
+			Debug.WriteLine("Replay: " + d);
+			if (list.Count == 0) return;
+			var arr = list.ToArray();
+			var done = WinAPI.SendInput((UInt32)arr.Length, arr, Marshal.SizeOf(typeof(WinAPI.INPUT)));
+			if (done != arr.Length)
+				Logging.Log(()=>"ERROR replaying captured input, lenght: " +done+ ", Win32ERR: " + Marshal.GetLastWin32Error());
 		}
 	}
 }

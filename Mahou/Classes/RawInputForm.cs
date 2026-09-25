@@ -27,14 +27,21 @@ namespace Mahou {
 						ignorable = false; break;
 					}
 				}
-	            if (ignorable && (input.Header.Device == IntPtr.Zero || input.Data.Keyboard.ExtraInformation == (uint)KMHook.SimulationKey)) {
+	            var replay = input.Data.Keyboard.ExtraInformation == (uint)LLHook.ReplayKey;
+	            if (ignorable && !replay && (input.Header.Device == IntPtr.Zero || input.Data.Keyboard.ExtraInformation == (uint)KMHook.SimulationKey)) {
 	            	Logging.Log(()=>"[RIF] Ignored key due device being 0 or ExtraInfo, device " + input.Header.Device.ToInt64().ToString("X") + 
 					            " Key: " + (Keys)input.Data.Keyboard.VKey+ " MSG: " + input.Data.Keyboard.Message +
 					            " ExtraInfo: " + input.Data.Keyboard.ExtraInformation.ToString("X"));
 					base.WndProc(ref m);
 					return;
-	            } else if (!ignorable) {
-					Logging.Log(()=>"[RIF] Allowed a expected redefine key: " + (Keys)input.Data.Keyboard.VKey +
+	            }
+	            if (!ignorable) {
+					Logging.Log(()=>"[RIF] Allowed an expected redefine key: " + (Keys)input.Data.Keyboard.VKey +
+								" MSG: " + input.Data.Keyboard.Message);
+	            }
+	            if (replay) {
+	            	System.Diagnostics.Debug.WriteLine("REPLAY");
+					Logging.Log(()=>"[RIF] Allowed an expected replay key: " + (Keys)input.Data.Keyboard.VKey +
 								" MSG: " + input.Data.Keyboard.Message);
 	            }
 	            if (outSize != -1) {
