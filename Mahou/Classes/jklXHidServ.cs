@@ -78,6 +78,7 @@ namespace Mahou {
 			if (s == null) {
 				Logging.Log(()=>"[JKL] > Initializing JKL HWND server...");
 				s = new HServer();
+				Thread.Sleep(100);
 		        Logging.Log(()=>"[JKL] > SERVER HWND: " +s.Handle + " WinTitle: " +s.Text);
 			}
 			if (!running) {

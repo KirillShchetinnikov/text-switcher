@@ -425,13 +425,13 @@ namespace Mahou {
 			if (_capturedRealInput.IsEmpty) return;
 			var list = new List<WinAPI.INPUT>();
 			WinAPI.INPUT item;
-			var d = "";
+//			var d = "";
 			var q = System.Threading.Interlocked.Exchange(ref _capturedRealInput, new ConcurrentQueue<WinAPI.INPUT>());
 			while (q.TryDequeue(out item)) {
 				list.Add(item);
-				d += MMain.mahou.OemReadable(((Keys)item.Data.Keyboard.Vk).ToString()) + (item.Data.Keyboard.Flags == WinAPI.KEYEVENTF_KEYUP ? "↑" : "↓")  ;
+//				d += MMain.mahou.OemReadable(((Keys)item.Data.Keyboard.Vk).ToString()) + (item.Data.Keyboard.Flags == WinAPI.KEYEVENTF_KEYUP ? "↑" : "↓")  ;
 			}
-			Debug.WriteLine("Replay: " + d);
+//			Debug.WriteLine("Replay: " + d);
 			if (list.Count == 0) return;
 			var arr = list.ToArray();
 			var done = WinAPI.SendInput((UInt32)arr.Length, arr, Marshal.SizeOf(typeof(WinAPI.INPUT)));
