@@ -2368,7 +2368,12 @@ namespace Mahou {
 				#region Switch between layouts with one key
 				bool F18 = Key == Keys.F18;
 				bool GJIME = false;
-				var npre = ((int)preKey == (int)Keys.None || (int)preKey == (int)Key);
+				var xxk = Keys.Space;
+				if (MMain.mahou.SnippetsExpandType == "Tab") xxk = Keys.Tab;
+				else if (MMain.mahou.SnippetsExpandType != "Space" && !String.IsNullOrEmpty(MMain.mahou.SnippetsExpKeyOther))
+					xxk = Keys.F20;
+				var npre = ((int)preKey == (int)Keys.None || (int)preKey == (int)Key || 
+				            (int)preKey == (int)xxk);
 				var altgr = (Key == Keys.RMenu && Key == Keys.LControlKey) || 
 					(Key == Keys.RMenu && Key == Keys.RControlKey) || 
 					(Key == Keys.LMenu && Key == Keys.LControlKey) || 
