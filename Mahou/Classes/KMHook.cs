@@ -2369,7 +2369,7 @@ namespace Mahou {
 				bool F18 = Key == Keys.F18;
 				bool GJIME = false;
 				var xxk = Keys.Space;
-				if (MMain.mahou.SnippetsExpandType == "Tab") xxk = Keys.Tab;
+				if (MMain.mahou.SnippetsExpandType == "Tab") xxk = Keys.F14;
 				else if (MMain.mahou.SnippetsExpandType != "Space" && !String.IsNullOrEmpty(MMain.mahou.SnippetsExpKeyOther))
 					xxk = Keys.F20;
 				var npre = ((int)preKey == (int)Keys.None || (int)preKey == (int)Key || 
