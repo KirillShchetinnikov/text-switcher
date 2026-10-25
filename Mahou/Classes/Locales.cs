@@ -181,12 +181,13 @@ namespace Mahou
 					var likely_custom_layout = string.IsNullOrEmpty(lang.Culture.Name) ||
 						string.IsNullOrEmpty(lang.Culture.TwoLetterISOLanguageName) ||
 						null_or_empty_layoutname;
+					var lng = i < usrord.Length ? usrord[i] : "?";
 					if (!likely_custom_layout) {
-						matches = usrord[i].Contains("-") ?
-							string.Equals(usrord[i], lang.Culture.Name, StringComparison.OrdinalIgnoreCase) :
-						    string.Equals(usrord[i], lang.Culture.TwoLetterISOLanguageName, StringComparison.OrdinalIgnoreCase);
+						matches = lng.Contains("-") ?
+							string.Equals(lng, lang.Culture.Name, StringComparison.OrdinalIgnoreCase) :
+						    string.Equals(lng, lang.Culture.TwoLetterISOLanguageName, StringComparison.OrdinalIgnoreCase);
 					}
-					if (!matches) {
+					if (!matches && i < usrord2.Length) {
 						if (uint.TryParse(usrord2[i], System.Globalization.NumberStyles.HexNumber, null, out hex)) {
 							Logging.Log(()=>"[Locales] Using HKCU\\Keyboard Layout\\Preload order...");
 							foreach(var h in subs.Keys) {
@@ -203,7 +204,7 @@ namespace Mahou
 						uint shc = u >> 16;
 						if (!PHl.Contains(shc))
 							PHl.Add(shc);
-						Logging.Log(()=>"[Locales] Adding " + usrord[i] + "/" + u.ToString("X") + " as #" + (i+1));
+						Logging.Log(()=>"[Locales] Adding " + lng + "/" + u.ToString("X") + " as #" + (i+1));
 						var ln = lang.LayoutName;
 						if (!null_or_empty_layoutname) {
 							if (string.Equals(ln, "Standard", StringComparison.OrdinalIgnoreCase) ||
