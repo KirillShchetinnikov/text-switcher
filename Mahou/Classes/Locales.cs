@@ -187,7 +187,7 @@ namespace Mahou
 							string.Equals(lng, lang.Culture.Name, StringComparison.OrdinalIgnoreCase) :
 						    string.Equals(lng, lang.Culture.TwoLetterISOLanguageName, StringComparison.OrdinalIgnoreCase);
 					}
-					if (!matches && usrord2 != null i < usrord2.Length) {
+					if (!matches && usrord2 != null && i < usrord2.Length) {
 						if (uint.TryParse(usrord2[i], System.Globalization.NumberStyles.HexNumber, null, out hex)) {
 							Logging.Log(()=>"[Locales] Using HKCU\\Keyboard Layout\\Preload order...");
 							foreach(var h in subs.Keys) {
