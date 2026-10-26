@@ -210,6 +210,8 @@ namespace Mahou {
         	CreateConfigsFile();
         	ReadFromDisk();
         	#region Hidden
+			CheckInt("Hidden", "__pasteRestoreDelay", "300");
+			CheckInt("Hidden", "__pasteKeyPressDelay", "0");
 			CheckBool("Hidden", "disablelessthan2layoutsnotification", "false");
 			CheckBool("Hidden", "cmdbackfix", "true");
 			CheckBool("Hidden", "DARKTHEME", "false");

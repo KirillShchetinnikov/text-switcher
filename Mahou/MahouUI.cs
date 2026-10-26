@@ -67,6 +67,7 @@ namespace Mahou {
 		public static string ReselectCustoms, AutoCopyTranslation = "", onlySnippetsExcluded = "", onlyAutoSwitchExcluded = "", CycleCaseBase;
 		static string CycleCaseOrder = "TULSR", OverlayExcluded, tas, ncs;
 		static int OverlayExcludedInerval, arm;
+		public static int __pasteRestoreDelay = 300, __pasteKeyPressDelay;
 		static Timer armt = new Timer();
 		#endregion
 		static uint lastTrayFlagLayout = 0;
@@ -1610,6 +1611,8 @@ namespace Mahou {
 			MMain.MyConfs.Write("Hidden", "AutoSwitchEndingSymbols", Htxt_ASEndSymbols.Text);
 			MMain.MyConfs.Write("Hidden", "CycleCaseSaveBase", Hchk_SaveBase.Checked.ToString());
 			MMain.MyConfs.Write("Hidden", "IGNORE_exe_launch_show_window", Hchk_DontToggleMWexe.Checked.ToString());
+			MMain.MyConfs.Write("Hidden", "__pasteKeyPressDelay", Hnud___pasteKeyPressDelay.Value.ToString());
+			MMain.MyConfs.Write("Hidden", "__pasteRestoreDelay", Hnud___pasteRestoreDelay.Value.ToString());
 			try { MMain.MyConfs.Write("Hidden", "Layout_1_Modifier_Key", (
 					String.IsNullOrEmpty(Htxt_LayoutModifier_1.Text)?0:
 					((int)KMHook.strparsekey(Htxt_LayoutModifier_1.Text)[0])
@@ -1688,6 +1691,8 @@ namespace Mahou {
 			LayoutSModifierKey = MMain.MyConfs.ReadInt("Hidden", "Layout_S_Modifier_Key");
 			Htxt_LayoutModifier_S_LAYOUT.Text = MMain.MyConfs.Read("Hidden", "Layout_S_Modifier_Layout");
 			Hchk_DontToggleMWexe.Checked = MMain.MyConfs.ReadBool("Hidden", "IGNORE_exe_launch_show_window");
+			Hnud___pasteKeyPressDelay.Value = __pasteKeyPressDelay = MMain.MyConfs.ReadInt("Hidden", "__pasteKeyPressDelay");
+			Hnud___pasteRestoreDelay.Value = __pasteRestoreDelay = MMain.MyConfs.ReadInt("Hidden", "__pasteRestoreDelay");
 			int ti = 0;
 			Int32.TryParse(Regex.Replace(Htxt_LayoutModifier_S_LAYOUT.Text, @"[^0-9]+", ""), out ti);
 			LayoutSModifierLayout = (uint)ti;

@@ -1799,10 +1799,11 @@ namespace Mahou {
 					Logging.Log(()=>"[EXPR] > Pasting text from snippet.");
 					Debug.WriteLine("Paste: " + args);
 					EXSN_result.Append(args);
-					GetClipStr();
+					GetClipStr(true);
 					RestoreClipBoard(Regex.Replace(args, "\r?\n|\r", Environment.NewLine));
+					if (MahouUI.__pasteKeyPressDelay > 0) Thread.Sleep(MahouUI.__pasteKeyPressDelay);
 					KInputs.MakeInput(KInputs.AddPress(Keys.V), (int)WinAPI.MOD_CONTROL);
-					DoLater(() => RestoreClipBoard(), 300);
+					DoLater(() => RestoreClipBoard(), MahouUI.__pasteRestoreDelay);
 					break;
 				case "__date":
 				case "__time":
@@ -3241,7 +3242,7 @@ namespace Mahou {
 			}
 			return txt;
 		}
-		public static string GetClipStr() {
+		public static string GetClipStr(bool backuponly = false) {
 			Debug.WriteLine(">> GCS");
 			Locales.IfLessThan2();
 			string ClipStr = "";
@@ -3254,7 +3255,7 @@ namespace Mahou {
 			} else {
 				lastClip = NativeClipboard.clip_get();
 			}
-			
+			if (backuponly) return "";
 //			Thread.Sleep(50);
 //			if (!String.IsNullOrEmpty(lastClipText))
 //				lastClipText = Clipboard.GetText();

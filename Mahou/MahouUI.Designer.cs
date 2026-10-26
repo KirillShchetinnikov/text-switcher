@@ -367,6 +367,10 @@ namespace Mahou
 		private System.Windows.Forms.Button btn_Sound2Test;
 		private System.Windows.Forms.Button btn_SoundTest;
 		private System.Windows.Forms.CheckBox chk_ASUsePaste;
+		private System.Windows.Forms.Label Hlbl___pasteRestoreDelay;
+		private System.Windows.Forms.NumericUpDown Hnud___pasteRestoreDelay;
+		private System.Windows.Forms.Label Hlbl___pasteKeyPressDelay;
+		private System.Windows.Forms.NumericUpDown Hnud___pasteKeyPressDelay;
 		/// <summary>
 		/// Disposes resources used by the form.
 		/// </summary>
@@ -678,6 +682,10 @@ namespace Mahou
 			this.lnk_Site = new Mahou.MahouUI.LinkLabelNew();
 			this.lnk_Repository = new Mahou.MahouUI.LinkLabelNew();
 			this.tab_Hidden = new System.Windows.Forms.TabPage();
+			this.Hlbl___pasteRestoreDelay = new System.Windows.Forms.Label();
+			this.Hnud___pasteRestoreDelay = new System.Windows.Forms.NumericUpDown();
+			this.Hlbl___pasteKeyPressDelay = new System.Windows.Forms.Label();
+			this.Hnud___pasteKeyPressDelay = new System.Windows.Forms.NumericUpDown();
 			this.Hchk_LMBTrayToggleEnabled = new System.Windows.Forms.CheckBox();
 			this.Hchk_DontToggleMWexe = new System.Windows.Forms.CheckBox();
 			this.Htxt_LayoutModifier_S_LAYOUT = new System.Windows.Forms.TextBox();
@@ -796,6 +804,8 @@ namespace Mahou
 			this.grb_MahouReleaseTitle.SuspendLayout();
 			this.tab_about.SuspendLayout();
 			this.tab_Hidden.SuspendLayout();
+			((System.ComponentModel.ISupportInitialize)(this.Hnud___pasteRestoreDelay)).BeginInit();
+			((System.ComponentModel.ISupportInitialize)(this.Hnud___pasteKeyPressDelay)).BeginInit();
 			((System.ComponentModel.ISupportInitialize)(this.Hnud_TrayHoverMM)).BeginInit();
 			((System.ComponentModel.ISupportInitialize)(this.Hnud_ASIgnoreTimeout)).BeginInit();
 			((System.ComponentModel.ISupportInitialize)(this.Hnud_AutoRestartMins)).BeginInit();
@@ -4263,6 +4273,10 @@ namespace Mahou
 			// 
 			this.tab_Hidden.AutoScroll = true;
 			this.tab_Hidden.BackColor = System.Drawing.Color.DarkSlateGray;
+			this.tab_Hidden.Controls.Add(this.Hlbl___pasteRestoreDelay);
+			this.tab_Hidden.Controls.Add(this.Hnud___pasteRestoreDelay);
+			this.tab_Hidden.Controls.Add(this.Hlbl___pasteKeyPressDelay);
+			this.tab_Hidden.Controls.Add(this.Hnud___pasteKeyPressDelay);
 			this.tab_Hidden.Controls.Add(this.Hchk_LMBTrayToggleEnabled);
 			this.tab_Hidden.Controls.Add(this.Hchk_DontToggleMWexe);
 			this.tab_Hidden.Controls.Add(this.Htxt_LayoutModifier_S_LAYOUT);
@@ -4331,6 +4345,64 @@ namespace Mahou
 			this.tab_Hidden.Size = new System.Drawing.Size(554, 268);
 			this.tab_Hidden.TabIndex = 15;
 			this.tab_Hidden.Text = "[Hidden]";
+			// 
+			// Hlbl___pasteRestoreDelay
+			// 
+			this.Hlbl___pasteRestoreDelay.AutoSize = true;
+			this.Hlbl___pasteRestoreDelay.Location = new System.Drawing.Point(18, 967);
+			this.Hlbl___pasteRestoreDelay.Name = "Hlbl___pasteRestoreDelay";
+			this.Hlbl___pasteRestoreDelay.Size = new System.Drawing.Size(358, 15);
+			this.Hlbl___pasteRestoreDelay.TabIndex = 69;
+			this.Hlbl___pasteRestoreDelay.Text = "Delay before restoring old clipboard after Ctrl+V in __paste(...)(ms):";
+			// 
+			// Hnud___pasteRestoreDelay
+			// 
+			this.Hnud___pasteRestoreDelay.BackColor = System.Drawing.Color.Orange;
+			this.Hnud___pasteRestoreDelay.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+			this.Hnud___pasteRestoreDelay.ForeColor = System.Drawing.Color.LightCyan;
+			this.Hnud___pasteRestoreDelay.Increment = new decimal(new int[] {
+			10,
+			0,
+			0,
+			0});
+			this.Hnud___pasteRestoreDelay.Location = new System.Drawing.Point(438, 964);
+			this.Hnud___pasteRestoreDelay.Maximum = new decimal(new int[] {
+			20000,
+			0,
+			0,
+			0});
+			this.Hnud___pasteRestoreDelay.Name = "Hnud___pasteRestoreDelay";
+			this.Hnud___pasteRestoreDelay.Size = new System.Drawing.Size(83, 23);
+			this.Hnud___pasteRestoreDelay.TabIndex = 68;
+			// 
+			// Hlbl___pasteKeyPressDelay
+			// 
+			this.Hlbl___pasteKeyPressDelay.AutoSize = true;
+			this.Hlbl___pasteKeyPressDelay.Location = new System.Drawing.Point(18, 938);
+			this.Hlbl___pasteKeyPressDelay.Name = "Hlbl___pasteKeyPressDelay";
+			this.Hlbl___pasteKeyPressDelay.Size = new System.Drawing.Size(253, 15);
+			this.Hlbl___pasteKeyPressDelay.TabIndex = 67;
+			this.Hlbl___pasteKeyPressDelay.Text = "Delay before sending Ctrl+V in __paste(...)(ms):";
+			// 
+			// Hnud___pasteKeyPressDelay
+			// 
+			this.Hnud___pasteKeyPressDelay.BackColor = System.Drawing.Color.Orange;
+			this.Hnud___pasteKeyPressDelay.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+			this.Hnud___pasteKeyPressDelay.ForeColor = System.Drawing.Color.LightCyan;
+			this.Hnud___pasteKeyPressDelay.Increment = new decimal(new int[] {
+			10,
+			0,
+			0,
+			0});
+			this.Hnud___pasteKeyPressDelay.Location = new System.Drawing.Point(438, 935);
+			this.Hnud___pasteKeyPressDelay.Maximum = new decimal(new int[] {
+			20000,
+			0,
+			0,
+			0});
+			this.Hnud___pasteKeyPressDelay.Name = "Hnud___pasteKeyPressDelay";
+			this.Hnud___pasteKeyPressDelay.Size = new System.Drawing.Size(83, 23);
+			this.Hnud___pasteKeyPressDelay.TabIndex = 66;
 			// 
 			// Hchk_LMBTrayToggleEnabled
 			// 
@@ -4979,7 +5051,7 @@ namespace Mahou
 			// 
 			// Hlbl_scrollpastcontent
 			// 
-			this.Hlbl_scrollpastcontent.Location = new System.Drawing.Point(229, 921);
+			this.Hlbl_scrollpastcontent.Location = new System.Drawing.Point(229, 1003);
 			this.Hlbl_scrollpastcontent.Name = "Hlbl_scrollpastcontent";
 			this.Hlbl_scrollpastcontent.Size = new System.Drawing.Size(100, 23);
 			this.Hlbl_scrollpastcontent.TabIndex = 40;
@@ -5117,6 +5189,8 @@ namespace Mahou
 			this.tab_about.PerformLayout();
 			this.tab_Hidden.ResumeLayout(false);
 			this.tab_Hidden.PerformLayout();
+			((System.ComponentModel.ISupportInitialize)(this.Hnud___pasteRestoreDelay)).EndInit();
+			((System.ComponentModel.ISupportInitialize)(this.Hnud___pasteKeyPressDelay)).EndInit();
 			((System.ComponentModel.ISupportInitialize)(this.Hnud_TrayHoverMM)).EndInit();
 			((System.ComponentModel.ISupportInitialize)(this.Hnud_ASIgnoreTimeout)).EndInit();
 			((System.ComponentModel.ISupportInitialize)(this.Hnud_AutoRestartMins)).EndInit();
