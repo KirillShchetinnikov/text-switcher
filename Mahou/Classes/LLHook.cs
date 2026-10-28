@@ -208,6 +208,7 @@ namespace Mahou {
 								dhk_timer.Start();
 							} else {
 								KMHook.StoreCurrentModifiers();
+								KMHook.ClearModifiers();
 								Logging.Log(()=>"[TR_HK] > Executing action of hotkey: " + MahouUI.tray_hotkeys[i].k );
 								dhk_unset();
 								if (MahouUI.tray_hotkeys[i].v.Item2.Contains("hk|c") || MahouUI.tray_hotkeys[i].v.Item2.Contains("hk|s")) {

@@ -5623,6 +5623,11 @@ DEL ""ExtractASD.cmd""";
 				MessageBox.Show("Unknown action: " + act, "No such action",MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
 			}
 		}
+		/// <summary>
+		/// Format:<br/>
+		/// hotkey    : [Action, arguments]<br/>
+		/// "^^ralt+u": [Action, "multi|snipex|__paste(yes)"]
+		/// </summary>
 		public static DICT<string,Tuple<Action,string>> tray_hotkeys = new DICT<string,Tuple<Action,string>>();
 		public static DICT<string,Action> event_bindings = new DICT<string, Action>();
 		static ContextMenuStrip MMmenu;
