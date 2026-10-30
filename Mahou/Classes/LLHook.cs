@@ -19,7 +19,7 @@ namespace Mahou {
 		public static WinAPI.LowLevelProc _LLHook_proc = LLHook.Callback;
 		static bool alt, alt_r, shift, shift_r, ctrl, ctrl_r, win, win_r;
 		static Action dhk_tray_act;
-		static string dhk_tray_hk, dhk_tray_hk_real;
+		static MHotkey dhk_tray_hk;
 		static bool dhk_tray_wait, restarter_running = false;
 		static Timer dhk_timer, restarter;
 		public static void Set() {
@@ -165,18 +165,17 @@ namespace Mahou {
 			}
 			#endregion
 			#region Mahou.mm Tray Hotkeys
-			var x = new Tuple<bool, bool, bool, bool, bool, bool, bool, Tuple<bool, int>>(alt, alt_r, shift, shift_r, ctrl, ctrl_r, win, new Tuple<bool, int>(win_r, vk));
+			var x = new MHotkey(shift, shift_r, ctrl, ctrl_r, alt, alt_r, win, win_r, vk);
 //				Debug.WriteLine("x_hk: " + Hotkey.tray_hk_to_string(x));
 //				Debug.WriteLine("dhk_wait: " +dhk_tray_wait);
 //				Debug.WriteLine("dhk_hk: " +dhk_tray_hk);
 			if (dhk_tray_wait) {
-				var hk = Hotkey.tray_hk_parse(dhk_tray_hk);
-				var UpOrDown = OnUpOrDown((Keys)hk.Rest.Item2, wParam);
+				var hk = dhk_tray_hk;
+				var UpOrDown = OnUpOrDown((Keys)hk.KeyCode, wParam);
+				Debug.WriteLine("DoubleHK:" + (UpOrDown ? "UP":"DOWN") + " key: " +Key);
 				if (UpOrDown) {
-					var eq = Hotkey.cmp_hotkey(hk, x);
-	//				Debug.WriteLine("dhk_eq: "+eq);
-					if (eq) {
-						Logging.Log(()=>"[TR_HK] > Executing action of (double)hotkey: " + dhk_tray_hk_real	+ " on second hotkey: " + dhk_tray_hk);
+					if (hk.Equals(x)) {
+						Logging.Log(()=>"[TR_HK] > Executing action of (double)hotkey: " + dhk_tray_hk	+ " on second hotkey: " + dhk_tray_hk);
 						KMHook.SendModsUp(15, false, true); // less overkill when whole hotkey is being hold
 						KMHook.DoSelf(dhk_tray_act, "tray_hotkeys_double");
 						dhk_unset();
@@ -185,77 +184,73 @@ namespace Mahou {
 					}
 				}
 			} else {
-				for (int i = 0; i != MahouUI.tray_hotkeys.len; i++) {
-					var hk = Hotkey.tray_hk_parse(MahouUI.tray_hotkeys[i].k);
-					var UpOrDown = OnUpOrDown((Keys)hk.Rest.Item2, wParam);
+				if (MahouUI.tray_hotkeys.ContainsKey(x)) {
+					var extra = MahouUI.tray_hotkeys[x];
+					x.Double = extra.Double;
+					x.DoubleTimeout = extra.DoubleTimeout;
+					var UpOrDown = OnUpOrDown((Keys)x.KeyCode, wParam);
 					Debug.WriteLine((UpOrDown ? "UP":"DOWN") + " key: " +Key);
 					if (UpOrDown) {
-						if (Hotkey.cmp_hotkey(hk, x)) {
-							var d = Hotkey.tray_hk_is_double(MahouUI.tray_hotkeys[i].k);
-							if (d.Item1) {
-								KMHook.StoreCurrentModifiers();
-								dhk_tray_wait = true;
-								dhk_tray_hk = d.Item3;
-								dhk_tray_act = MahouUI.tray_hotkeys[i].v.Item1;
-								dhk_tray_hk_real = MahouUI.tray_hotkeys[i].k;
-								if (dhk_timer != null){
-									dhk_timer.Stop();
-									dhk_timer.Dispose();
+						if (x.Double) {
+							KMHook.StoreCurrentModifiers();
+							dhk_tray_wait = true;
+							dhk_tray_hk = x;
+							dhk_tray_act = extra.Act;
+							if (dhk_timer != null){
+								dhk_timer.Stop();
+								dhk_timer.Dispose();
+							}
+							dhk_timer = new Timer();
+							dhk_timer.Interval = x.DoubleTimeout;
+							dhk_timer.Tick += (_, __) => { Debug.WriteLine("Unset timer dhk! "+dhk_timer.Interval+"ms"); dhk_unset(); dhk_timer.Stop(); dhk_timer.Dispose(); };
+							dhk_timer.Start();
+						} else {
+							KMHook.StoreCurrentModifiers();
+							KMHook.ClearModifiers();
+							Logging.Log(()=>"[TR_HK] > Executing action of hotkey: " + x );
+							dhk_unset();
+							if (extra.MMExpr.Contains("hk|c") || extra.MMExpr.Contains("hk|s")) {
+								var not_these = !x.LShift && !x.RShift &&
+								    !x.LCtrl && !x.RCtrl &&
+									!x.LWin && !x.RWin;
+								var altl = (x.LAlt || x.KeyCode == (int)Keys.LMenu) && !x.RAlt && // l alt not r alt
+							            not_these;
+								var altr = (x.RAlt || x.KeyCode == (int)Keys.RMenu) && !x.LAlt &&
+				                        not_these;
+								if (altl || altr) {
+									if (Locales.ActiveWindowClassName(40).Contains("Chrome_WidgetWin")) {
+										MahouUI.chrome_window_alt_fix();
+									}
+								} else {
+									KMHook.SendModsUp(15, false, true); // less overkill when whole hotkey is being hold
 								}
-								dhk_timer = new Timer();
-								dhk_timer.Interval = d.Item2;
-								dhk_timer.Tick += (_, __) => { Debug.WriteLine("Unset timer dhk! "+dhk_timer.Interval+"ms"); dhk_unset(); dhk_timer.Stop(); dhk_timer.Dispose(); };
-								dhk_timer.Start();
-							} else {
-								KMHook.StoreCurrentModifiers();
-								KMHook.ClearModifiers();
-								Logging.Log(()=>"[TR_HK] > Executing action of hotkey: " + MahouUI.tray_hotkeys[i].k );
-								dhk_unset();
-								if (MahouUI.tray_hotkeys[i].v.Item2.Contains("hk|c") || MahouUI.tray_hotkeys[i].v.Item2.Contains("hk|s")) {
-									var altl = ((hk.Item1 || hk.Rest.Item2 == (int)Keys.LMenu) && !hk.Item2 && // l alt not r alt
-									    !hk.Item3 && !hk.Item4 &&
-									    !hk.Item5 && !hk.Item6 &&
-										!hk.Item7 && !hk.Rest.Item1);
-									var altr = (!hk.Item1 && (hk.Item2 || hk.Rest.Item2 == (int)Keys.RMenu) &&
-									    !hk.Item3 && !hk.Item4 &&
-									    !hk.Item5 && !hk.Item6 &&
-									    !hk.Item7 && !hk.Rest.Item1);
-									if (altl || altr) {
-										if (Locales.ActiveWindowClassName(40).Contains("Chrome_WidgetWin")) {
-											MahouUI.chrome_window_alt_fix();
-										}
-									} else {
-										KMHook.SendModsUp(15, false, true); // less overkill when whole hotkey is being hold
-									}
-									if (altl) {
-										KMHook.KeybdEvent(Keys.LMenu, 0);
-										KMHook.KeybdEvent(Keys.LMenu, 2);
-									}
-									if (altr) {
-										KMHook.KeybdEvent(Keys.RMenu, 0);
-										KMHook.KeybdEvent(Keys.RMenu, 2);
-									}
-									// todo fix, win keys can't be send up
-									if ((!hk.Item1 && !hk.Item2 &&
-									    !hk.Item3 && !hk.Item4 &&
-									    !hk.Item5 && !hk.Item6 &&
-									    (hk.Item7 || hk.Rest.Item2 == (int)Keys.LWin) && !hk.Rest.Item1)) {
+								if (altl) {
+									KMHook.KeybdEvent(Keys.LMenu, 0);
+									KMHook.KeybdEvent(Keys.LMenu, 2);
+								}
+								if (altr) {
+									KMHook.KeybdEvent(Keys.RMenu, 0);
+									KMHook.KeybdEvent(Keys.RMenu, 2);
+								}
+								not_these = !x.LShift && !x.RShift &&
+								    !x.LAlt && !x.RAlt &&
+									!x.LCtrl && !x.RCtrl;
+								// todo fix, win keys can't be send up
+								if (not_these &&
+								    (x.LWin || x.KeyCode == (int)Keys.LWin) && !x.RWin) {
 //										KMHook.KeybdEvent(Keys.LWin, 0);
 //										KMHook.KeybdEvent(Keys.LWin, 2);
-									}
-									if ((!hk.Item1 && !hk.Item2 &&
-									    !hk.Item3 && !hk.Item4 &&
-									    !hk.Item5 && !hk.Item6 &&
-									    !hk.Item7 && (hk.Rest.Item1 || hk.Rest.Item2 == (int)Keys.RWin))) {
+								}
+								if (not_these &&
+								    (x.RWin || x.KeyCode == (int)Keys.RWin) && !x.LWin) {
 //										KMHook.KeybdEvent(Keys.RWin, 0);
 //										KMHook.KeybdEvent(Keys.RWin, 2);
-									}
 								}
-								KMHook.DoSelf(MahouUI.tray_hotkeys[i].v.Item1, "tray_hotkeys");
-								KMHook.RePress();
-								return(IntPtr)1;
 							}
-					    }
+							KMHook.DoSelf(extra.Act, "tray_hotkeys");
+							KMHook.RePress();
+							return(IntPtr)1;
+						}
 					}
 				}
 			}
@@ -389,7 +384,7 @@ namespace Mahou {
 		}
 		static void dhk_unset() {
 			dhk_tray_wait = false;
-			dhk_tray_hk = dhk_tray_hk_real = "";
+			dhk_tray_hk = null;
 			dhk_tray_act = null;
 		}
 		// Specific code to distinguish simulated inputs.

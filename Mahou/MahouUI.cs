@@ -5623,12 +5623,10 @@ DEL ""ExtractASD.cmd""";
 				MessageBox.Show("Unknown action: " + act, "No such action",MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
 			}
 		}
-		/// <summary>
-		/// Format:<br/>
-		/// hotkey    : [Action, arguments]<br/>
-		/// "^^ralt+u": [Action, "multi|snipex|__paste(yes)"]
-		/// </summary>
-		public static DICT<string,Tuple<Action,string>> tray_hotkeys = new DICT<string,Tuple<Action,string>>();
+		// To eliminate some performance costs, this variable type and its contents was rewritten.
+		// Now it uses default Dictionary to gain hash-lookup speed at execution, instead of loop and 
+		// lazy string parsing at runtime, parsing now is done only once at settings load.
+		public static Dictionary<MHotkey,MHotkeyExtras> tray_hotkeys = new Dictionary<MHotkey,MHotkeyExtras>();
 		public static DICT<string,Action> event_bindings = new DICT<string, Action>();
 		static ContextMenuStrip MMmenu;
 		static void makemenu(string mahoumenu) {
@@ -5689,9 +5687,9 @@ DEL ""ExtractASD.cmd""";
 				}
 				arg = arg.Replace("\\|", "|");
 				if (!string.IsNullOrEmpty(hotk.ToString())) {
-					tray_hotkeys.Add(hotk.ToString(), new Tuple<Action, string>(() => 
-                        menuhandle(act.ToString(), arg.ToString()),
-                        	new StringBuilder().Append(act).Append("|").Append(arg).ToString()));
+					var hk = Hotkey.tray_hk_parse(hotk.ToString());
+					tray_hotkeys.Add(hk, new MHotkeyExtras(() => menuhandle(act.ToString(), arg.ToString()),
+					                                       act+"|"+arg, hk.Double, hk.DoubleTimeout));
 					var d = Hotkey.tray_hk_is_double(hotk.ToString());
 					Debug.WriteLine("hotk: " + hotk + d.Item1);
 					if(d.Item1) {

@@ -2,6 +2,105 @@
 using System.Windows.Forms;
 
 namespace Mahou {
+	/// <summary>
+	/// Extra data class that is related to the hotkeys, specifically Mahou.mm hotkeys.
+	/// </summary>
+	public class MHotkeyExtras {
+		public Action Act;
+		public bool Double;
+		public int DoubleTimeout;
+		public string MMExpr;
+		public MHotkeyExtras(Action a, string mme, bool d = false, int dt = 0) {
+			Act = a;
+			MMExpr = mme;
+			Double = d;
+			DoubleTimeout = dt;
+		}
+	}
+	/// <summary>
+	/// Hotkey class which has all the data for each modifier<br/>
+	/// and distinguishes between left and right respectfully.<br/>
+	/// Primarily used in LLHook and related functionality.
+	/// </summary>
+	public class MHotkey {
+		public bool LShift;
+		public bool RShift;
+		public bool LCtrl;
+		public bool RCtrl;
+		public bool LAlt;
+		public bool RAlt;
+		public bool LWin;
+		public bool RWin;
+		public int KeyCode;
+		public bool Double;
+		public int DoubleTimeout;
+		public MHotkey(bool ls = false, bool rs = false, bool lc = false, bool rc = false,
+		               bool la = false, bool ra = false, bool lw = false, bool rw = false,
+		               int kc = 0, bool d = false, int dt = 0) {
+			LShift = ls; RShift = rs;
+			LCtrl = lc; RCtrl = rc;
+			LAlt = la; RAlt = ra;
+			LWin = lw; RWin = rw;
+			KeyCode = kc;
+			Double = d;
+			DoubleTimeout = dt;
+		}
+		public override int GetHashCode() {
+			return LShift.GetHashCode() + RShift.GetHashCode() +
+					LCtrl.GetHashCode() + RCtrl.GetHashCode() +
+					LAlt.GetHashCode() + RAlt.GetHashCode() +
+					LWin.GetHashCode() + RWin.GetHashCode() +
+				KeyCode.GetHashCode();
+		}
+		public byte GetModifierMask() {
+		    return (byte)(
+		        (LShift ? 1   : 0) |
+		        (RShift ? 2   : 0) |
+		        (LCtrl  ? 4   : 0) |
+		        (RCtrl  ? 8   : 0) |
+		        (LAlt   ? 16  : 0) |
+		        (RAlt   ? 32  : 0) |
+		        (LWin   ? 64  : 0) |
+		        (RWin   ? 128 : 0));
+		}
+		public override bool Equals(object obj) {
+			var other = obj as MHotkey;
+			if (other == null)
+				return false;
+			if (this.LShift == other.LShift &&
+			    this.RShift == other.RShift &&
+			    this.LCtrl == other.LCtrl &&
+			    this.RCtrl == other.RCtrl &&
+			    this.LAlt == other.LAlt &&
+			    this.RAlt == other.RAlt &&
+			    this.LWin == other.LWin &&
+			    this.RWin == other.RWin &&
+			    this.KeyCode == other.KeyCode)
+				return true;
+			// Another check in case the modifier is the actual only key for hotkey
+			if (this.KeyCode == other.KeyCode) {
+				var m = this.GetModifierMask();
+				var mo = other.GetModifierMask();
+				var diff = (byte)(m ^ mo);
+				switch(this.KeyCode) {
+				    case (int)Keys.LShiftKey:   return diff == 1;
+				    case (int)Keys.RShiftKey:   return diff == 2;
+				    case (int)Keys.LControlKey: return diff == 4;
+				    case (int)Keys.RControlKey: return diff == 8;
+				    case (int)Keys.LMenu:       return diff == 16;
+				    case (int)Keys.RMenu:       return diff == 32;
+				    case (int)Keys.LWin:        return diff == 64;
+				    case (int)Keys.RWin:        return diff == 128;
+				}
+			}
+			return false;
+		}
+		public override string ToString() {
+			return string.Format(
+				"[MHotkey LShift={0}, RShift={1}, LCtrl={2}, RCtrl={3}, LAlt={4}, RAlt={5}, LWin={6}, RWin={7}, KeyCode={8}]",
+				LShift, RShift, LCtrl, RCtrl, LAlt, RAlt, LWin, RWin, KeyCode);
+		}
+	}
 	public class Hotkey {
 		public readonly int ID;
 		public readonly uint VirtualKeyCode;
@@ -192,12 +291,13 @@ namespace Mahou {
 		/// </summary>
 		/// <param name="trhk"> raw hotkey from tray menu Mahou.mm</param>
 		/// <returns></returns>
-		public static Tuple<bool, bool, bool, bool, bool, bool, bool, Tuple<bool, int>> tray_hk_parse(string trhk) {
+		public static MHotkey tray_hk_parse(string trhk) {
 			bool la,ra,ls,rs,lc,rc,lw,rw; int kc = 0;
 			la=ra=ls=rs=lc=rc=lw=rw=false;
-			if (trhk.Contains("&&")) {
-				trhk = trhk.Split(new []{"&&"}, StringSplitOptions.None)[0];
-			}
+			var hkd = tray_hk_is_double(trhk);
+			var d = hkd.Item1;
+			var dt = hkd.Item2;
+			trhk = hkd.Item3;
 			var p = trhk.ToLower().Substring(2,trhk.Length-2).Split('+');
 			foreach (var x in p) {
 //				System.Diagnostics.Debug.WriteLine("X: " +x);
@@ -215,12 +315,20 @@ namespace Mahou {
 					if (!string.IsNullOrEmpty(x)) {
 						if (x.ToLower() == "laltkey")
 							kc = (int)Keys.LMenu;
-						else if (x.ToLower() == "raltkey")
+						else if (x == "raltkey")
 							kc = (int)Keys.LMenu;
-						else if (x.ToLower() == "lwinkey")
+						else if (x == "lwinkey")
 							kc = (int)Keys.LWin;
-						else if (x.ToLower() == "rwinkey")
+						else if (x == "rwinkey")
 							kc = (int)Keys.RWin;
+						else if (x == "lshiftkey")
+							kc = (int)Keys.LShiftKey;
+						else if (x == "rshiftkey")
+							kc = (int)Keys.RShiftKey;
+						else if (x == "lcontrolkey")
+							kc = (int)Keys.LControlKey;
+						else if (x == "rcontrolkey")
+							kc = (int)Keys.RControlKey;
 						else {
 							var l = KMHook.strparsekey(x);
 							if (l.Count > 0) 
@@ -230,29 +338,13 @@ namespace Mahou {
 					break;
 				}
 			}
-			return new Tuple<bool, bool, bool, bool, bool, bool, bool, Tuple<bool, int>>(la,ra,ls,rs,lc,rc,lw, new Tuple<bool, int>(rw,kc));
-		}
-		/// <summary>
-		/// returns true if a and b equal
-		/// </summary>
-		/// <param name="a">hotkey data 1</param>
-		/// <param name="b">hotkey data 2</param>
-		public static bool cmp_hotkey(Tuple<bool, bool, bool, bool, bool, bool, bool, Tuple<bool, int>> a, Tuple<bool, bool, bool, bool, bool, bool, bool, Tuple<bool, int>> b) {
-			return (a.Item1 == b.Item1 && 
-			        a.Item2 == b.Item2 &&
-			        a.Item3 == b.Item3 && 
-			        a.Item4 == b.Item4 &&
-			        a.Item5 == b.Item5 &&
-			        a.Item6 == b.Item6 && 
-			        a.Item7 == b.Item7 &&
-			        a.Rest.Item1 == b.Rest.Item1 && 
-			        a.Rest.Item2 == b.Rest.Item2);
+			return new MHotkey(ls,rs, lc, rc, la, ra, lw, rw, kc, d, dt);
 		}
 		public static Tuple<bool, int, string> tray_hk_is_double(string hk) {
 			var a = hk.Contains("&&"); 
 			var b = 250; // default 250 ms for "double hotkeys"
-			var c = "";
 			hk = hk.ToLower();
+			var c = hk;
 			if (a) {
 				var x = hk.Split(new []{"&&"}, StringSplitOptions.None);
 //				MessageBox.Show(x[0]+"\n"+x[1]);
