@@ -1741,6 +1741,7 @@ namespace Mahou {
 		/// </summary>
 		void LoadConfigs() {
 			configs_loading = true;
+			LoggingEnabled = chk_Logging.Checked = MMain.MyConfs.ReadBool("Functions", "Logging");
 			if (this.Visible) {
 				SuspendResumeDraw(this);
 			}
@@ -1775,7 +1776,6 @@ namespace Mahou {
 			ScrollTip = chk_HighlightScroll.Checked = MMain.MyConfs.ReadBool("Functions", "ScrollTip");
 			chk_StartupUpdatesCheck.Checked = MMain.MyConfs.ReadBool("Functions", "StartupUpdatesCheck");
 			chk_SilentUpdate.Checked = MMain.MyConfs.ReadBool("Functions", "SilentUpdate");
-			LoggingEnabled = chk_Logging.Checked = MMain.MyConfs.ReadBool("Functions", "Logging");
 			latest_save_dir = nPath;
 			if (LoggingEnabled) 
 				MMain._logTimer.Change(300, 0);
@@ -5688,8 +5688,14 @@ DEL ""ExtractASD.cmd""";
 				arg = arg.Replace("\\|", "|");
 				if (!string.IsNullOrEmpty(hotk.ToString())) {
 					var hk = Hotkey.tray_hk_parse(hotk.ToString());
-					tray_hotkeys.Add(hk, new MHotkeyExtras(() => menuhandle(act.ToString(), arg.ToString()),
+					if (tray_hotkeys.ContainsKey(hk)) {
+						Logging.Log(()=> "[Mahou.mm] Redefining hotkey: " + hotk + " with: " + act+"|"+arg + " was: " + tray_hotkeys[hk].MMExpr, 2);
+						tray_hotkeys[hk] = new MHotkeyExtras(() => menuhandle(act.ToString(), arg.ToString()),
+					                                       act+"|"+arg, hk.Double, hk.DoubleTimeout);
+					} else {
+						tray_hotkeys.Add(hk, new MHotkeyExtras(() => menuhandle(act.ToString(), arg.ToString()),
 					                                       act+"|"+arg, hk.Double, hk.DoubleTimeout));
+					}
 					var d = Hotkey.tray_hk_is_double(hotk.ToString());
 					Debug.WriteLine("hotk: " + hotk + d.Item1);
 					if(d.Item1) {
