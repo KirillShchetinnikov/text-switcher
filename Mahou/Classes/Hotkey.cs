@@ -50,7 +50,7 @@ namespace Mahou {
 					LCtrl.GetHashCode() + RCtrl.GetHashCode() +
 					LAlt.GetHashCode() + RAlt.GetHashCode() +
 					LWin.GetHashCode() + RWin.GetHashCode() +
-				KeyCode.GetHashCode() + Double.GetHashCode();
+				KeyCode.GetHashCode();
 		}
 		public byte GetModifierMask() {
 		    return (byte)(
