@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Drawing;
 using System.Text;
 using System.Windows.Forms;
@@ -254,20 +254,7 @@ namespace Mahou {
 				if (MMain.MyConfs.Read("Updates", "LatestCommit").Length == 7)
 					Text += " <"+commit+">";
 			}
-			var mult = 4;
-			if (KMHook.IfNW7())
-				mult = 6;
-			if (tabs.RowCount >= 2)
-				mult++;
-			if (tabs.RowCount >= 3)
-				mult+=2;
-			var pty = tabs.RowCount*mult;
-			var lsy = btn_OK.Location.Y+pty;
-			btn_Apply.Location = new Point(btn_Apply.Location.X, lsy);
-			btn_Cancel.Location = new Point(btn_Cancel.Location.X, lsy);
-			btn_OK.Location = new Point(btn_OK.Location.X, lsy);
-			tabs.Height += pty;
-			Height += pty;
+			BuildSettingsWindow();
 			#if GITHUB_RELEASE
 			Text = "Mahou " + Assembly.GetExecutingAssembly().GetName().Version;
 			#endif
@@ -3938,7 +3925,7 @@ DEL """+restartMahouPath + @"""";
 		/// <param name="oninit"></param>
 		/// <param name="Double"></param>
 		/// <returns>string</returns>
-		public string HotkeyReadable(string modifiers, Keys key, bool oninit = false, bool Double = false) {
+		public string HotkeyReadable(string modifiers, Keys key, bool oninit = false, bool Double = false, bool log = true) {
 			var k = Remake((Keys)key, true, Double);
 			var m = modifiers.Replace(",", "");
 			if (!string.IsNullOrEmpty(k)) m = m.Replace(k, "");
@@ -3949,7 +3936,7 @@ DEL """+restartMahouPath + @"""";
 			t = Regex.Replace(t, @"\s+", " ", RegexOptions.Multiline);
 			t = t.Replace("Caps Lock", "CapsLock");
 			t = t.Replace(" ", " + ");
-			Logging.Log(()=>"Readable hotkey: " + t + " raw: " +modifiers + " " + key);
+			if (log) Logging.Log(()=>"Readable hotkey: " + t + " raw: " +modifiers + " " + key);
 			return t;
 		}
 		/// <summary>
@@ -4125,66 +4112,69 @@ DEL """+restartMahouPath + @"""";
 		/// </summary>
 		void UpdateHotkeyControlsSwitch() {
 			chk_DoubleHotkey.Enabled = lsb_Hotkeys.SelectedIndex != 13;
-			switch(lsb_Hotkeys.SelectedIndex) {
+			ReadHotkey(lsb_Hotkeys.SelectedIndex, UpdateHotkeyControls);
+		}
+		void ReadHotkey(int index, Action<bool, bool, string, int> read) {
+			switch(index) {
 				case 0:
-					UpdateHotkeyControls(Mainhk_tempEnabled, Mainhk_tempDouble, Mainhk_tempMods, Mainhk_tempKey);
+					read(Mainhk_tempEnabled, Mainhk_tempDouble, Mainhk_tempMods, Mainhk_tempKey);
 					break;
 				case 1:
-					UpdateHotkeyControls(HKCLast_tempEnabled, HKCLast_tempDouble, HKCLast_tempMods, HKCLast_tempKey);
+					read(HKCLast_tempEnabled, HKCLast_tempDouble, HKCLast_tempMods, HKCLast_tempKey);
 					break;
 				case 2:
-					UpdateHotkeyControls(HKCSelection_tempEnabled, HKCSelection_tempDouble, HKCSelection_tempMods, HKCSelection_tempKey);
+					read(HKCSelection_tempEnabled, HKCSelection_tempDouble, HKCSelection_tempMods, HKCSelection_tempKey);
 					break;
 				case 3:
-					UpdateHotkeyControls(HKCLine_tempEnabled, HKCLine_tempDouble, HKCLine_tempMods, HKCLine_tempKey);
+					read(HKCLine_tempEnabled, HKCLine_tempDouble, HKCLine_tempMods, HKCLine_tempKey);
 					break;
 				case 4:
-					UpdateHotkeyControls(HKConMorWor_tempEnabled, HKConMorWor_tempDouble, HKConMorWor_tempMods, HKConMorWor_tempKey);
+					read(HKConMorWor_tempEnabled, HKConMorWor_tempDouble, HKConMorWor_tempMods, HKConMorWor_tempKey);
 					break;
 				case 5:
-					UpdateHotkeyControls(HKSymIgn_tempEnabled, HKSymIgn_tempDouble, HKSymIgn_tempMods, HKSymIgn_tempKey);
+					read(HKSymIgn_tempEnabled, HKSymIgn_tempDouble, HKSymIgn_tempMods, HKSymIgn_tempKey);
 					break;
 				case 6:
-					UpdateHotkeyControls(HKTitleCase_tempEnabled, HKTitleCase_tempDouble, HKTitleCase_tempMods, HKTitleCase_tempKey);
+					read(HKTitleCase_tempEnabled, HKTitleCase_tempDouble, HKTitleCase_tempMods, HKTitleCase_tempKey);
 					break;
 				case 7:
-					UpdateHotkeyControls(HKRandomCase_tempEnabled, HKRandomCase_tempDouble, HKRandomCase_tempMods, HKRandomCase_tempKey);
+					read(HKRandomCase_tempEnabled, HKRandomCase_tempDouble, HKRandomCase_tempMods, HKRandomCase_tempKey);
 					break;
 				case 8:
-					UpdateHotkeyControls(HKSwapCase_tempEnabled, HKSwapCase_tempDouble, HKSwapCase_tempMods, HKSwapCase_tempKey);
+					read(HKSwapCase_tempEnabled, HKSwapCase_tempDouble, HKSwapCase_tempMods, HKSwapCase_tempKey);
 					break;
 				case 9:
-					UpdateHotkeyControls(HKToUpper_tempEnabled, HKToUpper_tempDouble, HKToUpper_tempMods, HKToUpper_tempKey);
+					read(HKToUpper_tempEnabled, HKToUpper_tempDouble, HKToUpper_tempMods, HKToUpper_tempKey);
 					break;
 				case 10:
-					UpdateHotkeyControls(HKToLower_tempEnabled, HKToLower_tempDouble, HKToLower_tempMods, HKToLower_tempKey);
+					read(HKToLower_tempEnabled, HKToLower_tempDouble, HKToLower_tempMods, HKToLower_tempKey);
 					break;
 				case 11:
-					UpdateHotkeyControls(HKTransliteration_tempEnabled, HKTransliteration_tempDouble, HKTransliteration_tempMods, HKTransliteration_tempKey);
+					read(HKTransliteration_tempEnabled, HKTransliteration_tempDouble, HKTransliteration_tempMods, HKTransliteration_tempKey);
 					break;
 				case 12:
-					UpdateHotkeyControls(ExitHk_tempEnabled, ExitHk_tempDouble, ExitHk_tempMods, ExitHk_tempKey);
+					read(ExitHk_tempEnabled, ExitHk_tempDouble, ExitHk_tempMods, ExitHk_tempKey);
 					break;
 				case 13:
-					UpdateHotkeyControls(HKRestart_tempEnabled, false, HKRestart_tempMods, HKRestart_tempKey);
+					read(HKRestart_tempEnabled, false, HKRestart_tempMods, HKRestart_tempKey);
 					break;
 				case 14:
-					UpdateHotkeyControls(HKToggleLangPanel_tempEnabled, HKToggleLangPanel_tempDouble, HKToggleLangPanel_tempMods, HKToggleLangPanel_tempKey);
+					read(HKToggleLangPanel_tempEnabled, HKToggleLangPanel_tempDouble, HKToggleLangPanel_tempMods, HKToggleLangPanel_tempKey);
 					break;
 				case 15:
-					UpdateHotkeyControls(HKShowSelectionTranslate_tempEnabled, HKShowSelectionTranslate_tempDouble, HKShowSelectionTranslate_tempMods, HKShowSelectionTranslate_tempKey);
+					read(HKShowSelectionTranslate_tempEnabled, HKShowSelectionTranslate_tempDouble, HKShowSelectionTranslate_tempMods, HKShowSelectionTranslate_tempKey);
 					break;
 				case 16:
-					UpdateHotkeyControls(HKToggleMahou_tempEnabled, HKToggleMahou_tempDouble, HKToggleMahou_tempMods, HKToggleMahou_tempKey);
+					read(HKToggleMahou_tempEnabled, HKToggleMahou_tempDouble, HKToggleMahou_tempMods, HKToggleMahou_tempKey);
 					break;
 				case 17:
-					UpdateHotkeyControls(HKCycleCase_tempEnabled, HKCycleCase_tempDouble, HKCycleCase_tempMods, HKCycleCase_tempKey);
+					read(HKCycleCase_tempEnabled, HKCycleCase_tempDouble, HKCycleCase_tempMods, HKCycleCase_tempKey);
 					break;
 				case 18:
-					UpdateHotkeyControls(HKSelCustConv_tempEnabled, HKSelCustConv_tempDouble, HKSelCustConv_tempMods, HKSelCustConv_tempKey);
+					read(HKSelCustConv_tempEnabled, HKSelCustConv_tempDouble, HKSelCustConv_tempMods, HKSelCustConv_tempKey);
 					break;
 				case 19:
-					UpdateHotkeyControls(HKShCMenuUM_tempEnabled, HKShCMenuUM_tempDouble, HKShCMenuUM_tempMods, HKShCMenuUM_tempKey);
+					read(HKShCMenuUM_tempEnabled, HKShCMenuUM_tempDouble, HKShCMenuUM_tempMods, HKShCMenuUM_tempKey);
 					break;
 			}
 		}
@@ -4204,6 +4194,7 @@ DEL """+restartMahouPath + @"""";
 		/// Updates Hotkey temporary variables based on selected [layout appearence]. 
 		/// </summary>
 		void UpdateHotkeyTemps() {
+			lsb_Hotkeys.Invalidate();
 			switch (lsb_Hotkeys.SelectedIndex) {
 				case 0:
 					Mainhk_tempEnabled = chk_HotKeyEnabled.Checked;
@@ -5126,18 +5117,11 @@ DEL ""ExtractASD.cmd""";
 							 MMain.Lang[Languages.Element.QuickToggle]		                 
 			                );
 			#endregion
+			RefreshContentHeadings();
 			Logging.Log(()=>"Language changed.");
 			SetTooltips();
 		}
-		class MTheme {
-			public Color BG;
-			public Color FG;
-			public Color TAB_BORDERS;
-			public Color TAB_FOCUS_BG;
-		}
 		void ToggleDark(bool yes) {
-			var BGDARK = Color.FromArgb(51, 54, 58);
-			var FGDARK = Color.FromArgb(181, 181, 181);
 			int ix = yes ? 1 : 0;
 			System.Diagnostics.Debug.WriteLine("Enable IMMERSIVE dark" + ix);
 			WinAPI.DwmSetWindowAttribute(this.Handle, WinAPI.DWMWA_USE_IMMERSIVE_DARK_MODE, ref ix, sizeof(int));
@@ -5147,128 +5131,8 @@ DEL ""ExtractASD.cmd""";
 			                    WinAPI.SWP_NOMOVE | 
 			                    WinAPI.SWP_NOSIZE | 
 			                    WinAPI.SWP_NOZORDER);
-			Invalidate();
-			if (yes) {
-				for(int ii = 0; ii != this.Controls.Count; ii++) {
-					this.Controls[ii].BackColor = BGDARK;
-					this.Controls[ii].ForeColor = FGDARK;
-				}
-				this.BackColor = tabs.BG = lsb_Hotkeys.BackColor = lsb_LangTTAppearenceForList.BackColor = BGDARK;
-				this.ForeColor = tabs.FG = lsb_Hotkeys.ForeColor = lsb_LangTTAppearenceForList.ForeColor = FGDARK;
-				tabs.TAB_BORDERS = Color.DarkSlateGray;
-				tabs.TAB_FOCUS_BG = Color.Black;
-				for(int i = 0; i != tabs.TabPages.Count; i++) {
-					if (tabs.TabPages[i].Text == "[Hidden]") continue;
-					tabs.TabPages[i].BackColor = BGDARK;
-					tabs.TabPages[i].ForeColor = FGDARK;
-					for(int ii = 0; ii != tabs.TabPages[i].Controls.Count; ii++) {
-						if (tabs.TabPages[i].Controls[ii] is TextBoxCA || tabs.TabPages[i].Controls[ii] is TextBox) {
-							tabs.TabPages[i].Controls[ii].BackColor = Color.Black;
-							
-						} else {
-							tabs.TabPages[i].Controls[ii].BackColor = BGDARK;
-						}
-						tabs.TabPages[i].Controls[ii].ForeColor = FGDARK;
-					}
-				}
-			} else {
-				for(int ii = 0; ii != this.Controls.Count; ii++) {
-					this.Controls[ii].BackColor = SystemColors.Control;
-					this.Controls[ii].ForeColor = SystemColors.WindowText;
-				}
-				this.BackColor = tabs.BG = lsb_Hotkeys.BackColor = lsb_LangTTAppearenceForList.BackColor = SystemColors.Control;
-				this.ForeColor = tabs.FG = lsb_Hotkeys.ForeColor = lsb_LangTTAppearenceForList.ForeColor = SystemColors.WindowText;
-				tabs.TAB_BORDERS = SystemColors.ControlLight;
-				tabs.TAB_FOCUS_BG = SystemColors.Window;
-				for(int i = 0; i != tabs.TabPages.Count; i++) {
-					if (tabs.TabPages[i].Text == "[Hidden]") continue;
-					tabs.TabPages[i].BackColor = SystemColors.Control;
-					tabs.TabPages[i].ForeColor = SystemColors.WindowText;
-					for(int ii = 0; ii != tabs.TabPages[i].Controls.Count; ii++) {
-						if (tabs.TabPages[i].Controls[ii] is TextBoxCA || tabs.TabPages[i].Controls[ii] is TextBox) {
-							tabs.TabPages[i].Controls[ii].BackColor = SystemColors.Window;
-							
-						} else {
-							tabs.TabPages[i].Controls[ii].BackColor = SystemColors.Control;
-						}
-						tabs.TabPages[i].Controls[ii].ForeColor = SystemColors.WindowText;
-					}
-				}
-			}
+			ApplySettingsColors();
 		}
-		#region Colored TabControl
-		public class TabControlC : TabControl {
-			public Color BG = SystemColors.Control;
-			public Color FG = SystemColors.WindowText;
-			public Color TAB_BORDERS = SystemColors.ControlLight;
-			public Color TAB_FOCUS_BG = SystemColors.Window;
-			public TabControlC() {
-				this.DrawItem += DrawItemHandler;
-			}
-			Dictionary<int, DrawItemEventArgs> ItemArgs = new Dictionary<int, DrawItemEventArgs>();
-			Dictionary<int, string> ItemTexts = new Dictionary<int, string>();
-			void DrawItemHandler(object sender, DrawItemEventArgs e) {
-		        if (!ItemArgs.ContainsKey(e.Index))
-		            ItemArgs.Add(e.Index, e);
-		        else
-		            ItemArgs[e.Index] = e;
-		        if (!ItemTexts.ContainsKey(e.Index))
-		        	ItemTexts.Add(e.Index, (sender as TabControlC).TabPages[e.Index].Text);
-		        else
-		            ItemTexts[e.Index] = (sender as TabControlC).TabPages[e.Index].Text;
-			}
-		    protected override void WndProc(ref Message m) {
-	        	base.WndProc(ref m);
-	        	if(m.Msg == (int) WinAPI.WM_PAINT) {
-	            	using (var g = this.CreateGraphics()) {
-		                //Double buffering stuff...
-		                BufferedGraphicsContext currentContext;
-		                BufferedGraphics myBuffer;
-		                currentContext = BufferedGraphicsManager.Current;
-		                myBuffer = currentContext.Allocate(g,
-		                   this.ClientRectangle);
-		                Rectangle r = ClientRectangle;
-		
-		                //Painting background
-		                if(Enabled)
-		                    myBuffer.Graphics.FillRectangle(new SolidBrush(BG), r);
-		                else
-		                    myBuffer.Graphics.FillRectangle(Brushes.LightGray, r);
-		
-		                //Painting border
-		                r.Height = this.DisplayRectangle.Height +1; //Using display rectangle hight because it excludes the tab headers already
-		                r.Y = this.DisplayRectangle.Y - 1; //Same for Y coordinate
-		                r.Width -= 5;
-		                r.X += 1;
-		
-		                if(Enabled)
-		                    myBuffer.Graphics.DrawRectangle(new Pen(Color.FromArgb(255, 133, 158, 191), 1), r);
-		                else
-		                    myBuffer.Graphics.DrawRectangle(Pens.DarkGray, r);
-		
-		                for (int ii = 0; ii != ItemArgs.Count; ii++) {
-		                	var i = ItemArgs[ii];
-		                	var t = ItemTexts[ii];
-							Debug.WriteLine(i.Bounds);
-//		                	CustomDrawItem(ItemArgs[i], ItemTexts[i]);
-							myBuffer.Graphics.DrawRectangle(new Pen(TAB_BORDERS), i.Bounds.X, i.Bounds.Y, i.Bounds.Width, i.Bounds.Height);
-							var yal = i.Bounds.Y;
-							var xal = i.Bounds.X;
-							if (i.Bounds.Height == 24) { // Assume that is focused tab
-								yal += 4;
-								xal += 6;
-								myBuffer.Graphics.FillRectangle(new SolidBrush(TAB_FOCUS_BG), i.Bounds.X+1, i.Bounds.Y+1, i.Bounds.Width-2, i.Bounds.Height-2);
-							}
-							myBuffer.Graphics.DrawString(t, i.Font, new SolidBrush(FG), xal, yal);
-		                }
-		
-		                myBuffer.Render();
-		                myBuffer.Dispose();
-		            }
-		        }    
-		    }
-		}
-		#endregion
 		#region Link + Different cursor
 		public class LinkLabelNew : LinkLabel {
 	        static readonly Cursor SysHandCursor = new Cursor(WinAPI.LoadCursor(IntPtr.Zero, WinAPI.IDC_HAND));

@@ -1,4 +1,4 @@
-﻿
+
 namespace Mahou
 {
 	partial class MahouUI
@@ -7,7 +7,7 @@ namespace Mahou
 		/// Designer variable used to keep track of non-visual components.
 		/// </summary>
 		private System.ComponentModel.IContainer components = null;
-		private TabControlC tabs;
+		private System.Windows.Forms.TabControl tabs;
 		private System.Windows.Forms.TabPage tab_functions;
 		private System.Windows.Forms.TabPage tab_layouts;
 		private System.Windows.Forms.Button btn_OK;
@@ -386,7 +386,7 @@ namespace Mahou
 		}
 		public void InitializeComponent()
 		{
-			this.tabs = new Mahou.MahouUI.TabControlC();
+			this.tabs = new System.Windows.Forms.TabControl();
 			this.tab_functions = new System.Windows.Forms.TabPage();
 			this.lbl_TrayDislpayType = new System.Windows.Forms.Label();
 			this.cbb_TrayDislpayType = new System.Windows.Forms.ComboBox();
@@ -427,13 +427,13 @@ namespace Mahou
 			this.txt_LCtrlLAltBorder = new System.Windows.Forms.TextBox();
 			this.chk_SpecificLS = new System.Windows.Forms.CheckBox();
 			this.cbb_SpecKeysType = new System.Windows.Forms.ComboBox();
-			this.grb_Keys = new System.Windows.Forms.GroupBox();
+			this.grb_Keys = new SettingsGroup();
 			this.cbb_Key4 = new System.Windows.Forms.ComboBox();
 			this.cbb_Key3 = new System.Windows.Forms.ComboBox();
 			this.cbb_Key2 = new System.Windows.Forms.ComboBox();
 			this.cbb_Key1 = new System.Windows.Forms.ComboBox();
 			this.lbl_LCTRLLALTTempLayout = new System.Windows.Forms.Label();
-			this.grb_Layouts = new System.Windows.Forms.GroupBox();
+			this.grb_Layouts = new SettingsGroup();
 			this.cbb_Layout4 = new System.Windows.Forms.ComboBox();
 			this.cbb_Layout3 = new System.Windows.Forms.ComboBox();
 			this.cbb_Layout2 = new System.Windows.Forms.ComboBox();
@@ -458,13 +458,13 @@ namespace Mahou
 			this.chk_EmulateLS = new System.Windows.Forms.CheckBox();
 			this.pan_KeySets = new System.Windows.Forms.Panel();
 			this.tab_persistent = new System.Windows.Forms.TabPage();
-			this.grb_PersistentLayout2 = new System.Windows.Forms.GroupBox();
+			this.grb_PersistentLayout2 = new SettingsGroup();
 			this.nud_PersistentLayout2Interval = new System.Windows.Forms.NumericUpDown();
 			this.lbl_PersistentLayout2Interval = new System.Windows.Forms.Label();
 			this.chk_PersistentLayout2Active = new System.Windows.Forms.CheckBox();
 			this.txt_PersistentLayout2Processes = new Mahou.MahouUI.TextBoxCA();
 			this.chk_ChangeLayoutOnlyOnce = new System.Windows.Forms.CheckBox();
-			this.grb_PersistentLayout1 = new System.Windows.Forms.GroupBox();
+			this.grb_PersistentLayout1 = new SettingsGroup();
 			this.nud_PersistentLayout1Interval = new System.Windows.Forms.NumericUpDown();
 			this.lbl_PersistentLayout1Interval = new System.Windows.Forms.Label();
 			this.chk_PersistentLayout1Active = new System.Windows.Forms.CheckBox();
@@ -472,18 +472,18 @@ namespace Mahou
 			this.chk_OnlyOnWindowChange = new System.Windows.Forms.CheckBox();
 			this.tab_appearence = new System.Windows.Forms.TabPage();
 			this.chk_LDMessages = new System.Windows.Forms.CheckBox();
-			this.grb_LangTTAppearence = new System.Windows.Forms.GroupBox();
+			this.grb_LangTTAppearence = new SettingsGroup();
 			this.txt_LangTTText = new System.Windows.Forms.TextBox();
 			this.chk_LangTTUpperArrow = new System.Windows.Forms.CheckBox();
 			this.chk_LangTTUseFlags = new System.Windows.Forms.CheckBox();
 			this.lbl_LangTTText = new System.Windows.Forms.Label();
 			this.btn_LangTTFont = new System.Windows.Forms.Button();
-			this.grb_LangTTPositon = new System.Windows.Forms.GroupBox();
+			this.grb_LangTTPositon = new SettingsGroup();
 			this.nud_LangTTPositionY = new System.Windows.Forms.NumericUpDown();
 			this.lbl_LangTTPositionY = new System.Windows.Forms.Label();
 			this.nud_LangTTPositionX = new System.Windows.Forms.NumericUpDown();
 			this.lbl_LangTTPositionX = new System.Windows.Forms.Label();
-			this.grb_LangTTSize = new System.Windows.Forms.GroupBox();
+			this.grb_LangTTSize = new SettingsGroup();
 			this.nud_LangTTWidth = new System.Windows.Forms.NumericUpDown();
 			this.lbl_LangTTWidth = new System.Windows.Forms.Label();
 			this.nud_LangTTHeight = new System.Windows.Forms.NumericUpDown();
@@ -551,7 +551,7 @@ namespace Mahou
 			this.chk_AutoSwitch = new System.Windows.Forms.CheckBox();
 			this.lbl_AutoSwitchDependsOnSnippets = new System.Windows.Forms.Label();
 			this.tab_hotkeys = new System.Windows.Forms.TabPage();
-			this.grb_Hotkey = new System.Windows.Forms.GroupBox();
+			this.grb_Hotkey = new SettingsGroup();
 			this.lbl_HotkeyHelp = new System.Windows.Forms.Label();
 			this.chk_DoubleHotkey = new System.Windows.Forms.CheckBox();
 			this.chk_HotKeyEnabled = new System.Windows.Forms.CheckBox();
@@ -559,7 +559,7 @@ namespace Mahou
 			this.chk_WinInHotKey = new System.Windows.Forms.CheckBox();
 			this.lsb_Hotkeys = new System.Windows.Forms.ListBox();
 			this.tab_sounds = new System.Windows.Forms.TabPage();
-			this.grb_Sound2 = new System.Windows.Forms.GroupBox();
+			this.grb_Sound2 = new SettingsGroup();
 			this.btn_Sound2Test = new System.Windows.Forms.Button();
 			this.chk_SndLayoutSwitch2 = new System.Windows.Forms.CheckBox();
 			this.chk_SndLast2 = new System.Windows.Forms.CheckBox();
@@ -568,7 +568,7 @@ namespace Mahou
 			this.txt_CustomSound2 = new System.Windows.Forms.TextBox();
 			this.btn_SelectSnd2 = new System.Windows.Forms.Button();
 			this.chk_UseCustomSnd2 = new System.Windows.Forms.CheckBox();
-			this.grb_Sound1 = new System.Windows.Forms.GroupBox();
+			this.grb_Sound1 = new SettingsGroup();
 			this.btn_SoundTest = new System.Windows.Forms.Button();
 			this.chk_SndLayoutSwitch = new System.Windows.Forms.CheckBox();
 			this.chk_SndLast = new System.Windows.Forms.CheckBox();
@@ -579,7 +579,7 @@ namespace Mahou
 			this.chk_UseCustomSnd = new System.Windows.Forms.CheckBox();
 			this.chk_EnableSnd = new System.Windows.Forms.CheckBox();
 			this.tab_LangPanel = new System.Windows.Forms.TabPage();
-			this.grb_LPConfig = new System.Windows.Forms.GroupBox();
+			this.grb_LPConfig = new SettingsGroup();
 			this.nud_LPBGPadding = new System.Windows.Forms.NumericUpDown();
 			this.lbl_LPBGPadding = new System.Windows.Forms.Label();
 			this.chk_LPTransparentBG = new System.Windows.Forms.CheckBox();
@@ -605,7 +605,7 @@ namespace Mahou
 			this.lbl_TrMethod = new System.Windows.Forms.Label();
 			this.cbb_TrMethod = new System.Windows.Forms.ComboBox();
 			this.chk_TrEnable = new System.Windows.Forms.CheckBox();
-			this.grb_TrConfs = new System.Windows.Forms.GroupBox();
+			this.grb_TrConfs = new SettingsGroup();
 			this.chk_TrSrc = new System.Windows.Forms.CheckBox();
 			this.lbl_TrTransparency = new System.Windows.Forms.Label();
 			this.nud_TrTransparency = new System.Windows.Forms.NumericUpDown();
@@ -632,7 +632,7 @@ namespace Mahou
 			this.lnk_PixelDrainAPIKeyHowto = new Mahou.MahouUI.LinkLabelNew();
 			this.txt_PDApiKey = new System.Windows.Forms.TextBox();
 			this.lbl_PDApiKey = new System.Windows.Forms.Label();
-			this.grb_restore = new System.Windows.Forms.GroupBox();
+			this.grb_restore = new SettingsGroup();
 			this.chk_rMmm = new System.Windows.Forms.CheckBox();
 			this.chk_andPROXY2 = new System.Windows.Forms.CheckBox();
 			this.pctResPaste = new System.Windows.Forms.PictureBox();
@@ -644,7 +644,7 @@ namespace Mahou
 			this.btn_restore = new System.Windows.Forms.Button();
 			this.txt_restoreId = new System.Windows.Forms.TextBox();
 			this.lbl_restoreId = new System.Windows.Forms.Label();
-			this.grb_backup = new System.Windows.Forms.GroupBox();
+			this.grb_backup = new SettingsGroup();
 			this.chk_Mmm = new System.Windows.Forms.CheckBox();
 			this.chk_andPROXY = new System.Windows.Forms.CheckBox();
 			this.pctBkpCopy = new System.Windows.Forms.PictureBox();
@@ -660,17 +660,17 @@ namespace Mahou
 			this.tab_updates = new System.Windows.Forms.TabPage();
 			this.cbb_UpdatesChannel = new System.Windows.Forms.ComboBox();
 			this.lbl_UpdateChannel = new System.Windows.Forms.Label();
-			this.grb_DownloadUpdate = new System.Windows.Forms.GroupBox();
+			this.grb_DownloadUpdate = new SettingsGroup();
 			this.prb_UpdateDownloadProgress = new System.Windows.Forms.ProgressBar();
 			this.btn_DownloadUpdate = new System.Windows.Forms.Button();
-			this.grb_ProxyConfig = new System.Windows.Forms.GroupBox();
+			this.grb_ProxyConfig = new SettingsGroup();
 			this.txt_ProxyPassword = new System.Windows.Forms.TextBox();
 			this.lbl_ProxyPassword = new System.Windows.Forms.Label();
 			this.txt_ProxyLogin = new System.Windows.Forms.TextBox();
 			this.lbl_ProxyLogin = new System.Windows.Forms.Label();
 			this.txt_ProxyServerPort = new System.Windows.Forms.TextBox();
 			this.lbl_ProxyServerPort = new System.Windows.Forms.Label();
-			this.grb_MahouReleaseTitle = new System.Windows.Forms.GroupBox();
+			this.grb_MahouReleaseTitle = new SettingsGroup();
 			this.txt_UpdateDetails = new Mahou.MahouUI.TextBoxCA();
 			this.btn_CheckForUpdates = new System.Windows.Forms.Button();
 			this.tab_about = new System.Windows.Forms.TabPage();
@@ -830,9 +830,9 @@ namespace Mahou
 			this.tabs.Controls.Add(this.tab_updates);
 			this.tabs.Controls.Add(this.tab_about);
 			this.tabs.Controls.Add(this.tab_Hidden);
-			this.tabs.DrawMode = System.Windows.Forms.TabDrawMode.OwnerDrawFixed;
+			this.tabs.SizeMode = System.Windows.Forms.TabSizeMode.Fixed;
 			this.tabs.Location = new System.Drawing.Point(0, 0);
-			this.tabs.Multiline = true;
+			this.tabs.ItemSize = new System.Drawing.Size(1, 1);
 			this.tabs.Name = "tabs";
 			this.tabs.SelectedIndex = 0;
 			this.tabs.Size = new System.Drawing.Size(562, 316);
