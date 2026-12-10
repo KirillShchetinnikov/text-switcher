@@ -111,6 +111,18 @@
     <DefineConstants>DEBUG</DefineConstants>
     <StartAction>Project</StartAction>
   </PropertyGroup>
+  <PropertyGroup Condition=" '$(MahouDev)' == 'true' Or ('$(MahouDev)' == '' And '$(Configuration)' == 'Debug') ">
+    <AssemblyName>Mahou.Dev</AssemblyName>
+    <ApplicationIcon>TextSwitcher.Dev.ico</ApplicationIcon>
+    <OutputPath>bin\Dev_$(Platform)\</OutputPath>
+    <IntermediateOutputPath>obj\Dev\$(Platform)\$(Configuration)\</IntermediateOutputPath>
+  </PropertyGroup>
+  <ItemGroup Condition=" '$(AssemblyName)' == 'Mahou.Dev' ">
+    <Content Include="..\AS_dict.txt">
+      <Link>AS_dict.txt</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
   <ItemGroup>
     <Reference Include="Accessibility">
       <RequiredTargetFramework>4.0</RequiredTargetFramework>
@@ -148,6 +160,7 @@
     <Compile Include="Classes\Memory.cs" />
     <Compile Include="Classes\miniaudio.cs" />
     <Compile Include="Classes\NativeClipboard.cs" />
+    <Compile Include="Classes\ProgramExclusions.cs" />
     <Compile Include="Classes\Threads.cs" />
     <Compile Include="Classes\TrayIcon.cs" />
     <Compile Include="Classes\Configs.cs" />
@@ -171,6 +184,7 @@
     </Compile>
     <Compile Include="SettingsWindow.cs" />
     <Compile Include="SettingsContent.cs" />
+    <Compile Include="ProgramExclusionSettings.cs" />
     <Compile Include="UpdateSettings.cs" />
     <Compile Include="MahouUI.cs">
       <SubType>Form</SubType>
@@ -189,6 +203,9 @@
       <Generator>PublicResXFileCodeGenerator</Generator>
       <LastGenOutput>Resources.Designer.cs</LastGenOutput>
       <SubType>Designer</SubType>
+    </EmbeddedResource>
+    <EmbeddedResource Include="TextSwitcher.Dev.ico">
+      <LogicalName>Mahou.TextSwitcher.Dev.ico</LogicalName>
     </EmbeddedResource>
     <Compile Include="Properties\Resources.Designer.cs">
       <AutoGen>True</AutoGen>

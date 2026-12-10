@@ -108,8 +108,6 @@ namespace Mahou
 		private System.Windows.Forms.ComboBox cbb_Language;
 		private System.Windows.Forms.Label lbl_Language;
 		private System.Windows.Forms.Label lbl_HotkeyHelp;
-		private System.Windows.Forms.Label lbl_ExcludedPrograms;
-		private Mahou.MahouUI.TextBoxCA txt_ExcludedPrograms;
 		private MahouUI.LinkLabelNew lnk_plugin;
 		private System.Windows.Forms.CheckBox chk_MCDS_support;
 		private System.Windows.Forms.TextBox txt_LangTTText;
@@ -517,8 +515,6 @@ namespace Mahou
 			this.nud_LangTTMouseRefreshRate = new System.Windows.Forms.NumericUpDown();
 			this.lbl_LangTTMouseRefreshRate = new System.Windows.Forms.Label();
 			this.tab_excluded = new System.Windows.Forms.TabPage();
-			this.txt_ExcludedPrograms = new Mahou.MahouUI.TextBoxCA();
-			this.lbl_ExcludedPrograms = new System.Windows.Forms.Label();
 			this.chk_Change1KeyL = new System.Windows.Forms.CheckBox();
 			this.chk_ConvSWL = new System.Windows.Forms.CheckBox();
 			this.tab_snippets = new System.Windows.Forms.TabPage();
@@ -2431,8 +2427,6 @@ namespace Mahou
 			// 
 			// tab_excluded
 			// 
-			this.tab_excluded.Controls.Add(this.txt_ExcludedPrograms);
-			this.tab_excluded.Controls.Add(this.lbl_ExcludedPrograms);
 			this.tab_excluded.Controls.Add(this.chk_Change1KeyL);
 			this.tab_excluded.Controls.Add(this.chk_ConvSWL);
 			this.tab_excluded.Location = new System.Drawing.Point(4, 44);
@@ -2442,25 +2436,6 @@ namespace Mahou
 			this.tab_excluded.TabIndex = 11;
 			this.tab_excluded.Text = "Excluded";
 			this.tab_excluded.UseVisualStyleBackColor = true;
-			// 
-			// txt_ExcludedPrograms
-			// 
-			this.txt_ExcludedPrograms.Location = new System.Drawing.Point(8, 38);
-			this.txt_ExcludedPrograms.Multiline = true;
-			this.txt_ExcludedPrograms.Name = "txt_ExcludedPrograms";
-			this.txt_ExcludedPrograms.ScrollBars = System.Windows.Forms.ScrollBars.Both;
-			this.txt_ExcludedPrograms.Size = new System.Drawing.Size(541, 224);
-			this.txt_ExcludedPrograms.TabIndex = 24;
-			this.txt_ExcludedPrograms.Text = "LA.exe SomeProgram.exe";
-			// 
-			// lbl_ExcludedPrograms
-			// 
-			this.lbl_ExcludedPrograms.AutoSize = true;
-			this.lbl_ExcludedPrograms.Location = new System.Drawing.Point(20, 0);
-			this.lbl_ExcludedPrograms.Name = "lbl_ExcludedPrograms";
-			this.lbl_ExcludedPrograms.Size = new System.Drawing.Size(112, 15);
-			this.lbl_ExcludedPrograms.TabIndex = 25;
-			this.lbl_ExcludedPrograms.Text = "Excluded programs:";
 			// 
 			// chk_Change1KeyL
 			// 
@@ -4109,7 +4084,7 @@ namespace Mahou
 			this.grb_MahouReleaseTitle.Size = new System.Drawing.Size(301, 208);
 			this.grb_MahouReleaseTitle.TabIndex = 1;
 			this.grb_MahouReleaseTitle.TabStop = false;
-			this.grb_MahouReleaseTitle.Text = "<Mahou release title>";
+			this.grb_MahouReleaseTitle.Text = "Release details";
 			// 
 			// txt_UpdateDetails
 			// 
@@ -5062,7 +5037,7 @@ namespace Mahou
 			this.MaximizeBox = false;
 			this.MinimizeBox = false;
 			this.Name = "MahouUI";
-			this.Text = "MahouUI";
+			this.Text = "Text Switcher";
 			this.Activated += new System.EventHandler(this.MahouUIActivated);
 			this.Deactivate += new System.EventHandler(this.MahouUIDeactivate);
 			this.FormClosing += new System.Windows.Forms.FormClosingEventHandler(this.MahouUIFormClosing);

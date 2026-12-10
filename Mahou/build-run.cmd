@@ -1,2 +1,9 @@
-@call build Release x86_x64
-@if not [%errorlevel%] == 1 (bin\Release_x86_x64\Mahou.exe) else echo Build error.
+@echo off
+pushd "%~dp0"
+"%windir%\Microsoft.NET\Framework\v4.0.30319\MSBuild.exe" Mahou.csproj /nologo /p:Configuration=Debug /p:Platform=AnyCPU
+if errorlevel 1 (
+    popd
+    exit /b 1
+)
+start "" "bin\Dev_AnyCPU\Mahou.Dev.exe"
+popd

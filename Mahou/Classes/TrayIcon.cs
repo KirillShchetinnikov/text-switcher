@@ -1,8 +1,64 @@
 ﻿using System;
+using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Windows.Forms;
 
 namespace Mahou {
-    public class TrayIcon {
+    public class TrayIcon : IDisposable {
+        static readonly Lazy<Icon> devImage = new Lazy<Icon>(() => {
+            using (var stream = typeof(TrayIcon).Assembly.GetManifestResourceStream("Mahou.TextSwitcher.Dev.ico"))
+                return new Icon(stream);
+        });
+        static readonly Lazy<Icon> devSymbolIgnoreImage = new Lazy<Icon>(() => {
+            using (var bitmap = devImage.Value.ToBitmap()) {
+                DrawMarker(bitmap, Color.Orange, Color.FromArgb(53, 32, 113));
+                return CreateIcon(bitmap);
+            }
+        });
+        internal static Icon DefaultImage { get { return Program.IsDevelopment ? devImage.Value : Properties.Resources.MahouTrayHD; } }
+        internal static Icon WindowImage { get { return Program.IsDevelopment ? devImage.Value : Properties.Resources.Mahou; } }
+        internal static Icon SymbolIgnoreImage { get { return Program.IsDevelopment ? devSymbolIgnoreImage.Value : Properties.Resources.MahouSymbolIgnoreMode; } }
+
+        Icon layoutImage;
+        internal Icon Image {
+            get { return trIcon.Icon; }
+            set {
+                trIcon.Icon = value;
+                if (layoutImage != null && layoutImage != value) {
+                    layoutImage.Dispose();
+                    layoutImage = null;
+                }
+            }
+        }
+
+        internal void SetLayoutImage(Bitmap bitmap) {
+            if (Program.IsDevelopment)
+                DrawMarker(bitmap, Color.FromArgb(104, 60, 211), Color.White);
+            var next = CreateIcon(bitmap);
+            Image = next;
+            layoutImage = next;
+        }
+
+        static void DrawMarker(Bitmap bitmap, Color fill, Color outline) {
+            float scale = Math.Min(bitmap.Width, bitmap.Height) / 16f;
+            float size = scale * 5.5f;
+            using (var graphics = Graphics.FromImage(bitmap))
+            using (var border = new SolidBrush(outline))
+            using (var marker = new SolidBrush(fill)) {
+                graphics.SmoothingMode = SmoothingMode.AntiAlias;
+                graphics.FillEllipse(border, bitmap.Width - size, bitmap.Height - size, size, size);
+                graphics.FillEllipse(marker, bitmap.Width - size + scale, bitmap.Height - size + scale,
+                    size - 2 * scale, size - 2 * scale);
+            }
+        }
+
+        static Icon CreateIcon(Bitmap bitmap) {
+            var handle = bitmap.GetHicon();
+            try {
+                using (var borrowed = Icon.FromHandle(handle))
+                    return (Icon)borrowed.Clone();
+            } finally { WinAPI.DestroyIcon(handle); }
+        }
         public event EventHandler<EventArgs> Exit, EnaDisable,
        		ShowHide, Restart, ConvertClip, TransliClip, ChangeLt, MLBAct, SwitchBL,
        		TTMouse, TTCaret, EnableSound;
@@ -20,7 +76,7 @@ namespace Mahou {
             trIcon = new NotifyIcon();
             trIcon.Visible = visible;
             cMenu = new ContextMenuStrip();
-            trIcon.Icon = Properties.Resources.MahouTrayHD;
+            trIcon.Icon = DefaultImage;
             CConvert = new ToolStripMenuItem("Convert",null,ConvertClipHandler);
             CTransli = new ToolStripMenuItem("Transliterate",null,TransliClipHandler);
             CLast = new ToolStripMenuItem("Latest: (not implemented)"); // Dynamically add the last later
@@ -45,10 +101,18 @@ namespace Mahou {
             cMenu.Items.Add(Exi);
             cMenu.BackColor = System.Drawing.SystemColors.Control;
             cMenu.RenderMode = ToolStripRenderMode.System;
-            trIcon.Text = "Mahou (魔法)\nA magical layout switcher.";
+            trIcon.Text = Program.DisplayName;
             trIcon.ContextMenuStrip = cMenu;
             trIcon.MouseClick += (_,__) => { if (__.Button == MouseButtons.Left) MLBAction(_,__); };
             trIcon.MouseDoubleClick += (_,__) => { if (__.Button == MouseButtons.Left) MLBAction(_,__); };
+        }
+        public void Dispose() {
+            trIcon.Dispose();
+            cMenu.Dispose();
+            if (layoutImage != null) {
+                layoutImage.Dispose();
+                layoutImage = null;
+            }
         }
         public void CheckShHi(bool shhi) {
         	ShHi.Checked = shhi;

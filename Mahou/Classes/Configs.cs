@@ -132,7 +132,7 @@ namespace Mahou {
         public INI _INI;
         /// <summary> Creates if it is not exist and test that configs file Mahou.ini its readable, on startup can create dialog about forced AppData configs if configs file failed to be created/readen. </summary>
         public static void CreateConfigsFile() {
-        	if (File.Exists(Path.Combine(MahouUI.mahou_folder_appd,".force"))) {
+            if (!MMain.IsDevelopment && File.Exists(Path.Combine(MahouUI.mahou_folder_appd, ".force"))) {
         		filePath = Path.Combine(MahouUI.mahou_folder_appd, "Mahou.ini");
         		forceAppData = true;
         	}

@@ -11,7 +11,7 @@ namespace Mahou {
 			RegisterRawInputDevices(this.Handle);
 		}
 		protected override void WndProc(ref Message m) {
-			if (m.Msg == WinAPI.WM_INPUT) {
+			if (m.Msg == WinAPI.WM_INPUT && MahouUI.ENABLED) {
 				WinAPI.RAWINPUT input = new WinAPI.RAWINPUT();
 	            int outSize = 0;
 	            int size = Marshal.SizeOf(typeof(WinAPI.RAWINPUT));
@@ -84,17 +84,19 @@ namespace Mahou {
 		/// To unregister pass hwnd = IntPtr.Zero, and flag = WinAPI.RawInputDeviceFlags.Remove;
 		/// </summary>
 		public void RegisterRawInputDevices(IntPtr hwnd, WinAPI.RawInputDeviceFlags flag = WinAPI.RawInputDeviceFlags.InputSink) {
-			if (!MahouUI.ENABLED) return;
+			bool removing = flag == WinAPI.RawInputDeviceFlags.Remove;
+			if (!MahouUI.ENABLED && !removing) return;
+			var flags = removing ? flag : flag | WinAPI.RawInputDeviceFlags.DevNotify;
 			WinAPI.RAWINPUTDEVICE[] rids = new WinAPI.RAWINPUTDEVICE[2];
 			// Keyboard device
 			rids[0].UsagePage = 0x1;
             rids[0].Usage = 0x06;
-            rids[0].Flags = flag | WinAPI.RawInputDeviceFlags.DevNotify;
+            rids[0].Flags = flags;
             rids[0].WindowHandle = hwnd;
 			// Mouse device
             rids[1].UsagePage = 0x01;
             rids[1].Usage = 0x02;
-            rids[1].Flags = flag | WinAPI.RawInputDeviceFlags.DevNotify;
+            rids[1].Flags = flags;
             rids[1].WindowHandle = hwnd;
             // Registering devices
             if(!WinAPI.RegisterRawInputDevices(rids, 2, Marshal.SizeOf(typeof(WinAPI.RAWINPUTDEVICE)))) {

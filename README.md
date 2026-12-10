@@ -4,13 +4,15 @@
 
 ![](http://i.imgur.com/3BpvbgI.png)
 
-## Mahou (魔法) — волшебный переключатель раскладки.
+## Text Switcher — переключатель раскладок для Windows
+
+Проект основан на Mahou (魔法).
 
 ### Как работает
-Mahou работает так как **Вы** хотите, настраивайте как пожелаете, по умолчанию в отличии от других переключателей раскладок, он переключает *не по следующей раскладке*, а по **указанным в настройках** раскладкам.\
+Text Switcher переключает раскладку между **выбранными в настройках** вариантами.\
 Даже выделенный текст переключается между **выбранными** раскладками, но если Вам нравилось цикличное переключение, то, начиная с версии `v1.0.2.9`, есть **Циклич. режим**, в `v2.0.0.0` и выше, чтобы его включить нужно выключить функцию `Переключать между раскладками`. По умолчанию Mahou хранит настройки в папке где лежит Mahou.exe, но также может хранить настройки в %AppData%.
 
-### Для работы необходим [.NET 4.0 или выше](https://www.microsoft.com/ru-ru/download/details.aspx?id=17718). Начиная с `v1.4.3.9`, исправлены ошибки при работе в .NET 4.0.
+### Для работы необходим .NET Framework 4.8
 
 ### Возможности
 
@@ -35,11 +37,9 @@ Mahou работает так как **Вы** хотите, настраивай
 - <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>Win</kbd>+<kbd>F12</kbd> - Завершить Mahou.
 - Остальные горячие клавиши выключены по умолчанию или имеют описание в Mahou.
 
-### Версия с последними изменениями (aka latest-commit) [здесь](https://gitea.com/BladeMight/Mahou/releases/tag/latest-commit).
+### Скачать Text Switcher можно на [странице релизов](https://github.com/KirillShchetinnikov/text-switcher/releases)
 
-! Скачать [Release_x86_x64.zip](https://gitea.com/BladeMight/Mahou/releases/download/latest-commit/Release_x86_x64.zip).
-
-### Используете Chocolatey? `cinst Mahou` для установки.
+Для запуска сборки разработки используйте `Mahou/build-run.cmd`.
 
 ### Wiki
 Ознакомьтесь с [Mahou Wiki](https://gitea.com/BladeMight/Mahou/wiki).
@@ -757,13 +757,15 @@ Mahou находится под [GPL v2+](https://gitea.com/BladeMight/Mahou/blo
 
 ![](http://i.imgur.com/3BpvbgI.png)
 
-# Mahou (魔法) - The magic Layout Switcher.
+# Text Switcher — keyboard layout switcher for Windows
+
+Based on Mahou (魔法).
 
 ### How it works
-Mahou works like **You** want, configure it as you wish, by default it switches *not by next layout*, but by **specified in settings** layouts.\
+Text Switcher switches between the layouts **selected in Settings**.\
 Even selected text switches just between **selected** layouts, though if you liked cycling through, starting from `v1.0.2.9` there is **Cycle Mode**, in `v2.0.0.0` and above to activate it you just need to disable function `Switch between layouts`. By default Mahou stores configurations in folder where Mahou.exe is, but there is a function that makes Mahou store them in %AppData%.
 
-### Mahou requires [.NET 4.0 or greater](https://www.microsoft.com/en-US/download/details.aspx?id=17718) to work properly. Beginning from v1.4.3.9 error when running on .NET 4.0 were fixed.
+### Text Switcher requires .NET Framework 4.8
 
 ### Features
 
@@ -789,11 +791,9 @@ Even selected text switches just between **selected** layouts, though if you lik
 - <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>Win</kbd>+<kbd>F12</kbd> - To exit Mahou.
 - Other hotkeys disabled by default or have description in Mahou.
 
-### Version with latest changes (aka latest-commit) [here](https://gitea.com/BladeMight/Mahou/releases/tag/latest-commit).
+### Download Text Switcher from the [releases page](https://github.com/KirillShchetinnikov/text-switcher/releases)
 
-! Download the [Release_x86_x64.zip](https://gitea.com/BladeMight/Mahou/releases/download/latest-commit/Release_x86_x64.zip)..
-
-### Using Chocolatey? type `cinst Mahou` to install.
+To run the developer build, use `Mahou/build-run.cmd`.
 
 ### Wiki
 Check out [Mahou Wiki](https://gitea.com/BladeMight/Mahou/wiki).

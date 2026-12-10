@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Threading;
 using System.IO;
 using System.Windows.Forms;
@@ -8,8 +9,36 @@ using System.Threading.Tasks;
 namespace Mahou
 {
 	static class Program {
+		internal const string ProductName = "Text Switcher";
+		internal static readonly bool IsDevelopment = typeof(Program).Assembly.GetName().Name == "Mahou.Dev";
+		internal static string DisplayName { get { return IsDevelopment ? ProductName + " Dev" : ProductName; } }
+		internal static string DisplayVersion {
+			get {
+				var version = typeof(Program).Assembly.GetName().Version;
+				return version.Revision == 0 ? version.ToString(3) : version.ToString();
+			}
+		}
+		internal const string RestartAfter = "--restart-after";
+
 		[STAThread]
 		static void Main(string[] args) {
+			if (args.Length == 2 && args[0] == RestartAfter) {
+				int processId;
+				if (!Int32.TryParse(args[1], out processId) || processId <= 0)
+					return;
+				try {
+					using (var previous = Process.GetProcessById(processId))
+						if (!previous.WaitForExit(10000))
+							return;
+				} catch (ArgumentException) {
+					// The previous instance has already exited.
+				}
+				args = new string[0];
+			}
+			if (IsDevelopment) {
+				MMain.Run(new string[0], null, 0, false);
+				return;
+			}
 			// The separate updater process must not initialize the tray, keyboard hooks or settings.
 			if (ReleaseUpdate.RunInstaller(args))
 				return;
@@ -36,10 +65,12 @@ namespace Mahou
 		static extern bool SetProcessDPIAware();
 		#endregion
 		#region Prevent another instance variables
+		internal static bool IsDevelopment { get { return Program.IsDevelopment; } }
+		static readonly string instanceSuffix = IsDevelopment ? ".Dev" : "";
 		/// GGPU = Global GUID PC User
-		public static string GGPU_Mutex = "Global\\" +"ec511418-1d57-4dbe-a0c3-c6022b33735b_" + Environment.UserDomainName + "_" + Environment.UserName;
-		public static uint ao = RegisterWindowMessage("AlreadyOpenedMahou!");
-		public static uint re = RegisterWindowMessage("RestartMahou!");
+		public static string GGPU_Mutex = "Global\\" +"ec511418-1d57-4dbe-a0c3-c6022b33735b_" + Environment.UserDomainName + "_" + Environment.UserName + instanceSuffix;
+		public static uint ao = RegisterWindowMessage("AlreadyOpenedMahou!" + instanceSuffix);
+		public static uint re = RegisterWindowMessage("RestartMahou!" + instanceSuffix);
 		#endregion
 		#region All Main variables, arrays etc.
 		public static List<KMHook.YuKey> c_word = new List<KMHook.YuKey>();
@@ -73,13 +104,22 @@ namespace Mahou
 			Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
 			if (System.Globalization.CultureInfo.InstalledUICulture.TwoLetterISOLanguageName == "ru")
 				Lang = Languages.Russian;
-			MyConfs = new Configs();
-			if (Configs.forceAppData && Configs.fine)
-				MyConfs.Write("Functions", "AppDataConfigs", "true");
-			Logging.Log(()=>"Mahou started.");
+			if (!IsDevelopment) {
+				MyConfs = new Configs();
+				if (Configs.forceAppData && Configs.fine)
+					MyConfs.Write("Functions", "AppDataConfigs", "true");
+				Logging.Log(()=>"Mahou started.");
+			}
 			var ind = 0;
 			using (var mutex = new Mutex(false, GGPU_Mutex)) {
-				if (!mutex.WaitOne(0, false)) {
+				bool ownsMutex;
+				try { ownsMutex = mutex.WaitOne(0, false); }
+				catch (AbandonedMutexException) { ownsMutex = true; }
+				if (!ownsMutex) {
+					if (IsDevelopment) {
+						WinAPI.PostMessage((IntPtr)0xffff, ao, 0, 0);
+						return;
+					}
 					if (args.Length > 0) {
 						var arg1 = args[ind].ToUpper();
 						if (arg1.StartsWith("/R") || arg1.StartsWith("-R") || arg1.StartsWith("R")) {
@@ -94,6 +134,23 @@ namespace Mahou
 						Logging.Log(()=>"Ignored another exe launch.");
 					}
 					return;
+				}
+				if (IsDevelopment) {
+					MahouUI.nPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Profile");
+					Directory.CreateDirectory(MahouUI.nPath);
+					C_SWITCH = true;
+					Configs.filePath = Path.Combine(MahouUI.nPath, "Mahou.ini");
+					bool firstRun = !File.Exists(Configs.filePath);
+					MyConfs = new Configs();
+					var dictionary = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "AS_dict.txt");
+					var profileDictionary = Path.Combine(MahouUI.nPath, "AS_dict.txt");
+					if (!File.Exists(profileDictionary) && File.Exists(dictionary))
+						File.Copy(dictionary, profileDictionary);
+					if (firstRun) {
+						MyConfs.Write("Snippets", "SnippetsEnabled", "true");
+						MyConfs.Write("AutoSwitch", "Enabled", "true");
+						MyConfs.WriteToDisk();
+					}
 				}
 				if (args.Length > ind) {
 					var arg1 = args[ind].ToUpper();
@@ -118,7 +175,7 @@ namespace Mahou
 						}
 					}
 				}
-				if (MMain.MyConfs.ReadBool("Functions", "AppDataConfigs")) {
+				if (!IsDevelopment && MyConfs.ReadBool("Functions", "AppDataConfigs")) {
 					var mahou_folder_appd = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Mahou");
 					if (!Directory.Exists(mahou_folder_appd))
 						Directory.CreateDirectory(mahou_folder_appd);
@@ -176,7 +233,7 @@ namespace Mahou
 					if (args[0] == "_!_silent_updated_!_") {
 						Logging.Log(()=>"Mahou silently updated.");
 						mahou.icon.trIcon.Visible = true;
-						mahou.icon.trIcon.ShowBalloonTip(1000, Lang[Languages.Element.UpdateComplete], "Mahou -> " + mahou.Text, ToolTipIcon.Info);
+					mahou.icon.trIcon.ShowBalloonTip(1000, Lang[Languages.Element.UpdateComplete], mahou.Text, ToolTipIcon.Info);
 						mahou.icon.trIcon.BalloonTipClicked += (_, __) => mahou.ToggleVisibility();
 						if (!MahouUI.TrayIconVisible)
 							KMHook.DoLater(() => mahou.Invoke((MethodInvoker)delegate { mahou.icon.trIcon.Visible = false; }), 1005);
@@ -198,6 +255,7 @@ namespace Mahou
 					Application.Idle += startupComplete;
 				}
 				Application.Run();
+				mutex.ReleaseMutex();
 			}
 		}
         public static void RefreshLCnMID() {

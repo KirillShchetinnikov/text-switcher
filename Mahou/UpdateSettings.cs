@@ -10,7 +10,7 @@ namespace Mahou {
 		bool updateBusy;
 
 		internal void ScheduleStartupUpdateCheck() {
-			if (!chk_StartupUpdatesCheck.Checked)
+			if (MMain.IsDevelopment || !chk_StartupUpdatesCheck.Checked)
 				return;
 			var seconds = Math.Max(1, Math.Min(3600, MMain.MyConfs.ReadInt("Updates", "Delay")));
 			var timer = new Timer { Interval = seconds * 1000 };
@@ -87,12 +87,12 @@ namespace Mahou {
 		}
 
 		async void Btn_CheckForUpdatesClick(object sender, EventArgs e) {
-			if (!updateBusy)
+			if (!MMain.IsDevelopment && !updateBusy)
 				await CheckForRelease(false);
 		}
 
 		async void Btn_DownloadUpdateClick(object sender, EventArgs e) {
-			if (updateBusy || availableRelease == null)
+			if (MMain.IsDevelopment || updateBusy || availableRelease == null)
 				return;
 
 			updateBusy = true;

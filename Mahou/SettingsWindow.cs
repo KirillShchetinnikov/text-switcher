@@ -11,7 +11,7 @@ namespace Mahou {
 		Font sectionIcons;
 		readonly string[] sectionGlyphs = {
 			"\uE713", "\uE765", "\uE72E", "\uE790", "\uE823", "\uE8D0", "\uE8A5", "\uE895",
-			"\uE92E", "\uE767", "\uE8A1", "\uE774", "\uE72C", "\uE777", "\uE946", "\uE90F"
+			"\uE92E", "\uE767", "\uE8A1", "\uE774", "\uE72C", "\uE777", "\uE946"
 		};
 
 		int SettingsPx(int value) {
@@ -46,6 +46,8 @@ namespace Mahou {
 			Rectangle display = tabs.DisplayRectangle;
 			tabs.SetBounds(-display.Left, -display.Top, pageViewport.Width + tabs.Width - display.Width,
 				pageViewport.Height + tabs.Height - display.Height);
+			// The designer page supplies controls that BuildSettingsContent moves into other sections.
+			tabs.TabPages.Remove(tab_Hidden);
 			foreach (TabPage page in tabs.TabPages) {
 				settingsSections.Items.Add(page);
 				page.TextChanged += delegate { RefreshSectionTitle(); };

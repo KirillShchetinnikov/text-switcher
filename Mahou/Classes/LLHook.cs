@@ -44,16 +44,18 @@ namespace Mahou {
 			}
 		}
 		public static void UnSet() {
-			var r = WinAPI.UnhookWindowsHookEx(_LLHook_ID);
-			if (r)
-				_LLHook_ID = IntPtr.Zero;
-			else 
-				Logging.Log(()=>"BAD! LLHook unregister failed: " + System.Runtime.InteropServices.Marshal.GetLastWin32Error(), 1);
-			if (restarter_running) {
+			if (_LLHook_ID != IntPtr.Zero) {
+				if (WinAPI.UnhookWindowsHookEx(_LLHook_ID))
+					_LLHook_ID = IntPtr.Zero;
+				else
+					Logging.Log(()=>"BAD! LLHook unregister failed: " + Marshal.GetLastWin32Error(), 1);
+			}
+			if (restarter != null) {
 				restarter.Stop();
 				restarter.Dispose();
-				restarter_running = false;
+				restarter = null;
 			}
+			restarter_running = false;
 		}
 		public static bool[] LMod_act = {false,false,false,false};
 		public static uint[] LMod_layout_pre = {0,0,0,0};
@@ -90,7 +92,8 @@ namespace Mahou {
 			return br;
 		}
 		public static IntPtr Callback(int nCode, IntPtr wParam, IntPtr lParam) {
-			if (MMain.mahou == null || nCode < 0) return WinAPI.CallNextHookEx(_LLHook_ID, nCode, wParam, lParam);
+			if (!MahouUI.ENABLED || MMain.mahou == null || nCode < 0)
+				return WinAPI.CallNextHookEx(_LLHook_ID, nCode, wParam, lParam);
 			if (KMHook.ExcludedProgram() && !MahouUI.ChangeLayoutInExcluded) 
 				return WinAPI.CallNextHookEx(_LLHook_ID, nCode, wParam, lParam);
 			var KK = (WinAPI.KBDLLHOOKSTRUCT)Marshal.PtrToStructure(lParam, typeof(WinAPI.KBDLLHOOKSTRUCT));

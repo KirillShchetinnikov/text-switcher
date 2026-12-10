@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Collections.Concurrent;
 using System.Collections.ObjectModel;
@@ -51,17 +51,16 @@ namespace Mahou {
 		public static List<YuKey> c_word_backup_last = new List<YuKey>();
 		public static List<IntPtr> PLC_HWNDs = new List<IntPtr>();
 		/// <summary> Created for faster check if program is excluded, when checkin too many times(in hooks, timers etc.). </summary>
-		public static List<IntPtr> EXCLUDED_HWNDs = new List<IntPtr>(); 
+		static readonly object programExclusionLock = new object();
+		static ProgramExclusions programExclusions = ProgramExclusions.Read("");
+		static readonly Dictionary<IntPtr, bool> conversionExclusions = new Dictionary<IntPtr, bool>();
+		static readonly Dictionary<IntPtr, bool> autoSwitchExclusions = new Dictionary<IntPtr, bool>();
+		static readonly Dictionary<IntPtr, bool> snippetExclusions = new Dictionary<IntPtr, bool>();
 		public static Stopwatch pif = new Stopwatch();
-		public static List<IntPtr> NOT_EXCLUDED_HWNDs = new List<IntPtr>(); 
-		public static List<IntPtr> AS_NOT_EXCLUDED_HWNDs = new List<IntPtr>(); 
-		public static List<IntPtr> SNI_NOT_EXCLUDED_HWNDs = new List<IntPtr>(); 
-		public static List<IntPtr> AS_EXCLUDED_HWNDs = new List<IntPtr>(); 
-		public static List<IntPtr> SNI_EXCLUDED_HWNDs = new List<IntPtr>(); 
 		public static List<IntPtr> ConHost_HWNDs = new List<IntPtr>();
 		public static string[] snipps = new []{ "mahou", "eml" };
 		public static string[] exps = new [] {
-			"Mahou (魔法) - Magical layout switcher.",
+			"Text Switcher — keyboard layout switcher.",
 			"BladeMight@gmail.com"
 		};
 		public static NCR[] NCRules = new NCR[] { };
@@ -123,6 +122,7 @@ namespace Mahou {
 		}
 		public static readonly UIntPtr SimulationKey = (UIntPtr)0xBEEFBEEF;
 		public static void ListenKeyboardWorker(int vkCode, uint MSG, short Flags = 0) {
+			if (!MahouUI.ENABLED) return;
 			if (skip_up != Keys.None) {
 				Debug.WriteLine("Skip up!"+skip_up);
 				if (MSG == WinAPI.WM_KEYUP || MSG == WinAPI.WM_SYSKEYUP) {
@@ -911,6 +911,7 @@ namespace Mahou {
 		}
 		public static void LDEventHook(IntPtr hWinEventHook, uint eventType, IntPtr hwnd, int idObject,
 		                                     int idChild, uint dwEventThread, uint dwmsEventTime) {
+			if (!MahouUI.ENABLED) return;
 //			if (MahouUI.LDUseWindowsMessages) {
 				if (eventType == WinAPI.EVENT_OBJECT_FOCUS) {
 					Logging.Log(()=>"[Event] EVENT_OBJECT_FOCUS");
@@ -942,6 +943,7 @@ namespace Mahou {
 		public static List<LastWindow> LastWindows = new List<LastWindow>();
 		public static void EventHookCallback(IntPtr hWinEventHook, uint eventType, IntPtr hwnd, int idObject,
 		                                       int idChild, uint dwEventThread, uint dwmsEventTime) {
+			if (!MahouUI.ENABLED) return;
 				MahouUI.CCReset("fg-window-change");
 			if (MahouUI.PersistentLayoutOnWindowChange) {
 				var proc = Locales.ActiveWindowProcess();
@@ -1030,6 +1032,7 @@ namespace Mahou {
 			if (MahouUI.OneLayout)
 				if (hwndLayout != MahouUI.GlobalLayout) {
 					DoLater(() => {
+						if (!MahouUI.ENABLED) return;
 						Logging.Log(()=>"[ONEL] > Layout in this window ["+t+"] was different, changing layout to Mahou global layout.");
 						ChangeToLayout(hwnd, MahouUI.GlobalLayout);
 			       	 }, 100);
@@ -2231,82 +2234,51 @@ namespace Mahou {
 			Debug.WriteLine("Checked processes" + _checked);
 			return false;
 		}
+		internal static void ApplyProgramExclusions(ProgramExclusions programs) {
+			lock (programExclusionLock) {
+				programExclusions = programs;
+				conversionExclusions.Clear();
+				autoSwitchExclusions.Clear();
+				snippetExclusions.Clear();
+			}
+		}
+
 		public static bool ExcludedProgram(bool onlysnip = false, IntPtr hwnd = default(IntPtr), bool onlyas = false) {
 			if (MMain.mahou == null) return false;
-			if (String.IsNullOrEmpty(MahouUI.ExcludedPrograms)) {
-				if (onlysnip && String.IsNullOrEmpty(MahouUI.onlySnippetsExcluded)) { return false; }
-				if (onlyas && String.IsNullOrEmpty(MahouUI.onlyAutoSwitchExcluded)) { return false; }
-				if (!onlysnip && !onlyas) { return false; }
-			}
-			if (hwnd == IntPtr.Zero || hwnd == default(IntPtr))
-				hwnd = WinAPI.GetForegroundWindow();
-			if (NOT_EXCLUDED_HWNDs.Contains(hwnd) && (!onlysnip && !onlyas)) {
-				Logging.Log(()=>"[EXCL] > This program was been checked already, it is not excluded hwnd: " + hwnd);
-				return false;
-			}
-			if (onlysnip && !onlyas) {
-				if (SNI_EXCLUDED_HWNDs.Contains(hwnd)) {
-					Logging.Log(()=>"[EXCL] > Excluded program by snippets excluded program saved hwnd: " + hwnd);
-					return true;
-			    }
-				if (SNI_NOT_EXCLUDED_HWNDs.Contains(hwnd)) {
-					Logging.Log(()=>"[EXCL] > This program was been checked already, it is snippets not excluded hwnd: " + hwnd);
+			lock (programExclusionLock) {
+				var extra = onlyas ? MahouUI.onlyAutoSwitchExcluded : onlysnip ? MahouUI.onlySnippetsExcluded : "";
+				if (programExclusions.IsEmpty && String.IsNullOrEmpty(extra))
 					return false;
-				}
-			}
-			if (!onlysnip && onlyas) {
-				if (AS_EXCLUDED_HWNDs.Contains(hwnd)) {
-					Logging.Log(()=>"[EXCL] > Excluded program by autoswitch excluded program saved hwnd: " + hwnd);
-					return true;
-			    }
-				if (AS_NOT_EXCLUDED_HWNDs.Contains(hwnd)) {
-					Logging.Log(()=>"[EXCL] > This program was been checked already, it is autoswitch not excluded hwnd: " + hwnd);
-					return false;
-				}
-			}
-			if (!EXCLUDED_HWNDs.Contains(hwnd)) {
+				if (hwnd == IntPtr.Zero)
+					hwnd = WinAPI.GetForegroundWindow();
+
+				var cache = onlyas ? autoSwitchExclusions : onlysnip ? snippetExclusions : conversionExclusions;
+				bool excluded;
+				if (cache.TryGetValue(hwnd, out excluded))
+					return excluded;
+
 				uint pid;
 				WinAPI.GetWindowThreadProcessId(hwnd, out pid);
-				Process prc = null;
-				try { 
-					prc = Process.GetProcessById((int)pid);
-					if (prc == null) return false;
-					Logging.Log(()=>"Active Window Process NAME: " + prc.ProcessName);
-					var onlys = false;
-					if (onlysnip) {
-						Debug.WriteLine("ONLY SNIP CHECK...");
-						if (!String.IsNullOrEmpty(MahouUI.onlySnippetsExcluded)) {
-							onlys = MahouUI.onlySnippetsExcluded.Split('|').Contains(prc.ProcessName.ToLower()+".exe");
-							Debug.WriteLine("ONLYSNIP EXCLUDE?: " +onlys);
-							if (onlys)
-								SNI_EXCLUDED_HWNDs.Add(hwnd);
-						} else {
-							SNI_NOT_EXCLUDED_HWNDs.Add(hwnd);
-						}
-					}
-					if (onlyas) {
-						if (!String.IsNullOrEmpty(MahouUI.onlyAutoSwitchExcluded)) {
-							onlys = MahouUI.onlyAutoSwitchExcluded.Split('|').Contains(prc.ProcessName.ToLower()+".exe");
-							Debug.WriteLine("ONLYAS EXCLUDE?: " +onlys);
-							if (onlys)
-								AS_EXCLUDED_HWNDs.Add(hwnd);
-						} else {
-							AS_NOT_EXCLUDED_HWNDs.Add(hwnd);
-						}
-					}
-					if (MahouUI.ExcludedPrograms.Replace(Environment.NewLine, " ").ToLower().Contains(prc.ProcessName.ToLower().Replace(" ", "_")) || onlys) {
-						Logging.Log(()=>prc.ProcessName + "->excluded" + (onlys ? " ONLY SNIPPETS or AS" : ""));
-						if (!onlys)
-							EXCLUDED_HWNDs.Add(hwnd);
-						return true;
-					}
-				} catch { Logging.Log(()=>"[EXCL] > Process with id ["+pid+"] not exist...", 1); }
-			} else {
-				Logging.Log(()=>"[EXCL] > Excluded program by excluded program saved hwnd: " + hwnd);
-				return true;
+				if (pid == 0)
+					return false;
+				try {
+					string processName;
+					using (var process = Process.GetProcessById((int)pid))
+						processName = process.ProcessName;
+					excluded = programExclusions.Matches(processName) ||
+						(!String.IsNullOrEmpty(extra) && extra.Split('|').Contains(processName.ToLower() + ".exe"));
+					cache[hwnd] = excluded;
+					return excluded;
+				} catch (ArgumentException) {
+					// The process may exit before its name can be read.
+					return false;
+				} catch (System.ComponentModel.Win32Exception error) {
+					Logging.Log(() => "[EXCL] Cannot read process " + pid + ": " + error.Message, 1);
+					return false;
+				} catch (InvalidOperationException) {
+					return false;
+				}
 			}
-			NOT_EXCLUDED_HWNDs.Add(hwnd);
-			return false;
 		}
 		public static void ResetPersistentTimer() {
 			if (!MahouUI.PersistentLayoutOnWindowChange) {
