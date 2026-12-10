@@ -1208,7 +1208,7 @@ namespace Mahou
 			this.chk_BlockHKWithCtrl.Name = "chk_BlockHKWithCtrl";
 			this.chk_BlockHKWithCtrl.Size = new System.Drawing.Size(191, 19);
 			this.chk_BlockHKWithCtrl.TabIndex = 12;
-			this.chk_BlockHKWithCtrl.Text = "Block Mahou hotkeys with Ctrl.";
+			this.chk_BlockHKWithCtrl.Text = "Block Text Switcher hotkeys with Ctrl.";
 			this.chk_BlockHKWithCtrl.UseVisualStyleBackColor = true;
 			// 
 			// tab_layouts
@@ -2831,7 +2831,7 @@ namespace Mahou
 			"Selected text words to RanDoM cASe",
 			"Selected text words to sWAP cASE",
 			"Selected text transliteration",
-			"Exit Mahou"});
+			"Exit Text Switcher"});
 			this.lsb_Hotkeys.Location = new System.Drawing.Point(8, 8);
 			this.lsb_Hotkeys.Name = "lsb_Hotkeys";
 			this.lsb_Hotkeys.Size = new System.Drawing.Size(246, 257);
@@ -3707,7 +3707,7 @@ namespace Mahou
 			this.chk_rMmm.Name = "chk_rMmm";
 			this.chk_rMmm.Size = new System.Drawing.Size(89, 19);
 			this.chk_rMmm.TabIndex = 12;
-			this.chk_rMmm.Text = "Mahou.mm";
+			this.chk_rMmm.Text = "TextSwitcher.mm";
 			this.chk_rMmm.UseVisualStyleBackColor = true;
 			// 
 			// chk_andPROXY2
@@ -3790,7 +3790,7 @@ namespace Mahou
 			this.chk_rMini.Name = "chk_rMini";
 			this.chk_rMini.Size = new System.Drawing.Size(80, 19);
 			this.chk_rMini.TabIndex = 9;
-			this.chk_rMini.Text = "Mahou.ini";
+			this.chk_rMini.Text = "TextSwitcher.ini";
 			this.chk_rMini.UseVisualStyleBackColor = true;
 			this.chk_rMini.CheckedChanged += new System.EventHandler(this.Chk_CheckedChanged);
 			// 
@@ -3848,7 +3848,7 @@ namespace Mahou
 			this.chk_Mmm.Name = "chk_Mmm";
 			this.chk_Mmm.Size = new System.Drawing.Size(89, 19);
 			this.chk_Mmm.TabIndex = 11;
-			this.chk_Mmm.Text = "Mahou.mm";
+			this.chk_Mmm.Text = "TextSwitcher.mm";
 			this.chk_Mmm.UseVisualStyleBackColor = true;
 			// 
 			// chk_andPROXY
@@ -3953,7 +3953,7 @@ namespace Mahou
 			this.chk_Mini.Name = "chk_Mini";
 			this.chk_Mini.Size = new System.Drawing.Size(80, 19);
 			this.chk_Mini.TabIndex = 0;
-			this.chk_Mini.Text = "Mahou.ini";
+			this.chk_Mini.Text = "TextSwitcher.ini";
 			this.chk_Mini.UseVisualStyleBackColor = true;
 			this.chk_Mini.CheckedChanged += new System.EventHandler(this.Chk_CheckedChanged);
 			// 
@@ -4345,7 +4345,7 @@ namespace Mahou
 			this.Hchk_LMBTrayToggleEnabled.Name = "Hchk_LMBTrayToggleEnabled";
 			this.Hchk_LMBTrayToggleEnabled.Size = new System.Drawing.Size(358, 19);
 			this.Hchk_LMBTrayToggleEnabled.TabIndex = 65;
-			this.Hchk_LMBTrayToggleEnabled.Text = "Left Click on Tray Icon toggles Mahou\'s enabled/disabled state.";
+			this.Hchk_LMBTrayToggleEnabled.Text = "Left Click on Tray Icon toggles Text Switcher\'s enabled/disabled state.";
 			this.Hchk_LMBTrayToggleEnabled.UseVisualStyleBackColor = true;
 			// 
 			// Hchk_DontToggleMWexe
@@ -4573,7 +4573,7 @@ namespace Mahou
 			this.Hlbl_TrayHoverMM.Name = "Hlbl_TrayHoverMM";
 			this.Hlbl_TrayHoverMM.Size = new System.Drawing.Size(384, 15);
 			this.Hlbl_TrayHoverMM.TabIndex = 43;
-			this.Hlbl_TrayHoverMM.Text = "Display Mahou.mm menu when hovering tray icon for:(ms, 0 = disable)";
+			this.Hlbl_TrayHoverMM.Text = "Display TextSwitcher.mm menu when hovering tray icon for:(ms, 0 = disable)";
 			// 
 			// Hnud_TrayHoverMM
 			// 
@@ -4602,7 +4602,7 @@ namespace Mahou
 			this.Hchk_LMBTrayLayoutChangeDC.Name = "Hchk_LMBTrayLayoutChangeDC";
 			this.Hchk_LMBTrayLayoutChangeDC.Size = new System.Drawing.Size(448, 19);
 			this.Hchk_LMBTrayLayoutChangeDC.TabIndex = 41;
-			this.Hchk_LMBTrayLayoutChangeDC.Text = "[LMB-Tray-Mod] Double Left Click on Tray toggles Mahou window. (only with ↑)";
+			this.Hchk_LMBTrayLayoutChangeDC.Text = "[LMB-Tray-Mod] Double Left Click on Tray toggles Text Switcher window. (only with ↑)";
 			this.Hchk_LMBTrayLayoutChangeDC.UseVisualStyleBackColor = true;
 			// 
 			// Hlbl_ASIgnoreTimeout
@@ -4867,7 +4867,7 @@ namespace Mahou
 			this.Hlbl_AutoRestartMins.Name = "Hlbl_AutoRestartMins";
 			this.Hlbl_AutoRestartMins.Size = new System.Drawing.Size(298, 15);
 			this.Hlbl_AutoRestartMins.TabIndex = 10;
-			this.Hlbl_AutoRestartMins.Text = "Auto-Restart Mahou(min) (0 - disable, restart required):";
+			this.Hlbl_AutoRestartMins.Text = "Auto-restart Text Switcher(min) (0 - disable, restart required):";
 			// 
 			// Hnud_AutoRestartMins
 			// 
@@ -4930,7 +4930,7 @@ namespace Mahou
 			this.Hlbl_OverlayExcluded.Name = "Hlbl_OverlayExcluded";
 			this.Hlbl_OverlayExcluded.Size = new System.Drawing.Size(262, 15);
 			this.Hlbl_OverlayExcluded.TabIndex = 5;
-			this.Hlbl_OverlayExcluded.Text = "Overlay processes disable Mahou: ( | - separator)";
+			this.Hlbl_OverlayExcluded.Text = "Overlay processes disable Text Switcher: ( | - separator)";
 			// 
 			// Hchk_NCStray
 			// 

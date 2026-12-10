@@ -32,11 +32,11 @@ namespace Mahou
 			if (DisplayFlag) {
 				MahouUI.RefreshFLAG(true);
 				if (MahouUI.MouseTTAlways && mouseDisplay) {// fix for tray stuck due to variable "LayoutChanged" which being changed by this mouse tooltip always
-					var fi = Icon.FromHandle((
-							(MahouUI.TrayText && MahouUI.ITEXT != null) ? MahouUI.ITEXT : MahouUI.FLAG)
-						.GetHicon());
-					MMain.mahou.icon.trIcon.Icon = fi;
-					WinAPI.DestroyIcon(fi.Handle);
+					var layout = MahouUI.TrayText && MahouUI.ITEXT != null ? MahouUI.ITEXT : MahouUI.FLAG;
+					if (layout != null) {
+						using (var bitmap = new Bitmap(layout))
+							MMain.mahou.icon.SetLayoutImage(bitmap);
+					}
 				}
 				BackgroundImage = new Bitmap(MahouUI.FLAG);
 				TransparencyKey = BackColor = Color.Pink;

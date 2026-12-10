@@ -5,5 +5,5 @@ if errorlevel 1 (
     popd
     exit /b 1
 )
-start "" "bin\Dev_AnyCPU\Mahou.Dev.exe"
+start "" "bin\Dev_AnyCPU\TextSwitcher.Dev.exe"
 popd

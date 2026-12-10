@@ -16,7 +16,7 @@ BEGIN
             VALUE "InternalName",     "JKL"
             VALUE "OriginalFilename", "jkl(arch).(ext)"
 			VALUE "LegalCopyright",   "BladeMight"
-            VALUE "ProductName",      "Mahou - Magical layout switcher"
+            VALUE "ProductName",      "Text Switcher"
             VALUE "ProductVersion",   "various"
         END
     END

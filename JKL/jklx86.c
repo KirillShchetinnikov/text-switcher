@@ -26,7 +26,7 @@ void *Is64Alive() {
 		HWND X64 = FindWindow("_HIDDEN_HWND_SERVER", NULL);
 		HWND Mahou = FindWindow(NULL, "777_MAHOU_777_HIDDEN_HWND_SERVER");
 		if (!Mahou) {
-			printf("Mahou is not with us...");
+			printf("Text Switcher is not running.");
 			PostMessage(X64, WM_QUIT, 0, 0);
 			printf("I'm sleepy... %i ", X64);
 			if (!X64) {

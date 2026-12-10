@@ -8,7 +8,7 @@
     <OutputType>WinExe</OutputType>
     <AppDesignerFolder>Properties</AppDesignerFolder>
     <RootNamespace>Mahou</RootNamespace>
-    <AssemblyName>Mahou</AssemblyName>
+    <AssemblyName>TextSwitcher</AssemblyName>
     <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
     <FileAlignment>512</FileAlignment>
     <TargetFrameworkProfile>
@@ -43,7 +43,7 @@
     <DebugType>Full</DebugType>
   </PropertyGroup>
   <PropertyGroup>
-    <ApplicationIcon>Mahou.ico</ApplicationIcon>
+    <ApplicationIcon>TextSwitcher.ico</ApplicationIcon>
   </PropertyGroup>
   <PropertyGroup>
     <TargetZone>LocalIntranet</TargetZone>
@@ -112,12 +112,12 @@
     <StartAction>Project</StartAction>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(MahouDev)' == 'true' Or ('$(MahouDev)' == '' And '$(Configuration)' == 'Debug') ">
-    <AssemblyName>Mahou.Dev</AssemblyName>
+    <AssemblyName>TextSwitcher.Dev</AssemblyName>
     <ApplicationIcon>TextSwitcher.Dev.ico</ApplicationIcon>
     <OutputPath>bin\Dev_$(Platform)\</OutputPath>
     <IntermediateOutputPath>obj\Dev\$(Platform)\$(Configuration)\</IntermediateOutputPath>
   </PropertyGroup>
-  <ItemGroup Condition=" '$(AssemblyName)' == 'Mahou.Dev' ">
+  <ItemGroup Condition=" '$(AssemblyName)' == 'TextSwitcher.Dev' ">
     <Content Include="..\AS_dict.txt">
       <Link>AS_dict.txt</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
@@ -161,6 +161,7 @@
     <Compile Include="Classes\miniaudio.cs" />
     <Compile Include="Classes\NativeClipboard.cs" />
     <Compile Include="Classes\ProgramExclusions.cs" />
+    <Compile Include="Classes\ProfileFiles.cs" />
     <Compile Include="Classes\Threads.cs" />
     <Compile Include="Classes\TrayIcon.cs" />
     <Compile Include="Classes\Configs.cs" />

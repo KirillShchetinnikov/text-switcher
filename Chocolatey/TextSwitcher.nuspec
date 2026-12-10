@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<package xmlns="http://schemas.microsoft.com/packaging/2011/08/nuspec.xsd">
+  <metadata>
+    <id>text-switcher</id>
+    <version>3.0.0.0</version>
+    <title>Text Switcher</title>
+    <authors>BladeMight</authors>
+    <owners>KirillShchetinnikov</owners>
+    <licenseUrl>https://www.gnu.org/licenses/old-licenses/gpl-2.0.html</licenseUrl>
+    <projectUrl>https://github.com/KirillShchetinnikov/text-switcher</projectUrl>
+    <requireLicenseAcceptance>false</requireLicenseAcceptance>
+    <description>Layout switcher that can switch wrongly typed text in correct layout. And much more...</description>
+    <summary>Magic layout switcher.</summary>
+    <releaseNotes>https://github.com/KirillShchetinnikov/text-switcher/releases</releaseNotes>
+    <tags>layout switcher C# snippets layout-indicator</tags>
+    <packageSourceUrl>https://github.com/KirillShchetinnikov/text-switcher/tree/main/Chocolatey</packageSourceUrl>
+    <projectSourceUrl>https://github.com/KirillShchetinnikov/text-switcher</projectSourceUrl>
+    <docsUrl>https://github.com/KirillShchetinnikov/text-switcher#readme</docsUrl>
+    <bugTrackerUrl>https://github.com/KirillShchetinnikov/text-switcher/issues</bugTrackerUrl>
+  </metadata>
+</package>

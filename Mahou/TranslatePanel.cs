@@ -15,7 +15,7 @@ namespace Mahou {
 	/// Translate panel displays translation of some things.
 	/// </summary>
 	public partial class TranslatePanel : Form {
-		public static readonly string speech_dir = Path.Combine(Path.GetTempPath(), "MahouGTSpeech");
+		public static readonly string speech_dir = Path.Combine(Path.GetTempPath(), "TextSwitcherSpeech");
 		public static readonly string txtstrc = "txt_Source_Transcr";
 		public static List<GTResp> GTRs = new List<GTResp>();
 		public static bool TRANSCRIPTION = false, SOURCE = true;

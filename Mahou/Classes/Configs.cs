@@ -126,26 +126,23 @@ namespace Mahou {
     class Configs {
     	public static bool forceAppData;
     	public static bool fine = false;
-        /// <summary> Mahou.ini file path. </summary>
-        public static string filePath = Path.Combine(MahouUI.nPath, "Mahou.ini");
+        /// <summary> Path to the current settings file. </summary>
+        public static string filePath = ProfileFiles.SettingsPath(MahouUI.nPath);
         
         public INI _INI;
-        /// <summary> Creates if it is not exist and test that configs file Mahou.ini its readable, on startup can create dialog about forced AppData configs if configs file failed to be created/readen. </summary>
+        /// <summary> Imports or creates the settings file and checks that it is readable. </summary>
         public static void CreateConfigsFile() {
-            if (!MMain.IsDevelopment && File.Exists(Path.Combine(MahouUI.mahou_folder_appd, ".force"))) {
-        		filePath = Path.Combine(MahouUI.mahou_folder_appd, "Mahou.ini");
+            if (!MMain.C_SWITCH && File.Exists(Path.Combine(ProfileFiles.AppDataDirectory, ".force"))) {
+                filePath = ProfileFiles.SettingsPath(ProfileFiles.AppDataDirectory);
         		forceAppData = true;
         	}
         	bool create = true;
         	try {
-	        	if (!File.Exists(filePath)) { //Create an UTF-16 configuration file
-        			// Test write permissions
-        			var dummy = Path.Combine(MahouUI.nPath, "dummy");
-        			File.WriteAllText(dummy, "dummy");
-        			File.Delete(dummy);
-        			// Write configs start
-	                File.WriteAllText(filePath, "!Unicode(✔), Mahou settings file", Encoding.Unicode);
-	                create = false;
+                var directory = Path.GetDirectoryName(filePath);
+                create = !File.Exists(ProfileFiles.ReadSettingsPath(directory));
+                ProfileFiles.ImportSettings(directory);
+                if (!File.Exists(filePath)) {
+	                File.WriteAllText(filePath, "!Unicode(✔), Text Switcher settings file", Encoding.Unicode);
         		} else { 
 			    	using (var sr = new StreamReader(filePath)) {
 	    				sr.Read();
@@ -163,11 +160,11 @@ namespace Mahou {
         	Logging.Log(()=>"Configs read/write error, details: " + e.Message +"\n"+e.StackTrace);
          	if (MessageBox.Show(MMain.Lang[Languages.Element.ConfigsCannot]+(create ? MMain.Lang[Languages.Element.Created] : MMain.Lang[Languages.Element.Readen])+", "+ MMain.Lang[Languages.Element.Error].ToLower() + ":\r\n" + e.Message + "\r\n" + MMain.Lang[Languages.Element.RetryInAppData],
         		                    MMain.Lang[Languages.Element.Error], MessageBoxButtons.YesNo, MessageBoxIcon.Error) == DialogResult.Yes) {
-    			if (!Directory.Exists(MahouUI.mahou_folder_appd))
-    				Directory.CreateDirectory(MahouUI.mahou_folder_appd);
-    			var copy = File.Exists(filePath);
-    			filePath = Path.Combine(MahouUI.mahou_folder_appd, "Mahou.ini");
-    			File.Create(Path.Combine(MahouUI.mahou_folder_appd,".force"));
+			var previous = ProfileFiles.ReadSettingsPath(Path.GetDirectoryName(filePath));
+			Directory.CreateDirectory(ProfileFiles.AppDataDirectory);
+                filePath = ProfileFiles.SettingsPath(ProfileFiles.AppDataDirectory);
+			ProfileFiles.CopyIfMissing(previous, filePath);
+			File.WriteAllText(Path.Combine(ProfileFiles.AppDataDirectory, ".force"), "");
     			MMain.MyConfs = new Configs();
     			return true;
     		}

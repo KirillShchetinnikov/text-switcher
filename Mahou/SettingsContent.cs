@@ -277,7 +277,7 @@ namespace Mahou {
 			Hchk_LMBTrayToggleEnabled.Text = ru ? "Левый клик по значку включает или выключает Text Switcher" : "Left-click the tray icon to enable or disable Text Switcher";
 			Hchk_LMBTrayLayoutChange.Text = ru ? "Левый клик по значку переключает раскладку" : "Left-click the tray icon to switch layout";
 			Hchk_LMBTrayLayoutChangeDC.Text = ru ? "Двойной клик открывает или закрывает окно при включённом переключении раскладки" : "Double-click to toggle the window when switching layout by click";
-			Hlbl_TrayHoverMM.Text = ru ? "Открывать меню Mahou.mm при наведении (мс, 0 — выкл.)" : "Open Mahou.mm on hover (ms, 0 = off)";
+			Hlbl_TrayHoverMM.Text = ru ? "Открывать своё меню при наведении (мс, 0 — выкл.)" : "Open the custom menu on hover (ms, 0 = off)";
 			Hchk_DontToggleMWexe.Text = ru ? "Игнорировать повторный запуск программы" : "Ignore repeated launches";
 			Hchk_cmdbackfix.Text = ru ? "Исправлять удаление символов при конвертации по Pause в cmd.exe" : "Fix backspacing when converting with Pause in cmd.exe";
 			Hchk_DisableMemFlush.Text = ru ? "Отключить очистку рабочей памяти процесса" : "Do not trim the process working set";

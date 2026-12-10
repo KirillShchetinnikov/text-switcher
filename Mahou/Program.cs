@@ -10,7 +10,7 @@ namespace Mahou
 {
 	static class Program {
 		internal const string ProductName = "Text Switcher";
-		internal static readonly bool IsDevelopment = typeof(Program).Assembly.GetName().Name == "Mahou.Dev";
+		internal static readonly bool IsDevelopment = typeof(Program).Assembly.GetName().Name == "TextSwitcher.Dev";
 		internal static string DisplayName { get { return IsDevelopment ? ProductName + " Dev" : ProductName; } }
 		internal static string DisplayVersion {
 			get {
@@ -99,18 +99,11 @@ namespace Mahou
 			//Catch any error during program runtime
 			AppDomain.CurrentDomain.UnhandledException += (obj, arg) => {
 				var e = (Exception)arg.ExceptionObject;
-				Logging.Log(()=>"Unexpected error occurred, Mahou exited, error details:\r\n" + e.Message+"\r\n" + e.StackTrace, 1);
+				Logging.Log(()=>"Unexpected error occurred, " + Program.DisplayName + " exited, error details:\r\n" + e.Message+"\r\n" + e.StackTrace, 1);
 			};
 			Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
 			if (System.Globalization.CultureInfo.InstalledUICulture.TwoLetterISOLanguageName == "ru")
 				Lang = Languages.Russian;
-			if (!IsDevelopment) {
-				MyConfs = new Configs();
-				if (Configs.forceAppData && Configs.fine)
-					MyConfs.Write("Functions", "AppDataConfigs", "true");
-				Logging.Log(()=>"Mahou started.");
-			}
-			var ind = 0;
 			using (var mutex = new Mutex(false, GGPU_Mutex)) {
 				bool ownsMutex;
 				try { ownsMutex = mutex.WaitOne(0, false); }
@@ -121,14 +114,13 @@ namespace Mahou
 						return;
 					}
 					if (args.Length > 0) {
-						var arg1 = args[ind].ToUpper();
+						var arg1 = args[0].ToUpper();
 						if (arg1.StartsWith("/R") || arg1.StartsWith("-R") || arg1.StartsWith("R")) {
-							ind = 1;
 							WinAPI.PostMessage((IntPtr)0xffff, re, 0, 0);
 							return;
 						}
 					}
-					if (!MyConfs.ReadBool("Hidden", "IGNORE_exe_launch_show_window")) {
+					if (!IgnoreDuplicateLaunch()) {
 						WinAPI.PostMessage((IntPtr)0xffff, ao, 0, 0);
 					} else {
 						Logging.Log(()=>"Ignored another exe launch.");
@@ -139,54 +131,48 @@ namespace Mahou
 					MahouUI.nPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Profile");
 					Directory.CreateDirectory(MahouUI.nPath);
 					C_SWITCH = true;
-					Configs.filePath = Path.Combine(MahouUI.nPath, "Mahou.ini");
-					bool firstRun = !File.Exists(Configs.filePath);
-					MyConfs = new Configs();
+				} else {
+					if (args.Length > 1) {
+						var arg1 = args[0].ToUpperInvariant();
+						if (arg1.StartsWith("/C") || arg1.StartsWith("-C") || arg1.StartsWith("C")) {
+							try {
+								MahouUI.nPath = Directory.CreateDirectory(args[1]).FullName;
+								C_SWITCH = true;
+							} catch (Exception e) {
+								Logging.Log(() => "Can't open configuration directory: " + e.Message, 1);
+							}
+						}
+					}
+					if (!C_SWITCH)
+						ProfileFiles.ImportAppData();
+				}
+				Configs.filePath = ProfileFiles.SettingsPath(MahouUI.nPath);
+				bool firstDevRun = IsDevelopment && !File.Exists(ProfileFiles.ReadSettingsPath(MahouUI.nPath));
+				MyConfs = new Configs();
+				if (IsDevelopment) {
 					var dictionary = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "AS_dict.txt");
 					var profileDictionary = Path.Combine(MahouUI.nPath, "AS_dict.txt");
 					if (!File.Exists(profileDictionary) && File.Exists(dictionary))
 						File.Copy(dictionary, profileDictionary);
-					if (firstRun) {
+					if (firstDevRun) {
 						MyConfs.Write("Snippets", "SnippetsEnabled", "true");
 						MyConfs.Write("AutoSwitch", "Enabled", "true");
 						MyConfs.WriteToDisk();
 					}
-				}
-				if (args.Length > ind) {
-					var arg1 = args[ind].ToUpper();
-					if (arg1.StartsWith("/C") || arg1.StartsWith("-C") || arg1.StartsWith("C")) {
-						if (args.Length > ind+1) {
-							var ok = false;
-							if (Directory.Exists(args[ind+1])) {
-								ok = true;
-							} else {
-								try {
-									Directory.CreateDirectory(args[ind+1]);
-									ok = true;
-								} catch (Exception e) {
-									Logging.Log(()=>"Can't create directory: "+args[ind+1]);
-								}
-							}
-							if (ok) {
-								Logging.Log(()=>"Switching config directory to : " + args[ind+1]);
-						    	MahouUI.nPath = args[ind+1];
-						    	C_SWITCH = true;
-							}
-						}
+				} else if (!C_SWITCH && (Configs.forceAppData || MyConfs.ReadBool("Functions", "AppDataConfigs"))) {
+					MahouUI.nPath = ProfileFiles.AppDataDirectory;
+					var appDataSettings = ProfileFiles.SettingsPath(MahouUI.nPath);
+					Directory.CreateDirectory(MahouUI.nPath);
+					if (!File.Exists(appDataSettings))
+						File.Copy(Configs.filePath, appDataSettings);
+					if (Configs.filePath != appDataSettings) {
+						Configs.filePath = appDataSettings;
+						MyConfs = new Configs();
 					}
+					if (Configs.forceAppData && Configs.fine)
+						MyConfs.Write("Functions", "AppDataConfigs", "true");
 				}
-				if (!IsDevelopment && MyConfs.ReadBool("Functions", "AppDataConfigs")) {
-					var mahou_folder_appd = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Mahou");
-					if (!Directory.Exists(mahou_folder_appd))
-						Directory.CreateDirectory(mahou_folder_appd);
-					if (!File.Exists(Path.Combine(mahou_folder_appd, "Mahou.ini"))) // Copy main configs to appdata
-						File.Copy(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Mahou.ini"),
-						          Path.Combine(mahou_folder_appd, "Mahou.ini"), true);
-					Configs.filePath = Path.Combine(mahou_folder_appd, "Mahou.ini");
-					MyConfs = new Configs();
-				} else 
-					Configs.filePath = Path.Combine(MahouUI.nPath, "Mahou.ini");
-				MahouUI.latest_save_dir = Configs.filePath;
+				MahouUI.latest_save_dir = MahouUI.nPath;
 				if (MyConfs.ReadBool("FirstStart", "First")) {
 					if (System.Globalization.CultureInfo.InstalledUICulture.TwoLetterISOLanguageName == "ru") {
 						MyConfs.WriteSave("Appearence", "Language", "Русский");
@@ -225,15 +211,15 @@ namespace Mahou
 				                                     IntPtr.Zero, _LDevt_proc, 0, 0, WinAPI.WINEVENT_OUTOFCONTEXT);
 				if (args.Length != 0) {
 					if (args[0] == "_!_updated_!_") {
-						Logging.Log(()=>"Mahou updated.");
+						Logging.Log(()=>Program.DisplayName + " updated.");
 						mahou.ToggleVisibility();
 						MessageBox.Show(Lang[Languages.Element.UpdateComplete], Lang[Languages.Element.UpdateComplete],
 						                MessageBoxButtons.OK, MessageBoxIcon.Information);
 					}
 					if (args[0] == "_!_silent_updated_!_") {
-						Logging.Log(()=>"Mahou silently updated.");
+						Logging.Log(()=>Program.DisplayName + " silently updated.");
 						mahou.icon.trIcon.Visible = true;
-					mahou.icon.trIcon.ShowBalloonTip(1000, Lang[Languages.Element.UpdateComplete], mahou.Text, ToolTipIcon.Info);
+						mahou.icon.trIcon.ShowBalloonTip(1000, Lang[Languages.Element.UpdateComplete], mahou.Text, ToolTipIcon.Info);
 						mahou.icon.trIcon.BalloonTipClicked += (_, __) => mahou.ToggleVisibility();
 						if (!MahouUI.TrayIconVisible)
 							KMHook.DoLater(() => mahou.Invoke((MethodInvoker)delegate { mahou.icon.trIcon.Visible = false; }), 1005);
@@ -258,6 +244,17 @@ namespace Mahou
 				mutex.ReleaseMutex();
 			}
 		}
+		static bool IgnoreDuplicateLaunch() {
+			var appData = ProfileFiles.AppDataDirectory;
+			var path = ProfileFiles.ReadSettingsPath(File.Exists(Path.Combine(appData, ".force"))
+				? appData : AppDomain.CurrentDomain.BaseDirectory);
+			try {
+				bool ignore;
+				return File.Exists(path) && Boolean.TryParse(new INI(File.ReadAllText(path))
+					.GetValue("Hidden", "IGNORE_exe_launch_show_window"), out ignore) && ignore;
+			} catch (IOException) { return false; }
+			catch (UnauthorizedAccessException) { return false; }
+		}
         public static void RefreshLCnMID() {
         	MMain.locales = Locales.AllList();
         	lcnmid.Clear();
@@ -271,7 +268,7 @@ namespace Mahou
 				return false;
 			}
 			var active = mahou.Handle == ActHandle;
-			Logging.Log(()=>"Mahou is active = ["+active+"]" + ", Mahou handle [" + mahou.Handle +"], fore win handle ["+ActHandle+"]");
+			Logging.Log(()=>Program.DisplayName + " is active = ["+active+"]" + ", application handle [" + mahou.Handle +"], foreground handle ["+ActHandle+"]");
 			return active;
 		}
 	}

@@ -2,11 +2,11 @@
     "version": "0.2.0",
     "configurations": [
         {
-            "name": "Mahou vscode debug",
+            "name": "Text Switcher Dev",
             "type": "coreclr",
             "request": "launch",
             "preLaunchTask": "debug",
-            "program": "${workspaceRoot}/bin/Debug_x86_x64/Mahou.exe",
+            "program": "${workspaceRoot}/bin/Dev_AnyCPU/TextSwitcher.Dev.exe",
             "args": [],
             "cwd": "${workspaceRoot}",
             "console": "internalConsole"

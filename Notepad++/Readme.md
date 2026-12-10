@@ -1,3 +1,3 @@
-## Notepad++ syntax for various files
+## Text Switcher syntax for Notepad++
 
-Place the xml file in Notepad++'s `userDefineLangs` folder.
+Copy the XML file for `TextSwitcher.mm` or `snippets.txt` into the Notepad++ `userDefineLangs` folder.

@@ -1,4 +1,4 @@
-## A companion to Mahou/NMahou.
+## Keyboard layout helper for Text Switcher
 
 ## Simple hook with dll injection, and IPC messaging through PostMessage and WndProc, from DLL to exe, with support of x86 and x64 apps.
 

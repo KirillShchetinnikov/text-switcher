@@ -185,7 +185,7 @@ namespace Mahou {
 		const string SYNC_HOST2 = "https://0x0.st";
 		const string SYNC_HOST3 = "https://pixeldrain.com/api/file";
 		const string SYNC_SEP = "#------>";
-		readonly string[] SYNC_NAMES = { "Mahou.ini", "snippets.txt", "history.txt", "TSDict.txt", "Mahou.mm" };
+		readonly string[] SYNC_NAMES = { ProfileFiles.SettingsName, "snippets.txt", "history.txt", "TSDict.txt", ProfileFiles.MenuName };
 		readonly string[] SYNC_TYPES = { "ini", "sni", "his", "tdi", "mm" };
 		// From more configs
 		ColorDialog clrd = new ColorDialog();
@@ -193,7 +193,6 @@ namespace Mahou {
 		public static FontConverter fcv = new FontConverter();
 		public static string snipfile = Path.Combine(MahouUI.nPath, "snippets.txt");
 		public static string AS_dictfile = Path.Combine(MahouUI.nPath, "AS_dict.txt");
-		public static string mahou_folder_appd = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Mahou");
 		public static string latest_save_dir = "";
 		public static string AutoSwitchDictionaryRaw = "";
 		public static bool AutoSwitchDictionaryTooBig = false;
@@ -226,9 +225,9 @@ namespace Mahou {
 				chk_StartupUpdatesCheck.Enabled = btn_CheckForUpdates.Enabled = false;
 			}
 			// Visual designer always wants to put that string into resources, blast it!
-			txt_Snippets.Text = "-><"+KMHook.__ANY__+">====><"+KMHook.__ANY__+">__cursorhere()</"+KMHook.__ANY__+"><====\r\n->mahou\r\n====>" + KMHook.exps[0] + "<====\r\n->eml\r\n====>BladeMight@" +
+			txt_Snippets.Text = "-><"+KMHook.__ANY__+">====><"+KMHook.__ANY__+">__cursorhere()</"+KMHook.__ANY__+"><====\r\n->textswitcher\r\n====>" + KMHook.exps[0] + "<====\r\n->eml\r\n====>BladeMight@" +
 	"gmail.com<====\r\n->nowtime====>__date(HH:mm:ss)<====\r\n->nowdate====>__date(dd/MM/yyyy)<====\r\n->datepretty====>__date(dd, ddd MMM)<===="+
-	"\r\n->mahouver====>__version()<====\r\n->mahoutitle====>__title()<====\r\n->env_system====>__system()<====\r\n->date_esc====>\\__date(HH:mm:ss)<====";
+	"\r\n->textswitcherver====>__version()<====\r\n->textswitchertitle====>__title()<====\r\n->env_system====>__system()<====\r\n->date_esc====>\\__date(HH:mm:ss)<====";
 			// Switch to more secure connection.
 			ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072;
 			nud_LangTTPositionX.Minimum = nud_LangTTPositionY.Minimum = -100;
@@ -403,7 +402,7 @@ namespace Mahou {
         		Logging.Log(()=>"Another instance detected, closing it.");
 			}
 			if (m.Msg == MMain.re) { // Restart Mahou
-				Logging.Log(()=>"Restarting Mahou from command line...");
+				Logging.Log(()=>"Restarting " + Program.DisplayName + " from command line...");
 				Restart();
 			}
 			if (m.Msg == WinAPI.WM_MOUSEWHEEL) {
@@ -802,7 +801,7 @@ namespace Mahou {
 				RefreshAllIcons(true);
 			}
 			icon.CheckEnDis(ENABLED);
-			Logging.Log(()=>"Switched Mahou enabled state to: ["+ENABLED+"].");
+			Logging.Log(()=>"Switched " + Program.DisplayName + " enabled state to: ["+ENABLED+"].");
 		}
 		public static void ShowSelectionTranslation(bool mouse = false) {
 			if (!TrEnabled) return;
@@ -1117,13 +1116,13 @@ namespace Mahou {
 		void UpdateSaveLoadPaths(bool appdata = false) {
 			if (!MMain.C_SWITCH) { 
 				if (Configs.forceAppData || appdata)
-					nPath = mahou_folder_appd;
+					nPath = ProfileFiles.AppDataDirectory;
 			}
 			snipfile = Path.Combine(nPath, "snippets.txt");
 			AS_dictfile = Path.Combine(nPath, "AS_dict.txt");
 			Logging.logdir = Path.Combine(nPath, "Logs");
 			Logging.log = Path.Combine(Logging.logdir, DateTime.Today.ToString("yyyy.MM.dd") + ".txt");
-			Configs.filePath = Path.Combine(nPath, "Mahou.ini");
+			Configs.filePath = ProfileFiles.SettingsPath(nPath);
 			MMain.MyConfs = new Configs();
 		}
 		/// <summary>
@@ -1132,16 +1131,15 @@ namespace Mahou {
 		void SaveConfigs() {
 			if (Configs.forceAppData && !chk_AppDataConfigs.Checked) {
 				try { 
-					File.Delete(Path.Combine(mahou_folder_appd, ".force"));
+					File.Delete(Path.Combine(ProfileFiles.AppDataDirectory, ".force"));
 					Configs.forceAppData = false;
 				} catch { Logging.Log(()=>"Force AppData file was missing...", 2); }
 			}
 			bool only_load = false;
 			if (!MMain.C_SWITCH) {
 				if (chk_AppDataConfigs.Checked) {
-					if (!Directory.Exists(mahou_folder_appd))
-						Directory.CreateDirectory(mahou_folder_appd);
-					nPath = mahou_folder_appd;
+					Directory.CreateDirectory(ProfileFiles.AppDataDirectory);
+					nPath = ProfileFiles.AppDataDirectory;
 				}
 				else {
 					nPath = AppDomain.CurrentDomain.BaseDirectory;
@@ -1157,9 +1155,10 @@ namespace Mahou {
 					AutoStartRemove(AutoStartAsAdmin);
 				}
 			}
-			var exist = File.Exists(Path.Combine(nPath,"Mahou.ini"));
+			var exist = File.Exists(ProfileFiles.ReadSettingsPath(nPath));
 			if (latest_save_dir != nPath && exist) only_load = true;
 			if (!exist) {
+				Configs.filePath = ProfileFiles.SettingsPath(nPath);
 				Logging.Log(()=>"Creating new configs file ["+ Configs.filePath + "].");
 				Configs.CreateConfigsFile();
 			}
@@ -1438,17 +1437,17 @@ namespace Mahou {
 		object DoInMainConfigs(Func<object> act) {
 			if (Configs.forceAppData || MMain.C_SWITCH) return (object)true;
 			var last = Configs.filePath; // Last configs file
-			Configs.filePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Mahou.ini");
+			Configs.filePath = ProfileFiles.ReadSettingsPath(AppDomain.CurrentDomain.BaseDirectory);
 			if (!Configs.Readable()) {
 				Configs.filePath = last;
 				return (object)true;
 			}
+			Configs.filePath = ProfileFiles.SettingsPath(AppDomain.CurrentDomain.BaseDirectory);
 			MMain.MyConfs = new Configs();
 			object rsl = act();
-			if (chk_AppDataConfigs.Checked) {;
-				if (!Directory.Exists(mahou_folder_appd))
-					Directory.CreateDirectory(mahou_folder_appd);
-				Configs.filePath = Path.Combine(mahou_folder_appd, "Mahou.ini");
+			if (chk_AppDataConfigs.Checked) {
+				Directory.CreateDirectory(ProfileFiles.AppDataDirectory);
+				Configs.filePath = ProfileFiles.SettingsPath(ProfileFiles.AppDataDirectory);
 				MMain.MyConfs = new Configs();
 			}
 			return rsl;
@@ -2395,7 +2394,7 @@ namespace Mahou {
 		/// Toggles visibility of main window.
 		/// </summary>
 		public void ToggleVisibility() {
-			Logging.Log(()=>"Mahou Main window visibility changed to ["+!Visible+"].");
+			Logging.Log(()=>Program.DisplayName + " window visibility changed to ["+!Visible+"].");
 			if (Visible) {
 				Visible = false;
 			} else {
@@ -2839,7 +2838,10 @@ namespace Mahou {
 					icon.MLBAct += (_, __) => ToggleMahou();
 				else
 					icon.MLBAct += (_, __) => ToggleVisibility();
-			var mm = Path.Combine(nPath, "Mahou.mm");
+			try { ProfileFiles.ImportMenu(nPath); }
+			catch (IOException e) { Logging.Log(() => e.Message, 1); }
+			catch (UnauthorizedAccessException e) { Logging.Log(() => e.Message, 1); }
+			var mm = ProfileFiles.ReadMenuPath(nPath);
 			if (File.Exists(mm)) {
 				MahouMM = true;
 				makemenu(File.ReadAllText(mm));
@@ -3319,9 +3321,7 @@ namespace Mahou {
 			var xml = @"<?xml version=""1.0"" encoding=""UTF-16""?>
 <Task version=""1.2"" xmlns=""http://schemas.microsoft.com/windows/2004/02/mit/task"">
   <RegistrationInfo>
-    <Date>2017-08-16T15:11:10.596</Date>
-    <Author>Kirin\BladeMight</Author>
-    <Description>Starts Mahou with highest priveleges.</Description>
+    <Description>Starts Text Switcher with the highest available privileges.</Description>
   </RegistrationInfo>
   <Triggers>
     <LogonTrigger>
@@ -3363,18 +3363,18 @@ namespace Mahou {
     </Exec>
   </Actions>
 </Task>";
-			var xml_path = Path.Combine(Path.GetTempPath(), "MahouStartup+.xml");
+			var xml_path = Path.Combine(Path.GetTempPath(), "TextSwitcherStartup.xml");
 			File.WriteAllText(xml_path, xml);
 			var pif = new ProcessStartInfo { 
 				FileName = "schtasks.exe",
 				WindowStyle = ProcessWindowStyle.Hidden,
-				Arguments = "/delete /TN MahouAutostart+ /f",
+				Arguments = "/delete /TN TextSwitcherStartup /f",
 				CreateNoWindow = true,
 				Verb = "runas"
 			};
 			Process.Start(pif).WaitForExit();
 			if (!deleteonly) {
-				pif.Arguments = "/create /xml \"" + xml_path + "\" /TN MahouAutostart+";
+				pif.Arguments = "/create /xml \"" + xml_path + "\" /TN TextSwitcherStartup";
 				Process.Start(pif).WaitForExit();
 			}
 			File.Delete(xml_path);
@@ -3431,7 +3431,7 @@ namespace Mahou {
 						Logging.Log(()=>"[Sound] Error during SoundPlayer playback: "+e.Message + "\n" + e.StackTrace, 1);
 						// Most likely won't be able to play non-PCM WAV on windows 7 through mciSS
 						snd = second ? Properties.Resources.snd2pcm16 : Properties.Resources.sndpcm16;
-						var fn = "Mahou-sound" + GetRandomString(4) +".wav";
+						var fn = "TextSwitcher-sound" + GetRandomString(4) +".wav";
 						var tff = Path.Combine(Path.GetTempPath(), fn);
 						var tf = tff;
 						if (!File.Exists(csf)) {
@@ -3485,7 +3485,7 @@ namespace Mahou {
 				var exelocation = Assembly.GetExecutingAssembly().Location;
 	 			var shortcutLocation = Path.Combine(
 	 				                       Environment.GetFolderPath(Environment.SpecialFolder.Startup),
-	 				                       "Mahou.lnk");
+					"Text Switcher.lnk");
 	 			if (File.Exists(shortcutLocation))
 	 				return;
 	 			Type t = Type.GetTypeFromCLSID(new Guid("72C24DD5-D70A-438B-8A42-98424B88AFB8")); //Windows Script Host Shell Object
@@ -3496,7 +3496,7 @@ namespace Mahou {
 	 					lnk.TargetPath = exelocation;
 	 					lnk.WorkingDirectory = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
 	 					lnk.IconLocation = exelocation + ", 0";
-	 					lnk.Description = "Mahou - Magic layout switcher";
+					lnk.Description = Program.ProductName;
 	 					lnk.Save();
 	 				} finally {
 	 					Marshal.FinalReleaseComObject(lnk);
@@ -3515,7 +3515,7 @@ namespace Mahou {
 				var pif = new Process {
 					StartInfo = new ProcessStartInfo {
 						FileName = "cmd.exe",
-						Arguments = "/c schtasks.exe /query /TN MahouAutoStart+ >NUL 2>&1 && echo Y",
+						Arguments = "/c schtasks.exe /query /TN TextSwitcherStartup >NUL 2>&1 && echo Y",
 						RedirectStandardOutput = true,
 						CreateNoWindow = true,
 						UseShellExecute = false
@@ -3526,7 +3526,7 @@ namespace Mahou {
 					var l = pif.StandardOutput.ReadLine();
 					if (l.Contains("Y")) {
 						Debug.WriteLine("Task exist!");
-						pif.StartInfo.Arguments = "/c schtasks.exe /query /TN MahouAutoStart+ /fo LIST /v";
+						pif.StartInfo.Arguments = "/c schtasks.exe /query /TN TextSwitcherStartup /fo LIST /v";
 						pif.Start();
 						Debug.WriteLine("Checking task path...");
 						while (!pif.StandardOutput.EndOfStream) {
@@ -3543,7 +3543,7 @@ namespace Mahou {
 				pif.Dispose();
 				return false;
 			}
-			var lnk = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Startup), "Mahou.lnk");
+			var lnk = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Startup), "Text Switcher.lnk");
 			bool actual = false;
 			if (File.Exists(lnk)) {
  				Type t = Type.GetTypeFromCLSID(new Guid("72C24DD5-D70A-438B-8A42-98424B88AFB8")); //Windows Script Host Shell Object
@@ -3573,10 +3573,10 @@ namespace Mahou {
 			} else {
 				if (File.Exists(Path.Combine(
 					    Environment.GetFolderPath(Environment.SpecialFolder.Startup),
-					    "Mahou.lnk"))) {
+					    "Text Switcher.lnk"))) {
 					File.Delete(Path.Combine(
 						Environment.GetFolderPath(Environment.SpecialFolder.Startup),
-						"Mahou.lnk"));
+						"Text Switcher.lnk"));
 				}
 				Logging.Log(()=>"Startup shortcut removed.");
 			}
@@ -4962,7 +4962,7 @@ DEL ""ExtractASD.cmd""";
 			__lopen(path, "txt", e.Button == MouseButtons.Right);
 		}
 		void Lnk_OpenConfigClicked(object sender, LinkLabelLinkClickedEventArgs e) {
-			__lopen(Path.Combine(nPath, "Mahou.ini"), "ini", e.Button == MouseButtons.Right);
+			__lopen(Configs.filePath, "ini", e.Button == MouseButtons.Right);
 		}
 		void Lnk_OpenLogsClicked(object sender, LinkLabelLinkClickedEventArgs e) {
 			__lopen(Logging.log, "txt", e.Button == MouseButtons.Right);
@@ -5060,7 +5060,7 @@ DEL ""ExtractASD.cmd""";
 					}
 					Process.Start(pi);
 				} catch(Exception e) {
-					MessageBox.Show(e.Message+"\n"+arg, "Mahou.mm => " + MMain.Lang[Languages.Element.Error], MessageBoxButtons.OK, MessageBoxIcon.Warning);
+					MessageBox.Show(e.Message+"\n"+arg, ProfileFiles.MenuName + " — " + MMain.Lang[Languages.Element.Error], MessageBoxButtons.OK, MessageBoxIcon.Warning);
 				}
 			} else if (act == "multi") {
 				var s = arg.Split('|');
@@ -5199,7 +5199,7 @@ DEL ""ExtractASD.cmd""";
 			var mm = Regex.Replace(mahoumenu, "\r?\n", "\n");
 			var mmls = mm.Split('\n');
 			var mms = new ToolStripMenuItem();
-			mms.Text = Program.DisplayName + " · Mahou.mm";
+			mms.Text = Program.DisplayName + " · " + ProfileFiles.MenuName;
 			foreach (var me in mmls) {
 				if (me.StartsWith("||||")) { continue; }
 				var mct = Regex.Match(me, "^##(.*)##$", RegexOptions.Multiline);
@@ -5247,7 +5247,7 @@ DEL ""ExtractASD.cmd""";
 				if (!string.IsNullOrEmpty(hotk.ToString())) {
 					var hk = Hotkey.tray_hk_parse(hotk.ToString());
 					if (tray_hotkeys.ContainsKey(hk)) {
-						Logging.Log(()=> "[Mahou.mm] Redefining hotkey: " + hotk + " with: " + act+"|"+arg + " was: " + tray_hotkeys[hk].MMExpr, 2);
+						Logging.Log(()=> "[" + ProfileFiles.MenuName + "] Redefining hotkey: " + hotk + " with: " + act+"|"+arg + " was: " + tray_hotkeys[hk].MMExpr, 2);
 						tray_hotkeys[hk] = new MHotkeyExtras(() => menuhandle(act.ToString(), arg.ToString()),
 					                                       act+"|"+arg, hk.Double, hk.DoubleTimeout);
 					} else {
@@ -5311,7 +5311,7 @@ DEL ""ExtractASD.cmd""";
 						}
 					} catch(Exception e) {
 						Debug.WriteLine(e.Message + e.StackTrace);
-						Logging.Log(()=>"Mahou.mm > DIR error: " + e.Message + e.StackTrace, 1);
+						Logging.Log(()=>ProfileFiles.MenuName + " > DIR error: " + e.Message + e.StackTrace, 1);
 					}
 					continue;
 				}
@@ -5562,7 +5562,7 @@ DEL ""ExtractASD.cmd""";
 		}
 		void Btn_DebugInfoClick(object sender, EventArgs e) {
 			try {
-				var debuginfo = new StringBuilder().Append("<details><summary>MAHOU DEBUG INFO</summary>\r\n\r\n")
+				var debuginfo = new StringBuilder().Append("<details><summary>Text Switcher debug information</summary>\r\n\r\n")
 					.Append("<details><summary>Environment info</summary>\r\n\r\n")
 					.Append("\r\n- ").Append(Text)
 					.Append("\r\n- OS = [").Append(Environment.OSVersion).Append("]")
@@ -5574,7 +5574,7 @@ DEL ""ExtractASD.cmd""";
 					debuginfo.Append(l).Append("\r\n");
 				}
 				debuginfo.Append("\r\n</details>")
-				.Append("<details><summary>Mahou.ini</summary>\r\n\r\n```ini\r\n")
+				.Append("<details><summary>").Append(ProfileFiles.SettingsName).Append("</summary>\r\n\r\n```ini\r\n")
 					.Append(Regex.Replace(MMain.MyConfs.GetRawWithoutGroup("[Proxy]"), "PixelDrainAPIKey=.*", ""))
 					.Append("\r\n```")
 					.Append("\r\n</details>");
@@ -6121,7 +6121,7 @@ DEL ""ExtractASD.cmd""";
 		string[] ReadToBackup(string id, string name, bool chk, bool proxyg = true) {
 			var r = "";
 			var stat = "";
-			var f = Path.Combine(nPath, name);
+			var f = name == ProfileFiles.MenuName ? ProfileFiles.ReadMenuPath(nPath) : Path.Combine(nPath, name);
 			if (chk) {
 				if (!File.Exists(f)) {
 					stat += name + " " + MMain.Lang[Languages.Element.Not].ToLower() + " " + MMain.Lang[Languages.Element.Exist].ToLower();
@@ -6132,7 +6132,7 @@ DEL ""ExtractASD.cmd""";
 					stat += name + MMain.Lang[Languages.Element.TooBig];
 				try {
 					r += "#------>"+id+Environment.NewLine;
-					if (f.Contains("Mahou.ini") && !proxyg)
+					if (name == ProfileFiles.SettingsName && !proxyg)
 						r += MMain.MyConfs.GetRawWithoutGroup("[Proxy]");
 					else 
 						r += File.ReadAllText(f);
@@ -6244,7 +6244,7 @@ DEL ""ExtractASD.cmd""";
 		}
 		string SyncUploadPD(string content) {
 	        try {
-				var fname = "Mahou-Sync."+GetRandomString(8)+".txt";
+				var fname = "TextSwitcher-Sync."+GetRandomString(8)+".txt";
 				Console.WriteLine("fname:" + fname);
 	            string boundary = "----------------------------" + DateTime.Now.Ticks.ToString("x");
 	            HttpWebRequest req = (HttpWebRequest)WebRequest.Create(SYNC_HOST3);
@@ -6282,7 +6282,7 @@ DEL ""ExtractASD.cmd""";
 		}
 		string SyncUploadZxZ(string content) {
 	        try {
-				var fname = "Mahou-Sync."+GetRandomString(8)+".txt";
+				var fname = "TextSwitcher-Sync."+GetRandomString(8)+".txt";
 				Console.WriteLine("fname:" + fname);
 	            string boundary = "----------------------------" + DateTime.Now.Ticks.ToString("x");
 	            HttpWebRequest req = (HttpWebRequest)WebRequest.Create(SYNC_HOST2);

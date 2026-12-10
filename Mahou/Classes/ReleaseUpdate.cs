@@ -16,6 +16,8 @@ namespace Mahou {
 		internal const string Repository = "https://github.com/KirillShchetinnikov/text-switcher";
 		const string LatestRelease = "https://api.github.com/repos/KirillShchetinnikov/text-switcher/releases/latest";
 		const string PackageName = "TextSwitcher.zip";
+		const string ExecutableName = "TextSwitcher.exe";
+		const string ExecutableConfigName = ExecutableName + ".config";
 		const string StagePrefix = ".text-switcher-update-";
 		const string ApplyFlag = "--apply-release-update";
 		internal const string StartupFlag = "--release-update-startup";
@@ -24,7 +26,7 @@ namespace Mahou {
 		const int MaxPackageSize = 64 * 1024 * 1024;
 		const int MaxFileSize = 32 * 1024 * 1024;
 		static readonly string[] PackageFiles = {
-			"Mahou.exe", "Mahou.exe.config", "jkl.exe", "jkl.dll", "jklx86.exe", "jklx86.dll", "LICENSE.md"
+			ExecutableName, ExecutableConfigName, "jkl.exe", "jkl.dll", "jklx86.exe", "jklx86.dll", "LICENSE.md"
 		};
 
 		internal sealed class Release {
@@ -171,7 +173,7 @@ namespace Mahou {
 					entry.ExtractToFile(Path.Combine(stage, entry.FullName));
 				}
 			}
-			var versionInPackage = System.Reflection.AssemblyName.GetAssemblyName(Path.Combine(stage, "Mahou.exe")).Version;
+			var versionInPackage = System.Reflection.AssemblyName.GetAssemblyName(Path.Combine(stage, ExecutableName)).Version;
 			if (!version.Equals(versionInPackage))
 				throw new InvalidDataException("The release tag does not match the executable.");
 		}
@@ -203,7 +205,7 @@ namespace Mahou {
 				WaitForExit(parentId);
 				quiet = true;
 				var expectedVersion = Version.Parse(plan.ReleaseVersion);
-				if (System.Reflection.AssemblyName.GetAssemblyName(Path.Combine(stage, "Mahou.exe")).Version != expectedVersion)
+				if (System.Reflection.AssemblyName.GetAssemblyName(Path.Combine(stage, ExecutableName)).Version != expectedVersion)
 					throw new InvalidDataException("The staged executable version changed.");
 				Install(stage, executable, plan.Arguments ?? new string[0]);
 			} catch (Exception e) {
@@ -228,8 +230,8 @@ namespace Mahou {
 			var backup = Directory.CreateDirectory(Path.Combine(stage, "backup")).FullName;
 			var applied = new List<string>();
 			var directory = Path.GetDirectoryName(executable);
-			var targets = PackageFiles.Select(name => name == "Mahou.exe" ? executable :
-				name == "Mahou.exe.config" ? executable + ".config" : Path.Combine(directory, name)).ToArray();
+			var targets = PackageFiles.Select(name => name == ExecutableName ? executable :
+				name == ExecutableConfigName ? executable + ".config" : Path.Combine(directory, name)).ToArray();
 			try {
 				for (int i = 0; i < targets.Length; i++) {
 					var staged = Path.Combine(stage, PackageFiles[i]);

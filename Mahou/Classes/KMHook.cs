@@ -58,8 +58,9 @@ namespace Mahou {
 		static readonly Dictionary<IntPtr, bool> snippetExclusions = new Dictionary<IntPtr, bool>();
 		public static Stopwatch pif = new Stopwatch();
 		public static List<IntPtr> ConHost_HWNDs = new List<IntPtr>();
-		public static string[] snipps = new []{ "mahou", "eml" };
+		public static string[] snipps = new []{ "textswitcher", "mahou", "eml" };
 		public static string[] exps = new [] {
+			"Text Switcher — keyboard layout switcher.",
 			"Text Switcher — keyboard layout switcher.",
 			"BladeMight@gmail.com"
 		};
@@ -941,6 +942,7 @@ namespace Mahou {
 //			}
 		}
 		public static List<LastWindow> LastWindows = new List<LastWindow>();
+		static readonly int CurrentProcessId = Process.GetCurrentProcess().Id;
 		public static void EventHookCallback(IntPtr hWinEventHook, uint eventType, IntPtr hwnd, int idObject,
 		                                       int idChild, uint dwEventThread, uint dwmsEventTime) {
 			if (!MahouUI.ENABLED) return;
@@ -968,16 +970,16 @@ namespace Mahou {
 			if (prc != null) procname = prc.ProcessName;
 			var t = new StringBuilder(251);
 			WinAPI.GetWindowText(hwnd, t, 250);
+			bool ownWindowWithoutTitle = pid == CurrentProcessId && t.Length == 0;
 			Logging.Log(()=>"[FOCUS] Hwnd: [" + hwnd.ToString("X") + "] Title: [" + t +
 			            "] ProcessName: [" + procname + "] Class: [" + s + 
-			            "] Layout: [" + hwndLayout + "] Mahou layout: [" + MahouUI.GlobalLayout + "]");
+			            "] Layout: [" + hwndLayout + "] Text Switcher layout: [" + MahouUI.GlobalLayout + "]");
 			if (LastWindows.Count >= 2) {
-				if (string.Equals(procname, "Mahou", StringComparison.OrdinalIgnoreCase)
-				    && string.IsNullOrEmpty(t.ToString())) {
+				if (ownWindowWithoutTitle) {
 					var lw = LastWindows[LastWindows.Count-1];
 					if (string.IsNullOrEmpty(lw.title) && 
 					    (string.Equals(lw.cls, "Shell_TrayWnd", StringComparison.OrdinalIgnoreCase))) {
-						Logging.Log(()=>"[LastWindow] Removing last window, because it was triggered right before showing Mahou menu: " + 
+						Logging.Log(()=>"[LastWindow] Removing the window focused before the tray menu: " +
 						            lw.cls + "/" + lw.hwnd.ToString("X"));
 						LastWindows.RemoveAt(LastWindows.Count-1);
 					}
@@ -985,8 +987,7 @@ namespace Mahou {
 			}
 //			if (string.Equals(s.ToString(), "Shell_TrayWnd", StringComparison.OrdinalIgnoreCase)) {
 //			}
-			if (string.Equals(procname, "Mahou", StringComparison.OrdinalIgnoreCase)
-			     && string.IsNullOrEmpty(t.ToString())) {
+			if (ownWindowWithoutTitle) {
 				Logging.Log(()=>"[LastWindow] Skipping setting last window.");
 			} else {
 				Logging.Log(()=>"[LastWindow] Adding...");
@@ -1033,7 +1034,7 @@ namespace Mahou {
 				if (hwndLayout != MahouUI.GlobalLayout) {
 					DoLater(() => {
 						if (!MahouUI.ENABLED) return;
-						Logging.Log(()=>"[ONEL] > Layout in this window ["+t+"] was different, changing layout to Mahou global layout.");
+						Logging.Log(()=>"[ONEL] > Changing layout in ["+t+"] to the Text Switcher global layout.");
 						ChangeToLayout(hwnd, MahouUI.GlobalLayout);
 			       	 }, 100);
 				}
@@ -1641,7 +1642,7 @@ namespace Mahou {
 		}
 		#region in Snippets expressions 
 		//                                                0         1          2             3         4             5          6                7            8            9            10         11               12           13           14              15             16             17           18        19       20    21      22               23
-		public static readonly string[] expressions = new []{ "__date", "__time", "__version", "__system", "__title", "__keyboard", "__execute", "__cursorhere", "__paste", "__mahouhome", "__delay", "__uppercase", "__convert", "__setlayout", "__selection", "__clearlsnip", "__replace", "__setsnip", "__setlsnip", "__if", "__nif", "__setclipboard", "__sendstring"};
+		public static readonly string[] expressions = new []{ "__date", "__time", "__version", "__system", "__title", "__keyboard", "__execute", "__cursorhere", "__paste", "__textswitcherhome", "__mahouhome", "__delay", "__uppercase", "__convert", "__setlayout", "__selection", "__clearlsnip", "__replace", "__setsnip", "__setlsnip", "__if", "__nif", "__setclipboard", "__sendstring"};
 		static string ExpandSnippetWithExpressions(string expand) {
 			StringBuilder ex, args, raw, err, allraw;
 			ex = new StringBuilder(); args = new StringBuilder(); raw = new StringBuilder(); err = new StringBuilder(); allraw = new StringBuilder();
@@ -1879,6 +1880,7 @@ namespace Mahou {
 					if (Int32.TryParse(args, out d))
 						Thread.Sleep(d);
 					break;
+				case "__textswitcherhome":
 				case "__mahouhome":
 					EXSN_result.Append(MahouUI.nPath);
 					KInputs.MakeInput(KInputs.AddString(MahouUI.nPath));
