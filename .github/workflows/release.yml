@@ -1,0 +1,78 @@
+name: Prepare Text Switcher release
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+.[0-9]+'
+
+permissions:
+  contents: read
+
+jobs:
+  build-jkl:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Build x86 and x64 JKL
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y g++-mingw-w64-i686-posix g++-mingw-w64-x86-64-posix
+          make -C JKL gcc64=x86_64-w64-mingw32-gcc-posix gcc32=i686-w64-mingw32-gcc-posix \
+            rc=x86_64-w64-mingw32-windres rc32=i686-w64-mingw32-windres
+      - uses: actions/upload-artifact@v7
+        with:
+          name: jkl
+          path: JKL/bin/
+          if-no-files-found: error
+
+  build-app:
+    runs-on: windows-2022
+    needs: build-jkl
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: microsoft/setup-msbuild@v3
+      - uses: actions/download-artifact@v8
+        with:
+          name: jkl
+          path: jkl-package
+      - name: Build and verify the release archive
+        shell: pwsh
+        run: |
+          msbuild Mahou/Mahou.csproj /nologo /v:minimal /p:Configuration=Release /p:Platform=AnyCPU /p:DefineConstants=GITHUB_RELEASE
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $appDir = 'Mahou/bin/Release_x86_x64'
+          $version = [Reflection.AssemblyName]::GetAssemblyName((Resolve-Path "$appDir/Mahou.exe")).Version
+          if ($env:GITHUB_REF_NAME -cne "v$version") {
+            throw "Release tag $env:GITHUB_REF_NAME does not match assembly version $version."
+          }
+          $files = @(
+            "$appDir/Mahou.exe", "$appDir/Mahou.exe.config",
+            'jkl-package/jkl.exe', 'jkl-package/jkl.dll',
+            'jkl-package/jklx86.exe', 'jkl-package/jklx86.dll', 'LICENSE.md'
+          )
+          Compress-Archive -LiteralPath $files -DestinationPath TextSwitcher.zip
+      - uses: actions/upload-artifact@v7
+        with:
+          name: text-switcher
+          path: TextSwitcher.zip
+          if-no-files-found: error
+
+  draft-release:
+    runs-on: ubuntu-24.04
+    needs: build-app
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: text-switcher
+      - name: Create a draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" TextSwitcher.zip --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --draft --title "Text Switcher $GITHUB_REF_NAME" --generate-notes

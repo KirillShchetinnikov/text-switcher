@@ -301,7 +301,7 @@ namespace Mahou {
             #endregion
 			#region Updates
 			CheckString("Updates", "LatestCommit", "");
-			CheckString("Updates", "Channel", "Stable");
+			CheckBool("Updates", "CheckAtStartup", "true");
 			CheckString("Updates", "Delay", "5");
 			#endregion
 			#region Language Panel
@@ -569,8 +569,6 @@ namespace Mahou {
             CheckBool("Functions", "TrayFlags", "true");
             CheckBool("Functions", "CapsLockTimer", "false");
             CheckBool("Functions", "Logging", "false");
-            CheckBool("Functions", "SilentUpdate", "false");
-            CheckBool("Functions", "StartupUpdatesCheck", "false");
             CheckBool("Functions", "ScrollTip", "false");
             CheckBool("Functions", "ConvertSelectionLayoutSwitchingPlus", "false");
             CheckBool("Functions", "AddOneEnterToLastWord", "false");

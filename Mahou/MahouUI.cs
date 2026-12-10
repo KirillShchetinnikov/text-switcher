@@ -38,18 +38,14 @@ namespace Mahou {
 						   TrEnabled, TrBorderAero, OnceSpecific, WriteInputHistory, ExcludeCaretLD, UsePaste,
 						   WriteInputHistoryByDate, WriteInputHistoryHourly, MahouMM = false,
 						   hk_result, multi_continue = true, ZxZ = true, configs_loading, AutoSwitchUsePaste;
-		static string[] UpdInfo;
 		public static List<int> HKBlockAlt = new List<int>();
 		public static bool BlockAltUpNOW = false;
-		static bool updating, was, isold = true, checking, snip_checking, as_checking, check_ASD_size = true;
+		static bool snip_checking, as_checking, check_ASD_size = true;
 		public static bool ENABLED = true, reload_snip = false;
 		#region Timers
 		static Timer overlay_excluder;
 		static Timer tmr = new Timer();
-		static Timer old = new Timer();
 		static Timer stimer = new Timer();
-		static Timer animate = new Timer();
-		static Timer showUpdWnd = new Timer();
 		public Timer ICheck = new Timer();
 		public Timer ScrlCheck = new Timer();
 		public Timer crtCheck = new Timer();
@@ -72,10 +68,9 @@ namespace Mahou {
 		#endregion
 		static uint lastTrayFlagLayout = 0;
 		public static Bitmap FLAG, ITEXT;
-		static int progress = 0, _progress = 0;
 		public string SnippetsExpandType = "", SnippetsExpKeyOther = "";
 		int titlebar = 12;
-		public static int AtUpdateShow, SpecKeySetCount, SnippetsCount, AutoSwitchCount, TrSetCount, InputHistoryBackSpaceWriteType;
+		public static int SpecKeySetCount, SnippetsCount, AutoSwitchCount, TrSetCount, InputHistoryBackSpaceWriteType;
 		public int DoubleHKInterval = 200, SelectedTextGetMoreTriesCount, DelayAfterBackspaces, NCRSetsCount;
 		#region Temporary variables
 		/// <summary> Translate Panel Colors</summary>
@@ -204,7 +199,6 @@ namespace Mahou {
 		public static bool AutoSwitchDictionaryTooBig = false;
 		public static Point LDC_lp = new Point(0,0);
 		public static int LD_MouseSkipMessagesCount = 0;
-		System.Threading.Thread uche;
 		public static List<IntPtr> PERSISTENT_LAYOUT1_HWNDs = new List<IntPtr>(); 
 		public static List<IntPtr> NOT_PERSISTENT_LAYOUT1_HWNDs = new List<IntPtr>(); 
 		public static List<IntPtr> PERSISTENT_LAYOUT2_HWNDs = new List<IntPtr>(); 
@@ -259,42 +253,6 @@ namespace Mahou {
 			Text = "Mahou " + Assembly.GetExecutingAssembly().GetName().Version;
 			#endif
 			RegisterHotkeys();
-			//Background startup check for updates
-			if (MMain.MyConfs.ReadBool("Functions", "StartupUpdatesCheck")) {
-				uche = new System.Threading.Thread(StartupCheck);
-				uche.Name = "Startup Check";
-				uche.Start();
-				showUpdWnd.Tick += (_, __) => {
-					Logging.Log(()=>"Checking: " + AtUpdateShow);
-					if (AtUpdateShow == 1) {
-						if (MMain.MyConfs.ReadBool("Functions", "SilentUpdate")) {
-							Btn_DownloadUpdateClick((object)0, new EventArgs());
-							Logging.Log(()=>"Silent UPDATE!");
-						}
-						else {
-							tabs.SelectedIndex = tabs.TabPages.IndexOf(tab_updates);
-							SetUInfo();
-							Visible = TopMost = true;
-							grb_DownloadUpdate.Enabled = true;
-							btn_DownloadUpdate.PerformClick();
-						}
-						showUpdWnd.Stop();
-						showUpdWnd.Dispose();
-					}
-					if (AtUpdateShow == 2) {
-						Logging.Log(()=>"No new version updates found.");
-						showUpdWnd.Stop();
-						showUpdWnd.Dispose();
-					}
-					if (AtUpdateShow == 3) {
-						Logging.Log(()=>"Network error.", 1);
-						showUpdWnd.Stop();
-						showUpdWnd.Dispose();
-					}
-				};
-				showUpdWnd.Interval = 1000;
-				showUpdWnd.Start();
-			} else { showUpdWnd.Dispose(); }
 			DPISCALE(this);
 			Memory.Flush();
 		}
@@ -1215,8 +1173,7 @@ namespace Mahou {
 				MMain.MyConfs.Write("Functions", "AddOneEnterToLastWord", chk_Add1NL.Checked.ToString());
 				MMain.MyConfs.Write("Functions", "ConvertSelectionLayoutSwitchingPlus", chk_CSLayoutSwitchingPlus.Checked.ToString());
 				MMain.MyConfs.Write("Functions", "ScrollTip", chk_HighlightScroll.Checked.ToString());
-				MMain.MyConfs.Write("Functions", "StartupUpdatesCheck", chk_StartupUpdatesCheck.Checked.ToString());
-				MMain.MyConfs.Write("Functions", "SilentUpdate", chk_SilentUpdate.Checked.ToString());
+				MMain.MyConfs.Write("Updates", "CheckAtStartup", chk_StartupUpdatesCheck.Checked.ToString());
 				MMain.MyConfs.Write("Functions", "Logging", chk_Logging.Checked.ToString());
 				MMain.MyConfs.Write("Functions", "TrayFlags", (cbb_TrayDislpayType.SelectedIndex == 1).ToString());
 				MMain.MyConfs.Write("Functions", "TrayText", (cbb_TrayDislpayType.SelectedIndex == 2).ToString());
@@ -1761,8 +1718,7 @@ namespace Mahou {
 			Add1NL = chk_Add1NL.Checked = MMain.MyConfs.ReadBool("Functions", "AddOneEnterToLastWord");
 			ConvertSelectionLSPlus = chk_CSLayoutSwitchingPlus.Checked = MMain.MyConfs.ReadBool("Functions", "ConvertSelectionLayoutSwitchingPlus");
 			ScrollTip = chk_HighlightScroll.Checked = MMain.MyConfs.ReadBool("Functions", "ScrollTip");
-			chk_StartupUpdatesCheck.Checked = MMain.MyConfs.ReadBool("Functions", "StartupUpdatesCheck");
-			chk_SilentUpdate.Checked = MMain.MyConfs.ReadBool("Functions", "SilentUpdate");
+			chk_StartupUpdatesCheck.Checked = MMain.MyConfs.ReadBool("Updates", "CheckAtStartup");
 			latest_save_dir = nPath;
 			if (LoggingEnabled) 
 				MMain._logTimer.Change(300, 0);
@@ -2243,7 +2199,6 @@ namespace Mahou {
 		/// </summary>
 		void RefreshComboboxes() {
 			cbb_AutostartType.SelectedIndex = AutoStartAsAdmin ? 1 : 0;
-			cbb_UpdatesChannel.SelectedIndex = cbb_UpdatesChannel.Items.IndexOf(MMain.MyConfs.Read("Updates", "Channel"));
 			MMain.locales = Locales.AllList();
 			MMain.RefreshLCnMID();
 			cbb_BackSpaceType.Items.Clear();
@@ -2358,7 +2313,6 @@ namespace Mahou {
 			else 
 				chk_CSLayoutSwitching.ForeColor = chk_CSLayoutSwitchingPlus.ForeColor = chk_OneLayoutWholeWord.ForeColor;
 			lbl_TrayDislpayType.Enabled = cbb_TrayDislpayType.Enabled = chk_TrayIcon.Checked;
-			chk_SilentUpdate.Enabled = chk_StartupUpdatesCheck.Checked;
 			lnk_OpenHistory.Enabled = lbl_BackSpaceType.Enabled = cbb_BackSpaceType.Enabled = chk_WriteInputHistory.Checked;
 			lnk_OpenLogs.Enabled = chk_Logging.Checked;
 			// Sync tab
@@ -3075,7 +3029,6 @@ DEL """+restartMahouPath + @"""";
 			ScrlCheck.Stop();
 			res.Stop();
 			resC.Stop();
-			old.Stop();
 			capsCheck.Stop();
 			flagsCheck.Stop();
 			persistentLayout1Check.Stop();
@@ -3091,7 +3044,6 @@ DEL """+restartMahouPath + @"""";
 			persistentLayout1Check = new Timer();
 			persistentLayout2Check = new Timer();
 			langPanelRefresh = new Timer();
-			old = new Timer();
 			KMHook.doublekey = new Timer();
 			#endregion
 			crtCheck.Interval = MMain.MyConfs.ReadInt("Timings", "LangTooltipForCaretRefreshRate");
@@ -3180,10 +3132,7 @@ DEL """+restartMahouPath + @"""";
 			flagsCheck.Interval = MMain.MyConfs.ReadInt("Timings", "FlagsInTrayRefreshRate");
 			flagsCheck.Tick += (_,__) => RefreshAllIcons();			
 			titlebar = RectangleToScreen(ClientRectangle).Top - Top;
-			animate.Interval = 2500;
 			tmr.Interval = 3000;
-			old.Interval = 7500;
-			old.Tick += (_, __) => { isold = !isold; };	
 			persistentLayout1Check.Interval = MMain.MyConfs.ReadInt("PersistentLayout", "Layout1CheckInterval");
 			persistentLayout2Check.Interval = MMain.MyConfs.ReadInt("PersistentLayout", "Layout2CheckInterval");
 			persistentLayout1Check.Tick += (_, __) => PersistentLayoutCheck(PersistentLayout1Processes, MAIN_LAYOUT1);
@@ -3664,19 +3613,14 @@ DEL """+restartMahouPath + @"""";
 				LLHook.UnSet();
 			MMain.mahou.UnregisterHotkeys(noglobal);
 			MMain.rif.RegisterRawInputDevices(IntPtr.Zero, WinAPI.RawInputDeviceFlags.Remove);
-			if (uche != null)
-				uche.Abort();
 			if (tmr != null) { tmr.Stop(); tmr.Dispose(); }
-			if (old != null) { old.Stop(); old.Dispose(); }
 			if (res != null) { res.Stop(); res.Dispose(); }
 			if (resC != null) { resC.Stop(); resC.Dispose(); }
 			if (stimer != null) { stimer.Stop(); stimer.Dispose(); }
 			if (ICheck != null) { ICheck.Stop(); ICheck.Dispose(); }
-			if (animate != null) { animate.Stop(); animate.Dispose(); }
 			if (crtCheck != null) { crtCheck.Stop(); crtCheck.Dispose(); }
 			if (ScrlCheck != null) { ScrlCheck.Stop(); ScrlCheck.Dispose(); }
 			if (capsCheck != null) { capsCheck.Stop(); capsCheck.Dispose(); }
-			if (showUpdWnd != null) { showUpdWnd.Stop(); showUpdWnd.Dispose(); }
 			if (flagsCheck != null) { flagsCheck.Stop(); flagsCheck.Dispose(); }
 			if (langPanelRefresh != null) { langPanelRefresh.Stop(); langPanelRefresh.Dispose(); }
 			if (persistentLayout1Check != null) { persistentLayout1Check.Stop(); persistentLayout1Check.Dispose(); }
@@ -4362,25 +4306,6 @@ DEL """+restartMahouPath + @"""";
 				Logging.Log(()=>"Error updating set controls: " + setIndex + " key: " + keyCode + " mods: " + modifiers, 1);
 			}
 		}
-		void DeleteOrMove(string file) {
-			try {
-				File.Delete(file);
-				Logging.Log(()=>"Deleting file ["+file+"] succeeded.");
-			} catch {
-				Logging.Log(()=>"Deleting file [" + file + "] not succeeded, trying to move.", 2);
-				try {
-					var name = Guid.NewGuid().ToString("n").Substring(0, 8);
-					var d = Path.GetDirectoryName(file);
-					var trash = Path.Combine(d, "trash");
-					if (!Directory.Exists(trash))
-						Directory.CreateDirectory(trash);
-					var f = Path.Combine(trash, name);
-					File.Move(file, f);
-				} catch (Exception e) {
-					Logging.Log(()=>"Unexpected error happened when trying to move file, details:\r\n" + e.Message + "\r\n" + e.StackTrace, 1);
-				}
-			}
-		}
 		void DeleteTrash() {
 			var trash = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "trash");
 			try {
@@ -4392,19 +4317,6 @@ DEL """+restartMahouPath + @"""";
 				}
 			} catch (Exception e) { 
 				Logging.Log(()=>"Error deleting trash directory, details:\r\n" + e.Message + "\r\n" + e.StackTrace, 2);
-			}
-		}
-		void  DeleteOldJKL() {
-			if (jklXHidServ.jklExist()) {
-				var jkl = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "jkl");
-				if (jklXHidServ.jklFEX[0])
-					DeleteOrMove(jkl+".exe");
-				if (jklXHidServ.jklFEX[1])
-					DeleteOrMove(jkl+".dll");
-				if (jklXHidServ.jklFEX[2])
-					DeleteOrMove(jkl+"x86.exe");
-				if (jklXHidServ.jklFEX[3])
-					DeleteOrMove(jkl+"x86.dll");
 			}
 		}
 		void ShowContextMenuUnderMouse() {
@@ -4494,66 +4406,6 @@ DEL """+restartMahouPath + @"""";
 			WinAPI.SetForegroundWindow(MMmenu.Handle);
 		}
 		#region Updates functions
-		void wc_DownloadProgressChanged(object sender, DownloadProgressChangedEventArgs e) {
-			if (isold)
-				_progress = e.ProgressPercentage;
-			prb_UpdateDownloadProgress.Value = progress = e.ProgressPercentage;
-			//Below in "if" is AUTO-UPDATE feature ;)
-			if (e.ProgressPercentage == 100 && !was) {
-				Logging.Log(()=>"Download of Mahou update [" + UpdInfo[3] +"] finished.");
-				int MahouPID = Process.GetCurrentProcess().Id;
-				//Downloaded archive
-				var arch = Regex.Match(UpdInfo[3], @"[^\\\/]+$").Groups[0].Value;
-				PreExit();
-				DeleteOldJKL();
-				//Batch script to create other script o.0,
-				//which shutdown running Mahou,
-				//delete old version,
-				//unzip downloaded one, and start it.
-				var silent = MMain.MyConfs.ReadBool("Functions", "SilentUpdate");
-				var UpdateMahou =
-					@"@ECHO OFF
-chcp 65001
-SET MAHOUDIR=" + AppDomain.CurrentDomain.BaseDirectory + @"
-SET Mahou=" + AppDomain.CurrentDomain.FriendlyName + @"
-TASKKILL /PID " + MahouPID + @" /F
-TASKKILL /IM %Mahou% /F
-set i=1
-:loop
-DEL /Q /F /A ""%MAHOUDIR%%Mahou%""
-set /a i=%i%+1
-if %i% == 333 goto continue
-if not exist ""%MAHOUDIR%%Mahou%"" goto continue
-goto loop
-:continue
-echo %i%
-ECHO x0 = replace(Wscript.Arguments(0), ""\\"", ""\"") > ""%TEMP%\unzip.vbs""
-ECHO x1 = replace(Wscript.Arguments(1), ""\\"", ""\"") >> ""%TEMP%\unzip.vbs""
-ECHO With CreateObject(""Shell.Application"") >> ""%TEMP%\unzip.vbs""
-ECHO    .NameSpace(x1).CopyHere .NameSpace(x0).items, 20 >> ""%TEMP%\unzip.vbs""
-ECHO End With >> ""%TEMP%\unzip.vbs""
-
-CSCRIPT ""%TEMP%\unzip.vbs"" ""%TEMP%\" + arch + @""" ""%MAHOUDIR%""
-
-START """" ""%MAHOUDIR%Mahou.exe"" "+ (!silent ? "\"_!_updated_!_\"" : "\"_!_silent_updated_!_\"") + @"
-DEL /Q /F /A ""%TEMP%\" + arch + @"""
-DEL /Q /F /A ""%TEMP%\unzip.vbs""
-DEL /Q /F /A ""%TEMP%\UpdateMahou.cmd""";
-				//Save Batch script
-				Logging.Log(()=>"Writing update script.");
-				var fn = Path.Combine(Path.GetTempPath(), "UpdateMahou.cmd");
-				File.WriteAllText(fn, UpdateMahou);
-				var piUpdateMahou = new ProcessStartInfo();
-				piUpdateMahou.FileName = fn;
-				//Make UpdateMahou.cmd's startup hidden
-				piUpdateMahou.WindowStyle = ProcessWindowStyle.Hidden;
-				//Start updating(unzipping)
-				Logging.Log(()=>"Starting update script.");
-				Process.Start(piUpdateMahou);
-				was = true;
-				ExitProgram();
-			}
-		}
 		string getASD_RemoteSize(bool InZip = false) {
 			try {
 				if (InZip) {
@@ -4696,7 +4548,7 @@ DEL ""ExtractASD.cmd""";
 				tmr.Start();
 			}
 		}
-		static Regex rx = new Regex(@"\\u([a-fA-f0-9]{4})", RegexOptions.Compiled);
+		static Regex rx = new Regex(@"\\u([a-fA-F0-9]{4})", RegexOptions.Compiled);
 		public static string UnescapeUnicode(string x) {
 			if (!x.Contains("\\u")) return x;
 		    var rep = rx.Replace(x, a => ((char)int.Parse(a.Groups[1].Value, System.Globalization.NumberStyles.HexNumber)).ToString()
@@ -4707,60 +4559,6 @@ DEL ""ExtractASD.cmd""";
 		static string trimlr(string t, int c=1) {
 			if (t.Length <= c) return "";
 			return t.Substring(c,t.Length-(c+1));
-		}
-		/// <summary>
-		/// Gets update info, and sets it to static [UpdInfo] string.
-		/// </summary>
-		void GetUpdateInfo() {
-			var Info = new string[5] {"","","","",""} ; // Update info
-			var api = "https://gitea.com/api/v1/repos/BladeMight/Mahou/releases";
-			var url = api+"/latest";
-			var beta = MMain.MyConfs.Read("Updates", "Channel") != "Stable";
-			if (beta) {
-				url = api+"/tags/latest-commit";
-			}
-			var data = getResponce(url);
-			if (!String.IsNullOrEmpty(data)) {
-//				Debug.WriteLine(data);
-				var a = new Auri(data);
-				var Title = trimlr(a["name"]);
-				var Description = trimlr(a["body"]);
-				// cosmetics
-				Description = Description.Replace(":memo:", "📝").Replace(":gem:", "💎").Replace(":bug:", "🐛")
-						   				 .Replace(":speech_balloon:", "💬").Replace(":rocket:", "🚀");
-				Description = Regex.Unescape(Description);
-				var Version = trimlr(a["tag_name"]);
-				var aa = new Auri(a["assets"]);
-				var Lindex = "0";
-				var Commit = "";
-				if (beta) {
-					Lindex = "7";
-					Commit = Regex.Match(Title, @".*\[([a-fA-F0-9]{7})\]").Groups[1].Value;
-				}
-				var Link = trimlr(new Auri(aa["^"+Lindex])["browser_download_url"]);
-				Debug.WriteLine(Title);
-				Debug.WriteLine(Description);
-				Debug.WriteLine(Version);
-				Debug.WriteLine(Commit);
-				Debug.WriteLine(Link);
-				Info[0] = Title;
-				Info[1] = UnescapeUnicode(Description);
-				Info[2] = Version;
-				Info[3] = Link;
-				if (!String.IsNullOrEmpty(Commit))
-					Info[4] = Commit;
-				Logging.Log(()=>"Check for updates succeded, GitHub "+ (beta ? ("commit:"+ Commit) : ("version: " + Version)) + ".");
-			} else {
-				Logging.Log(()=>"Check for updates failed, error above.", 1);
-				Info = new string[]{
-						MMain.Lang[Languages.Element.Error],
-						MMain.Lang[Languages.Element.NetError],
-						MMain.Lang[Languages.Element.Error],
-						MMain.Lang[Languages.Element.Error],
-						MMain.Lang[Languages.Element.Error]
-				};
-			}
-			UpdInfo = Info;
 		}
 		/// <summary>
 		/// Creates proxy from proxy controls(server/name/pass) text.
@@ -4785,61 +4583,6 @@ DEL ""ExtractASD.cmd""";
 			if (!String.IsNullOrEmpty(txt_ProxyLogin.Text) || !String.IsNullOrEmpty(txt_ProxyPassword.Text))
 				myProxy.Credentials = new NetworkCredential(txt_ProxyLogin.Text, txt_ProxyPassword.Text); 
 			return myProxy;
-		}
-		/// <summary>
-		/// Check for updates at Mahou startup.
-		/// </summary>
-		public void StartupCheck() {
-			Logging.Log(()=>"Startup check for updates.");
-			var update_delay = MMain.MyConfs.ReadInt("Updates", "Delay");
-			if (update_delay <= 0) update_delay = 1;
-			Logging.Log(()=>"[UPD] > Delaying updates by " + update_delay +"s.");
-			System.Threading.Thread.Sleep(update_delay*1000);
-			GetUpdateInfo();
-			SetUInfo();
-			bool silent = MMain.MyConfs.ReadBool("Functions", "SilentUpdate");
-			Debug.WriteLine(UpdInfo[2]);
-			try {
-				if ((UpdInfo[2] == "latest-commit" || MMain.MyConfs.Read("Updates", "Channel") != "Stable") ?
-				    MMain.MyConfs.Read("Updates", "LatestCommit") != UpdInfo[4] :
-				    flVersion("v" + Application.ProductVersion) < flVersion(UpdInfo[2])) {
-					Logging.Log(()=>"New version available, " + (!silent ? "showing dialog..." : "silent updating..."));
-					if (silent)
-						AtUpdateShow = 1;
-					else {
-						if (UpdInfo[0] != MMain.Lang[Languages.Element.Error]) {
-							var fx = new Form() { TopMost = false, Visible = false };
-							if (MessageBox.Show(fx, UpdInfo[1].Substring(0, ((UpdInfo[1].Length > 640) ? 640 : UpdInfo[1].Length)) +"...\n"+UpdInfo[3], UpdInfo[0],
-								     MessageBoxButtons.OKCancel, MessageBoxIcon.Question) == System.Windows.Forms.DialogResult.OK) {
-								AtUpdateShow = 1;
-							} else { AtUpdateShow = 2; }
-							fx.Dispose();
-						} else {
-							AtUpdateShow = 3;
-						}
-					}
-				} else
-					AtUpdateShow = 2; // No Updates
-			} catch(Exception e) {
-				Logging.Log(()=>"Unexpected error: \n" + e.Message +"\n" + e.StackTrace);
-				AtUpdateShow = 3;
-			}
-		}
-		/// <summary>
-		/// Sets UI info controls(version/title/description) text.
-		/// </summary>
-		void SetUInfo() {
-			if (MMain.mahou == null) return;
-//			this.grb_MahouReleaseTitle.Invoke((MethodInvoker)delegate {
-			    MMain.mahou.grb_MahouReleaseTitle.Text = UpdInfo[0];
-//			});
-//			this.txt_UpdateDetails.Invoke((MethodInvoker)delegate {
-			    MMain.mahou.txt_UpdateDetails.Text = UpdInfo[1];
-//			});
-//			this.btn_DownloadUpdate.Invoke((MethodInvoker)delegate {
-               	MMain.mahou.btn_DownloadUpdate.Text = MMain.Lang[Languages.Element.DownloadUpdate]; // Restore download button text
-			    MMain.mahou.btn_DownloadUpdate.Text = Regex.Replace(MMain.mahou.btn_DownloadUpdate.Text, @"\<.+?\>", UpdInfo[2]);
-//			});
 		}
 		void UpdateSnippetCountLabel(string snippets, Label target, bool isSnip = true) {
 			if (!isSnip && string.IsNullOrEmpty(snippets)) { return; }
@@ -4901,7 +4644,6 @@ DEL ""ExtractASD.cmd""";
 			chk_CSLayoutSwitchingPlus.Text = MMain.Lang[Languages.Element.ConvertSelectionLSPlus];
 			chk_HighlightScroll.Text = MMain.Lang[Languages.Element.HighlightScroll];
 			chk_StartupUpdatesCheck.Text = MMain.Lang[Languages.Element.UpdatesCheck];
-			chk_SilentUpdate.Text = MMain.Lang[Languages.Element.SilentUpdate];
 			chk_Logging.Text = MMain.Lang[Languages.Element.Logging];
 			chk_CapsLockDTimer.Text = MMain.Lang[Languages.Element.CapsTimer];
 			lbl_TrayDislpayType.Text = MMain.Lang[Languages.Element.DisplayInTray];
@@ -5070,17 +4812,17 @@ DEL ""ExtractASD.cmd""";
 			#endregion
 			#region Updtaes
 			btn_CheckForUpdates.Text = MMain.Lang[Languages.Element.CheckForUpdates];
-			btn_DownloadUpdate.Text = MMain.Lang[Languages.Element.UpdateMahou];
+			RefreshReleaseDownloadButton();
 			grb_DownloadUpdate.Text = MMain.Lang[Languages.Element.DownloadUpdate];
 			grb_ProxyConfig.Text = MMain.Lang[Languages.Element.ProxyConfig];
 			lbl_ProxyServerPort.Text = MMain.Lang[Languages.Element.ProxyServer];
 			lbl_ProxyLogin.Text = MMain.Lang[Languages.Element.ProxyLogin];
 			lbl_ProxyPassword.Text = MMain.Lang[Languages.Element.ProxyPass];
-			lbl_UpdateChannel.Text = MMain.Lang[Languages.Element.UpdatesChannel];
 			#endregion
 			#region About
 			btn_DebugInfo.Text = MMain.Lang[Languages.Element.DbgInf];
-			lnk_Site.Text = MMain.Lang[Languages.Element.Site];
+			lnk_License.Text = MMain.Lang[Languages.Element.SourceLicense];
+			lnk_Issues.Text = MMain.Lang[Languages.Element.ReportIssue];
 			lnk_Releases.Text = MMain.Lang[Languages.Element.Releases];
 			txt_Help.Text = MMain.Lang[Languages.Element.Mahou] + "\r\n" + MMain.Lang[Languages.Element.About];
 			#endregion
@@ -5234,20 +4976,6 @@ DEL ""ExtractASD.cmd""";
 			HelpMeUnderstand.ToolTipTitle = e.AssociatedControl.Text;
 		}
 		#endregion
-		/// <summary>
-		/// Converts Mahou version string to float.
-		/// </summary>
-		/// <param name="ver">Mahou version string.</param>
-		/// <returns>float</returns>
-		public static float flVersion(string ver) {
-			var justdigs = Regex.Replace(ver, "\\D", "");
-			float fl = 0.0f;
-			if (justdigs.Length > 2) {
-				var strfl = justdigs[0] + "." + justdigs.Substring(1);
-				float.TryParse(strfl, out fl);
-			}
-			return fl;
-		}
 		#endregion
 		#region Links
 		static void __lopen(string file, string type, bool dir = false, bool copy = false) {
@@ -5274,19 +5002,19 @@ DEL ""ExtractASD.cmd""";
 			__lopen(Logging.log, "txt", e.Button == MouseButtons.Right);
 		}
 		void Lnk_RepositoryLinkClicked(object sender, LinkLabelLinkClickedEventArgs e) {
-			__lopen("https://gitea.com/BladeMight/Mahou", "http", false, e.Button == MouseButtons.Right);
+			__lopen(ReleaseUpdate.Repository, "http", false, e.Button == MouseButtons.Right);
 		}
-		void Lnk_SiteLinkClicked(object sender, LinkLabelLinkClickedEventArgs e) {
-			__lopen("https://gitea.com/BladeMight/Mahou/", "http", false, e.Button == MouseButtons.Right);
+		void Lnk_ReadmeLinkClicked(object sender, LinkLabelLinkClickedEventArgs e) {
+			__lopen(ReleaseUpdate.Repository + "#readme", "http", false, e.Button == MouseButtons.Right);
 		}
-		void Lnk_WikiLinkClicked(object sender, LinkLabelLinkClickedEventArgs e) {
-			__lopen("https://gitea.com/BladeMight/Mahou/wiki", "http", false, e.Button == MouseButtons.Right);
+		void Lnk_LicenseLinkClicked(object sender, LinkLabelLinkClickedEventArgs e) {
+			__lopen(ReleaseUpdate.Repository + "/blob/main/LICENSE.md", "http", false, e.Button == MouseButtons.Right);
 		}
 		void Lnk_ReleasesLinkClicked(object sender, LinkLabelLinkClickedEventArgs e) {
-			__lopen("https://gitea.com/BladeMight/Mahou/releases", "http", false, e.Button == MouseButtons.Right);
+			__lopen(ReleaseUpdate.Repository + "/releases", "http", false, e.Button == MouseButtons.Right);
 		}
-		void Lnk_EmailLinkClicked(object sender, LinkLabelLinkClickedEventArgs e) {
-			__lopen("mailto:BladeMight@gmail.com", "mailto", false, e.Button == MouseButtons.Right);
+		void Lnk_IssuesLinkClicked(object sender, LinkLabelLinkClickedEventArgs e) {
+			__lopen(ReleaseUpdate.Repository + "/issues", "http", false, e.Button == MouseButtons.Right);
 		}
 		void Lnk_pluginLinkClicked(object sender, LinkLabelLinkClickedEventArgs e) {
 			__lopen("https://gitea.com/BladeMight/MahouCaretDisplayServer", "http", false, e.Button == MouseButtons.Right);
@@ -6017,111 +5745,6 @@ DEL ""ExtractASD.cmd""";
 			if (fntd.ShowDialog() == DialogResult.OK)
 				btn.Font = fntd.Font;
 		}
-		void Btn_CheckForUpdatesClick(object sender, EventArgs e) {
-			if (!checking) {
-				checking = true;
-				var btChkTextWas = btn_CheckForUpdates.Text;
-				btn_CheckForUpdates.Text = MMain.Lang[Languages.Element.Checking];
-				UpdInfo = null;
-				GetUpdateInfo();
-				tmr.Tick += (_, __) => {;
-					btn_CheckForUpdates.Text = btChkTextWas;
-					SetUInfo();
-					checking = false;
-					tmr.Interval = 3000;
-					tmr.Stop();
-				};
-				tmr.Interval = 1900;
-				if (UpdInfo[2] == MMain.Lang[Languages.Element.Error]) {
-					tmr.Interval = 1000;
-					tmr.Start();
-				} else {
-					if (cbb_UpdatesChannel.SelectedIndex != 0) {
-						if (MMain.MyConfs.Read("Updates", "LatestCommit") != UpdInfo[4]) {
-							btn_CheckForUpdates.Text = MMain.Lang[Languages.Element.TimeToUpdate];
-							tmr.Start();
-							SetUInfo();
-							grb_DownloadUpdate.Enabled = true;
-						} else {
-							btn_CheckForUpdates.Text = MMain.Lang[Languages.Element.YouHaveLatest];
-							tmr.Start();
-							grb_DownloadUpdate.Enabled = false;
-							SetUInfo();
-						}
-					}
-					else if (flVersion("v" + Application.ProductVersion) <
-					   flVersion(UpdInfo[2]) || this.Text.Contains("dev")) {
-						btn_CheckForUpdates.Text = MMain.Lang[Languages.Element.TimeToUpdate];
-						tmr.Start();
-						SetUInfo();
-						grb_DownloadUpdate.Enabled = true;
-					} else {
-						btn_CheckForUpdates.Text = MMain.Lang[Languages.Element.YouHaveLatest];
-						tmr.Start();
-						grb_DownloadUpdate.Enabled = false;
-						SetUInfo();
-					}
-				}
-			}
-		}
-		void Btn_DownloadUpdateClick(object sender, EventArgs e) {
-			if (!updating && UpdInfo != null) {
-				updating = true;
-				//Downloads latest Mahou
-				using (var wc = new WebClient()) {
-					wc.DownloadProgressChanged += wc_DownloadProgressChanged;
-					wc.Headers[HttpRequestHeader.UserAgent] = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
-					wc.DownloadFileCompleted += (s, ee) => {
-					    if (ee.Error != null) {
-					        Logging.Log(()=>"Download failed: " + ee.Error.ToString(), 1);
-						}
-					};
-					// Gets filename from url
-					var BDMText = btn_DownloadUpdate.Text;
-					var fn = Regex.Match(UpdInfo[3], @"[^\\\/]+$").Groups[0].Value;
-					if (!String.IsNullOrEmpty(txt_ProxyServerPort.Text)) {
-						wc.Proxy = MakeProxy();
-					}
-					if (UpdInfo.Length > 4)
-						MMain.MyConfs.WriteSave("Updates", "LatestCommit", UpdInfo[4]);
-					else MMain.MyConfs.WriteSave("Updates", "LatestCommit", "Downgraded to Stable");
-					Logging.Log(()=>"Downloading Mahou update: "+UpdInfo[3]);
-					try {
-						wc.DownloadFileAsync(new Uri(UpdInfo[3]), Path.Combine(Path.GetTempPath(), fn));
-						btn_DownloadUpdate.Text = "Downloading " + fn;
-						animate.Tick += (_, __) => { btn_DownloadUpdate.Text += "."; };
-						animate.Start();
-						btn_DownloadUpdate.Enabled = false;
-						tmr.Tick += (_, __) => {
-							// Checks if progress changed?
-							if (progress == _progress) {
-								old.Stop();
-								isold = true;
-								btn_DownloadUpdate.Enabled = true;
-								animate.Stop();
-								prb_UpdateDownloadProgress.Value = progress = _progress = 0;
-								wc.CancelAsync();
-								updating = false;
-								btn_DownloadUpdate.Text = "Error...";
-								tmr.Tick += (o, oo) => {
-									btn_DownloadUpdate.Text = BDMText;
-									tmr.Stop();
-								};
-								tmr.Interval = 3000;
-								tmr.Start();
-							} else {
-								tmr.Stop();
-							}
-						};
-						old.Start();
-						tmr.Interval = 15000;
-						tmr.Start();
-					} catch(Exception ex) {
-						Logging.Log(()=>"Download update error: "+ ex.Message + Environment.NewLine+ex.StackTrace, 1);
-					}
-				}
-			}
-		}
 		void MahouUIDeactivate(object sender, EventArgs e) {
 			RegisterHotkeys();
 		}
@@ -6150,9 +5773,6 @@ DEL ""ExtractASD.cmd""";
 					ToggleDependentControlsEnabledState();
 				}
 			}
-		}
-		void Cbb_UpdatesChannelSelectedIndexChanged(object sender, EventArgs e) {
-			MMain.MyConfs.WriteSave("Updates", "Channel", (sender as ComboBox).SelectedItem.ToString());
 		}
 		void Txt_AutoSwitchDictionaryTextChanged(object sender, EventArgs e) {
 			if (!AutoSwitchDictionaryTooBig && !txt_AutoSwitchDictionary.ReadOnly)

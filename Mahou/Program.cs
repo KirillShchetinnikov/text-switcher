@@ -7,6 +7,27 @@ using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 namespace Mahou
 {
+	static class Program {
+		[STAThread]
+		static void Main(string[] args) {
+			// The separate updater process must not initialize the tray, keyboard hooks or settings.
+			if (ReleaseUpdate.RunInstaller(args))
+				return;
+			string stage = null;
+			int installerId = 0;
+			bool signalReady = false;
+			if (args.Length >= 4 && args[0] == ReleaseUpdate.StartupFlag &&
+			    Int32.TryParse(args[2], out installerId) && (args[3] == "ready" || args[3] == "cleanup")) {
+				stage = args[1];
+				signalReady = args[3] == "ready";
+				var remaining = new string[args.Length - 4];
+				Array.Copy(args, 4, remaining, 0, remaining.Length);
+				args = remaining;
+			}
+			MMain.Run(args, stage, installerId, signalReady);
+		}
+	}
+
 	class MMain {
 		#region DLLs
 		[DllImport("user32.dll")]
@@ -36,11 +57,12 @@ namespace Mahou
 		public static bool C_SWITCH = false;
 		public static IntPtr MAHOU_HANDLE;
 		public static RawInputForm rif;
+		internal static string[] StartupArguments { get; private set; }
 		public static System.Threading.Timer _logTimer = new System.Threading.Timer((_) => { try { Logging.UpdateLog(); } catch (Exception e) { Logging.Log(()=>"Error updating log, details:\r\n" + e.Message);}}, null, 20, 300);
 		public static List<string> lcnmid = new List<string>();
 		#endregion
-		[STAThread] //DO NOT REMOVE THIS
-        public static void Main(string[] args) {
+		internal static void Run(string[] args, string updateStage, int installerId, bool signalReady) {
+			StartupArguments = args;
 			Application.EnableVisualStyles(); // at first enable styles.
 			SetProcessDPIAware();
 			//Catch any error during program runtime
@@ -114,10 +136,6 @@ namespace Mahou
 						MahouUI.InitLanguage();
 						MyConfs.WriteSave("Layouts", "SpecificLayout1", Lang[Languages.Element.SwitchBetween]);
 						MyConfs.WriteSave("FirstStart", "First", "False");
-						#if GITHUB_RELEASE
-						#else
-						MyConfs.WriteSave("Updates", "Channel", "LatestCommit(Beta)");
-						#endif
 						MyConfs.WriteSave("Timings", "ExcludedPrograms", "LA.exe SomeProg.exe");
 					}
 				} else {
@@ -169,6 +187,16 @@ namespace Mahou
 				MahouUI.GlobalLayout = MahouUI.currentLayout = Locales.GetCurrentLocale();
 				Logging.Log(()=>"Starting dedicated keyboard events processing thread...");
 				Threads.Run(KMHook.ListenKeyboardThread, TaskCreationOptions.LongRunning);
+				mahou.ScheduleStartupUpdateCheck();
+				if (updateStage != null) {
+					EventHandler startupComplete = null;
+					startupComplete = (_, __) => {
+						Application.Idle -= startupComplete;
+						try { ReleaseUpdate.FinishStartup(updateStage, installerId, signalReady); }
+						catch (Exception error) { Logging.Log(() => "Could not finish the update: " + error.Message, 1); }
+					};
+					Application.Idle += startupComplete;
+				}
 				Application.Run();
 			}
 		}

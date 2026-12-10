@@ -41,7 +41,7 @@ namespace Mahou {
 			FunctionRows("Запуск и значок в трее", "Startup and tray",
 				new Control[] { chk_AutoStart, lbl_LinkExist, lbl_TaskExist, lbl_AutoStartArrow, cbb_AutostartType },
 				new Control[] { chk_TrayIcon }, new Control[] { lbl_TrayDislpayType, cbb_TrayDislpayType },
-				new Control[] { chk_StartupUpdatesCheck }, new Control[] { chk_SilentUpdate });
+				new Control[] { chk_StartupUpdatesCheck });
 			FunctionRows("Преобразование текста", "Text conversion",
 				new Control[] { chk_CSLayoutSwitching }, new Control[] { chk_CSLayoutSwitchingPlus },
 				new Control[] { chk_OneLayoutWholeWord }, new Control[] { chk_ReSelect },
@@ -102,7 +102,7 @@ namespace Mahou {
 			Card(tab_sync, null, null, grb_backup);
 			Card(tab_sync, null, null, grb_restore);
 			btn_CheckForUpdates.Dock = DockStyle.None;
-			Card(tab_updates, null, null, btn_CheckForUpdates, lbl_UpdateChannel, cbb_UpdatesChannel);
+			Card(tab_updates, null, null, btn_CheckForUpdates);
 			Card(tab_updates, null, null, grb_MahouReleaseTitle, grb_DownloadUpdate, grb_ProxyConfig);
 			Card(tab_about, null, null, txt_Help);
 			Card(tab_about, "Ссылки и диагностика", "Links and diagnostics");

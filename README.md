@@ -1,5 +1,7 @@
 # На русском. [Read in English](#english)
 
+[Дорожная карта Text Switcher](ROADMAP.md)
+
 ![](http://i.imgur.com/3BpvbgI.png)
 
 ## Mahou (魔法) — волшебный переключатель раскладки.

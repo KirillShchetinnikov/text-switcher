@@ -96,9 +96,9 @@ namespace Mahou
 		private Mahou.MahouUI.TextBoxCA txt_UpdateDetails;
 		private System.Windows.Forms.Button btn_CheckForUpdates;
 		private MahouUI.LinkLabelNew lnk_Releases;
-		private MahouUI.LinkLabelNew lnk_Email;
-		private MahouUI.LinkLabelNew lnk_Wiki;
-		private MahouUI.LinkLabelNew lnk_Site;
+		private MahouUI.LinkLabelNew lnk_Issues;
+		private MahouUI.LinkLabelNew lnk_License;
+		private MahouUI.LinkLabelNew lnk_Readme;
 		private MahouUI.LinkLabelNew lnk_Repository;
 		private Mahou.MahouUI.TextBoxCA txt_Help;
 		private System.Windows.Forms.Button btn_DebugInfo;
@@ -149,8 +149,6 @@ namespace Mahou
 		private System.Windows.Forms.CheckBox chk_LangTTUpperArrow;
 		private System.Windows.Forms.CheckBox chk_qwertz;
 		private System.Windows.Forms.CheckBox chk_Change1KeyL;
-		private System.Windows.Forms.Label lbl_UpdateChannel;
-		private System.Windows.Forms.ComboBox cbb_UpdatesChannel;
 		private System.Windows.Forms.CheckBox chk_SnippetsSpaceAfter;
 		private System.Windows.Forms.CheckBox chk_SnippetsSwitchToGuessLayout;
 		private System.Windows.Forms.Label lbl_AutoStartArrow;
@@ -194,7 +192,6 @@ namespace Mahou
 		private System.Windows.Forms.CheckBox chk_LDMessages;
 		private System.Windows.Forms.CheckBox chk_RemapCapsLockAsF18;
 		private System.Windows.Forms.CheckBox chk_Add1NL;
-		private System.Windows.Forms.CheckBox chk_SilentUpdate;
 		private System.Windows.Forms.CheckBox chk_OnlyOnWindowChange;
 		private System.Windows.Forms.CheckBox chk_ChangeLayoutOnlyOnce;
 		private System.Windows.Forms.NumericUpDown nud_DelayAfterBackspaces;
@@ -398,7 +395,6 @@ namespace Mahou
 			this.chk_WriteInputHistory = new System.Windows.Forms.CheckBox();
 			this.chk_ReadOnlyNA = new System.Windows.Forms.CheckBox();
 			this.chk_GetLayoutFromJKL = new System.Windows.Forms.CheckBox();
-			this.chk_SilentUpdate = new System.Windows.Forms.CheckBox();
 			this.chk_Logging = new System.Windows.Forms.CheckBox();
 			this.chk_Add1NL = new System.Windows.Forms.CheckBox();
 			this.chk_RemapCapsLockAsF18 = new System.Windows.Forms.CheckBox();
@@ -658,8 +654,6 @@ namespace Mahou
 			this.chk_Mini = new System.Windows.Forms.CheckBox();
 			this.chk_ZxZ = new System.Windows.Forms.CheckBox();
 			this.tab_updates = new System.Windows.Forms.TabPage();
-			this.cbb_UpdatesChannel = new System.Windows.Forms.ComboBox();
-			this.lbl_UpdateChannel = new System.Windows.Forms.Label();
 			this.grb_DownloadUpdate = new SettingsGroup();
 			this.prb_UpdateDownloadProgress = new System.Windows.Forms.ProgressBar();
 			this.btn_DownloadUpdate = new System.Windows.Forms.Button();
@@ -677,9 +671,9 @@ namespace Mahou
 			this.btn_DebugInfo = new System.Windows.Forms.Button();
 			this.txt_Help = new Mahou.MahouUI.TextBoxCA();
 			this.lnk_Releases = new Mahou.MahouUI.LinkLabelNew();
-			this.lnk_Email = new Mahou.MahouUI.LinkLabelNew();
-			this.lnk_Wiki = new Mahou.MahouUI.LinkLabelNew();
-			this.lnk_Site = new Mahou.MahouUI.LinkLabelNew();
+			this.lnk_Issues = new Mahou.MahouUI.LinkLabelNew();
+			this.lnk_License = new Mahou.MahouUI.LinkLabelNew();
+			this.lnk_Readme = new Mahou.MahouUI.LinkLabelNew();
 			this.lnk_Repository = new Mahou.MahouUI.LinkLabelNew();
 			this.tab_Hidden = new System.Windows.Forms.TabPage();
 			this.Hlbl___pasteRestoreDelay = new System.Windows.Forms.Label();
@@ -851,7 +845,6 @@ namespace Mahou
 			this.tab_functions.Controls.Add(this.chk_WriteInputHistory);
 			this.tab_functions.Controls.Add(this.chk_ReadOnlyNA);
 			this.tab_functions.Controls.Add(this.chk_GetLayoutFromJKL);
-			this.tab_functions.Controls.Add(this.chk_SilentUpdate);
 			this.tab_functions.Controls.Add(this.chk_Logging);
 			this.tab_functions.Controls.Add(this.chk_Add1NL);
 			this.tab_functions.Controls.Add(this.chk_RemapCapsLockAsF18);
@@ -980,16 +973,6 @@ namespace Mahou
 			this.chk_GetLayoutFromJKL.TabIndex = 25;
 			this.chk_GetLayoutFromJKL.Text = "Retrieve layout from JKL.";
 			this.chk_GetLayoutFromJKL.UseVisualStyleBackColor = true;
-			// 
-			// chk_SilentUpdate
-			// 
-			this.chk_SilentUpdate.AutoSize = true;
-			this.chk_SilentUpdate.Location = new System.Drawing.Point(302, 154);
-			this.chk_SilentUpdate.Name = "chk_SilentUpdate";
-			this.chk_SilentUpdate.Size = new System.Drawing.Size(151, 19);
-			this.chk_SilentUpdate.TabIndex = 24;
-			this.chk_SilentUpdate.Text = "Silent update at startup.";
-			this.chk_SilentUpdate.UseVisualStyleBackColor = true;
 			// 
 			// chk_Logging
 			// 
@@ -4013,8 +3996,6 @@ namespace Mahou
 			// 
 			// tab_updates
 			// 
-			this.tab_updates.Controls.Add(this.cbb_UpdatesChannel);
-			this.tab_updates.Controls.Add(this.lbl_UpdateChannel);
 			this.tab_updates.Controls.Add(this.grb_DownloadUpdate);
 			this.tab_updates.Controls.Add(this.grb_ProxyConfig);
 			this.tab_updates.Controls.Add(this.grb_MahouReleaseTitle);
@@ -4026,28 +4007,6 @@ namespace Mahou
 			this.tab_updates.TabIndex = 5;
 			this.tab_updates.Text = "Updates";
 			this.tab_updates.UseVisualStyleBackColor = true;
-			// 
-			// cbb_UpdatesChannel
-			// 
-			this.cbb_UpdatesChannel.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
-			this.cbb_UpdatesChannel.FormattingEnabled = true;
-			this.cbb_UpdatesChannel.Items.AddRange(new object[] {
-			"Stable",
-			"LatestCommit(Beta)"});
-			this.cbb_UpdatesChannel.Location = new System.Drawing.Point(310, 32);
-			this.cbb_UpdatesChannel.Name = "cbb_UpdatesChannel";
-			this.cbb_UpdatesChannel.Size = new System.Drawing.Size(243, 23);
-			this.cbb_UpdatesChannel.TabIndex = 5;
-			this.cbb_UpdatesChannel.SelectedIndexChanged += new System.EventHandler(this.Cbb_UpdatesChannelSelectedIndexChanged);
-			// 
-			// lbl_UpdateChannel
-			// 
-			this.lbl_UpdateChannel.Location = new System.Drawing.Point(8, 35);
-			this.lbl_UpdateChannel.Name = "lbl_UpdateChannel";
-			this.lbl_UpdateChannel.Size = new System.Drawing.Size(296, 15);
-			this.lbl_UpdateChannel.TabIndex = 4;
-			this.lbl_UpdateChannel.Text = "Updates channel:";
-			this.lbl_UpdateChannel.TextAlign = System.Drawing.ContentAlignment.TopRight;
 			// 
 			// grb_DownloadUpdate
 			// 
@@ -4074,7 +4033,7 @@ namespace Mahou
 			this.btn_DownloadUpdate.Name = "btn_DownloadUpdate";
 			this.btn_DownloadUpdate.Size = new System.Drawing.Size(231, 23);
 			this.btn_DownloadUpdate.TabIndex = 5;
-			this.btn_DownloadUpdate.Text = "Update Mahou to <version>";
+			this.btn_DownloadUpdate.Text = "Download update";
 			this.btn_DownloadUpdate.UseVisualStyleBackColor = true;
 			this.btn_DownloadUpdate.Click += new System.EventHandler(this.Btn_DownloadUpdateClick);
 			// 
@@ -4181,9 +4140,9 @@ namespace Mahou
 			this.tab_about.Controls.Add(this.btn_DebugInfo);
 			this.tab_about.Controls.Add(this.txt_Help);
 			this.tab_about.Controls.Add(this.lnk_Releases);
-			this.tab_about.Controls.Add(this.lnk_Email);
-			this.tab_about.Controls.Add(this.lnk_Wiki);
-			this.tab_about.Controls.Add(this.lnk_Site);
+			this.tab_about.Controls.Add(this.lnk_Issues);
+			this.tab_about.Controls.Add(this.lnk_License);
+			this.tab_about.Controls.Add(this.lnk_Readme);
 			this.tab_about.Controls.Add(this.lnk_Repository);
 			this.tab_about.Location = new System.Drawing.Point(4, 44);
 			this.tab_about.Name = "tab_about";
@@ -4195,7 +4154,7 @@ namespace Mahou
 			// 
 			// btn_DebugInfo
 			// 
-			this.btn_DebugInfo.Location = new System.Drawing.Point(353, 245);
+			this.btn_DebugInfo.Location = new System.Drawing.Point(8, 276);
 			this.btn_DebugInfo.Name = "btn_DebugInfo";
 			this.btn_DebugInfo.Size = new System.Drawing.Size(200, 23);
 			this.btn_DebugInfo.TabIndex = 6;
@@ -4217,46 +4176,46 @@ namespace Mahou
 			// lnk_Releases
 			// 
 			this.lnk_Releases.AutoSize = true;
-			this.lnk_Releases.Location = new System.Drawing.Point(154, 249);
+			this.lnk_Releases.Location = new System.Drawing.Point(228, 249);
 			this.lnk_Releases.Name = "lnk_Releases";
 			this.lnk_Releases.Size = new System.Drawing.Size(51, 15);
 			this.lnk_Releases.TabIndex = 4;
 			this.lnk_Releases.TabStop = true;
 			this.lnk_Releases.Text = "Releases";
 			this.lnk_Releases.LinkClicked += new System.Windows.Forms.LinkLabelLinkClickedEventHandler(this.Lnk_ReleasesLinkClicked);
-			// 
-			// lnk_Email
-			// 
-			this.lnk_Email.AutoSize = true;
-			this.lnk_Email.Location = new System.Drawing.Point(211, 249);
-			this.lnk_Email.Name = "lnk_Email";
-			this.lnk_Email.Size = new System.Drawing.Size(136, 15);
-			this.lnk_Email.TabIndex = 3;
-			this.lnk_Email.TabStop = true;
-			this.lnk_Email.Text = "BladeMight@gmail.com";
-			this.lnk_Email.LinkClicked += new System.Windows.Forms.LinkLabelLinkClickedEventHandler(this.Lnk_EmailLinkClicked);
-			// 
-			// lnk_Wiki
-			// 
-			this.lnk_Wiki.AutoSize = true;
-			this.lnk_Wiki.Location = new System.Drawing.Point(118, 249);
-			this.lnk_Wiki.Name = "lnk_Wiki";
-			this.lnk_Wiki.Size = new System.Drawing.Size(30, 15);
-			this.lnk_Wiki.TabIndex = 2;
-			this.lnk_Wiki.TabStop = true;
-			this.lnk_Wiki.Text = "Wiki";
-			this.lnk_Wiki.LinkClicked += new System.Windows.Forms.LinkLabelLinkClickedEventHandler(this.Lnk_WikiLinkClicked);
-			// 
-			// lnk_Site
-			// 
-			this.lnk_Site.AutoSize = true;
-			this.lnk_Site.Location = new System.Drawing.Point(86, 249);
-			this.lnk_Site.Name = "lnk_Site";
-			this.lnk_Site.Size = new System.Drawing.Size(26, 15);
-			this.lnk_Site.TabIndex = 1;
-			this.lnk_Site.TabStop = true;
-			this.lnk_Site.Text = "Site";
-			this.lnk_Site.LinkClicked += new System.Windows.Forms.LinkLabelLinkClickedEventHandler(this.Lnk_SiteLinkClicked);
+			//
+			// lnk_Issues
+			//
+			this.lnk_Issues.AutoSize = true;
+			this.lnk_Issues.Location = new System.Drawing.Point(302, 249);
+			this.lnk_Issues.Name = "lnk_Issues";
+			this.lnk_Issues.Size = new System.Drawing.Size(136, 15);
+			this.lnk_Issues.TabIndex = 3;
+			this.lnk_Issues.TabStop = true;
+			this.lnk_Issues.Text = "Report an issue";
+			this.lnk_Issues.LinkClicked += new System.Windows.Forms.LinkLabelLinkClickedEventHandler(this.Lnk_IssuesLinkClicked);
+			//
+			// lnk_License
+			//
+			this.lnk_License.AutoSize = true;
+			this.lnk_License.Location = new System.Drawing.Point(157, 249);
+			this.lnk_License.Name = "lnk_License";
+			this.lnk_License.Size = new System.Drawing.Size(30, 15);
+			this.lnk_License.TabIndex = 2;
+			this.lnk_License.TabStop = true;
+			this.lnk_License.Text = "License";
+			this.lnk_License.LinkClicked += new System.Windows.Forms.LinkLabelLinkClickedEventHandler(this.Lnk_LicenseLinkClicked);
+			//
+			// lnk_Readme
+			//
+			this.lnk_Readme.AutoSize = true;
+			this.lnk_Readme.Location = new System.Drawing.Point(86, 249);
+			this.lnk_Readme.Name = "lnk_Readme";
+			this.lnk_Readme.Size = new System.Drawing.Size(26, 15);
+			this.lnk_Readme.TabIndex = 1;
+			this.lnk_Readme.TabStop = true;
+			this.lnk_Readme.Text = "README";
+			this.lnk_Readme.LinkClicked += new System.Windows.Forms.LinkLabelLinkClickedEventHandler(this.Lnk_ReadmeLinkClicked);
 			// 
 			// lnk_Repository
 			// 
@@ -4266,7 +4225,7 @@ namespace Mahou
 			this.lnk_Repository.Size = new System.Drawing.Size(72, 15);
 			this.lnk_Repository.TabIndex = 0;
 			this.lnk_Repository.TabStop = true;
-			this.lnk_Repository.Text = "Source code";
+			this.lnk_Repository.Text = "GitHub";
 			this.lnk_Repository.LinkClicked += new System.Windows.Forms.LinkLabelLinkClickedEventHandler(this.Lnk_RepositoryLinkClicked);
 			// 
 			// tab_Hidden
