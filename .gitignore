@@ -3,4 +3,9 @@
 /Mahou/*.suo
 /Mahou/*.user
 /Mahou/.vs/*
+/text-switcher/bin/
+/text-switcher/obj/
+/text-switcher/*.suo
+/text-switcher/*.user
+/text-switcher/.vs/
 /ROADMAP.md

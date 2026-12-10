@@ -51,9 +51,9 @@ jobs:
         env:
           RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
         run: |
-          msbuild Mahou/Mahou.csproj /nologo /v:minimal /p:Configuration=Release /p:Platform=AnyCPU /p:DefineConstants=GITHUB_RELEASE
+          msbuild text-switcher/Mahou.csproj /nologo /v:minimal /p:Configuration=Release /p:Platform=AnyCPU /p:DefineConstants=GITHUB_RELEASE
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $appDir = 'Mahou/bin/Release_x86_x64'
+          $appDir = 'text-switcher/bin/Release_x86_x64'
           $version = [Reflection.AssemblyName]::GetAssemblyName((Resolve-Path "$appDir/TextSwitcher.exe")).Version
           if ($env:RELEASE_TAG -cne "v$version") {
             throw "Release tag $env:RELEASE_TAG does not match assembly version $version."
