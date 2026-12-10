@@ -43,7 +43,6 @@ Text Switcher — переключатель раскладок для Windows. 
 ## Проект
 
 - [Сообщить о проблеме](https://github.com/KirillShchetinnikov/text-switcher/issues/new)
-- [Дорожная карта](ROADMAP.md)
 - [Лицензия GNU GPL](LICENSE.md)
 - Основано на [Mahou (魔法) от BladeMight](https://gitea.com/BladeMight/Mahou).
 
@@ -94,6 +93,5 @@ Run the [developer build script](Mahou/build-run.cmd). It builds and launches `T
 ### Project
 
 - [Report an issue](https://github.com/KirillShchetinnikov/text-switcher/issues/new)
-- [Roadmap in Russian](ROADMAP.md)
 - [GNU GPL license](LICENSE.md)
 - Based on [Mahou (魔法) by BladeMight](https://gitea.com/BladeMight/Mahou).
