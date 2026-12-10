@@ -141,6 +141,7 @@
     <Reference Include="System.Net">
       <RequiredTargetFramework>4.0</RequiredTargetFramework>
     </Reference>
+    <Reference Include="System.Security" />
     <Reference Include="System.Web" />
     <Reference Include="System.Web.Extensions" />
     <Reference Include="System.Windows.Forms" />
@@ -153,6 +154,8 @@
     <Compile Include="Classes\Auri.cs" />
     <Compile Include="Classes\CaretPos.cs" />
     <Compile Include="Classes\DICT.cs" />
+    <Compile Include="Classes\GoogleDriveProfile.cs" />
+    <Compile Include="Classes\GoogleDriveSync.cs" />
     <Compile Include="Classes\Hotkey.cs" />
     <Compile Include="Classes\ICheckings.cs" />
     <Compile Include="Classes\jklXHidServ.cs" />
@@ -190,6 +193,7 @@
     </Compile>
     <Compile Include="SettingsWindow.cs" />
     <Compile Include="SettingsContent.cs" />
+    <Compile Include="GoogleDriveSettings.cs" />
     <Compile Include="SettingsComponents.cs" />
     <Compile Include="SettingsWpf.cs" />
     <Compile Include="SettingsControls.cs" />

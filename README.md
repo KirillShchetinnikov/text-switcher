@@ -36,6 +36,14 @@ Text Switcher — переключатель раскладок для Windows. 
 
 Назначения можно изменить в разделе **Горячие клавиши**.
 
+### Синхронизация через Google Диск
+
+1. В [Google Cloud](https://console.cloud.google.com/) включите Google Drive API, настройте экран согласия OAuth и скачайте JSON для клиента типа «Приложение для ПК». Для тестового проекта добавьте свой аккаунт в список тестовых пользователей. [Настройка OAuth](https://developers.google.com/identity/protocols/oauth2/native-app)
+2. Откройте **Настройки → Синхронизация → Google Диск → Подключить**, выберите JSON и войдите в Google через браузер. На каждом ПК используйте тот же OAuth-клиент и тот же аккаунт Google.
+3. Нажмите **Синхронизировать сейчас**. На первом ПК создайте облачную копию. На втором выберите, какие настройки применить. Далее приложение проверяет обновления при запуске, после сохранения настроек и в фоне. При конфликте оно предложит выбрать версию.
+
+Синхронизируются горячие клавиши и параметры конвертации. Токен защищён Windows DPAPI и хранится отдельно от INI. Dev использует отдельный облачный профиль.
+
 ## Сборка для разработки
 
 Запустите [скрипт сборки](text-switcher/build-run.cmd). Он собирает и запускает `TextSwitcher.Dev.exe` из папки `text-switcher/bin/Dev_AnyCPU/`. У Dev-сборки отдельный профиль в папке `Profile` рядом с exe и фиолетовый значок в трее. Её можно запускать одновременно с основной версией. Чтобы один и тот же ввод не обрабатывался дважды, приостановите одну из версий через её меню в трее.
@@ -85,6 +93,14 @@ Settings are stored in `TextSwitcher.ini` beside the executable or in `%AppData%
 | <kbd>Win</kbd>+<kbd>Shift</kbd>+<kbd>F1</kbd> | Pause or resume input processing |
 
 You can change these shortcuts under **Hotkeys**.
+
+#### Sync through Google Drive
+
+1. In [Google Cloud](https://console.cloud.google.com/), enable the Drive API, configure the OAuth consent screen, and download the JSON file for a Desktop app client. For a test project, add your account as a test user. [OAuth setup](https://developers.google.com/identity/protocols/oauth2/native-app)
+2. Open **Settings → Sync → Google Drive → Connect**, select the JSON file, and sign in through your browser. Use the same OAuth client and Google account on each PC.
+3. Select **Sync now**. Create a cloud copy on the first PC and choose which settings to use on the second. The app then checks for updates at startup, after saving settings, and in the background. If versions conflict, the app asks which one to use.
+
+Sync covers hotkeys and text conversion settings. Windows DPAPI protects the token, which is stored separately from the INI file. Dev uses a separate cloud profile.
 
 ### Developer build
 

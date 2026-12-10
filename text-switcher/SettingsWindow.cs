@@ -162,6 +162,7 @@ namespace Mahou {
 				AutomationProperties.SetName((ListBoxItem)settingsSections.Items[index], page.Text);
 			}
 			sectionTitle.Text = CurrentSettingsPage.Text;
+			RefreshGoogleDriveControls();
 		}
 
 		void SetShortcutNames(string[] names) {
@@ -251,6 +252,7 @@ namespace Mahou {
 				WinAPI.SetForegroundWindow(SettingsHandle);
 			} else {
 				settingsWindow.Hide();
+				ScheduleGoogleDriveSync();
 			}
 			if (MMain.mahou != null && ENABLED) KMHook.ClearModifiers();
 			icon.CheckShHi(visible);

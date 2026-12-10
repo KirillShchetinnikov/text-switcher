@@ -132,7 +132,8 @@ namespace Mahou {
 				Row(lbl_TrLanguages, btn_TrAddSet, btn_TrSubSet, lbl_TrSetsCount), DynamicList(pan_TrSets)));
 			tab_translator.AddCard("Копирование перевода", "Copy translation", Field(Hlbl_AutoCopyTranslation, Htxt_AutoCopyTranslation));
 
-			tab_sync.AddCard("Подключение", "Connection", Field(lbl_PDApiKey, txt_PDApiKey, true),
+			BuildGoogleDriveCard();
+			tab_sync.AddCard("PixelDrain", "PixelDrain", Field(lbl_PDApiKey, txt_PDApiKey, true),
 				Row(lnk_PixelDrainAPIKeyHowto, lnk_PixelDrain));
 			foreach (var toggle in new[] { chk_Mini, chk_andPROXY, chk_Stxt, chk_Htxt, chk_Ttxt, chk_Mmm, chk_ZxZ,
 				chk_rMini, chk_andPROXY2, chk_rStxt, chk_rHtxt, chk_rTtxt, chk_rMmm })
