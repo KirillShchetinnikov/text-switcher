@@ -69,13 +69,18 @@ namespace Mahou {
 		}
 
 		internal static Entry FromExecutableName(string value) {
+			var name = GetProcessName(value);
+			return name == null ? null : new Entry(name, DefaultFeatures);
+		}
+
+		internal static string GetProcessName(string value) {
 			var name = (value ?? "").Trim();
 			if (name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
 				name = name.Substring(0, name.Length - 4);
 			if (String.IsNullOrWhiteSpace(name) || name == "." || name == ".." ||
 			    name.IndexOfAny(InvalidNameChars) >= 0)
 				return null;
-			return new Entry(name, DefaultFeatures);
+			return name;
 		}
 
 		internal static ProgramExclusions Read(string value, ExcludedFeatures previousFeatures = DefaultFeatures,

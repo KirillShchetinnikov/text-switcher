@@ -151,6 +151,8 @@ namespace Mahou {
 			tab_updates.AddCard(null, null, Group(grb_ProxyConfig, Field(lbl_ProxyServerPort, txt_ProxyServerPort),
 				Field(lbl_ProxyLogin, txt_ProxyLogin), Field(lbl_ProxyPassword, txt_ProxyPassword)));
 
+			BuildSleepSettings();
+
 			originalProjectLink.LinkClicked += (_, e) =>
 				__lopen("https://gitea.com/BladeMight/Mahou", "http", false, e.Button == System.Windows.Forms.MouseButtons.Right);
 			tab_about.AddCard(null, null, EditorFrame(txt_Help), Row(originalProjectLink));
@@ -214,6 +216,7 @@ namespace Mahou {
 		void RefreshContentHeadings() {
 			bool ru = MMain.Lang == Languages.Russian;
 			RefreshAdvancedSettingsLabels();
+			TranslateSleepSettings(ru);
 			originalProjectLink.Text = ru ? "Оригинальный проект — Mahou от BladeMight" : "Original project — Mahou by BladeMight";
 			SetActionLabel(pctBkpCopy, ru ? "Копировать ID" : "Copy ID");
 			SetActionLabel(pctResPaste, ru ? "Вставить ID" : "Paste ID");

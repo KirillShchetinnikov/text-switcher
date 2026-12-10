@@ -218,6 +218,11 @@ namespace Mahou {
 		}
 
 		void ChooseExecutable() {
+			var executable = PickExecutable();
+			if (executable != null) AddProgramExclusion(ProgramExclusions.FromExecutableName(executable));
+		}
+
+		string PickExecutable() {
 			var lang = MMain.Lang;
 			var chooser = new Microsoft.Win32.OpenFileDialog {
 				Title = lang[Languages.Element.ExclusionFromFile],
@@ -225,12 +230,12 @@ namespace Mahou {
 				DefaultExt = "exe", CheckFileExists = true, RestoreDirectory = true,
 				InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles)
 			};
-			if (chooser.ShowDialog(settingsWindow) != true) return;
+			if (chooser.ShowDialog(settingsWindow) != true) return null;
 			if (String.Equals(Path.GetExtension(chooser.FileName), ".exe", StringComparison.OrdinalIgnoreCase))
-				AddProgramExclusion(ProgramExclusions.FromExecutableName(Path.GetFileName(chooser.FileName)));
-			else
-				System.Windows.MessageBox.Show(settingsWindow, lang[Languages.Element.ExclusionOnlyExecutable], chooser.Title,
-					MessageBoxButton.OK, MessageBoxImage.Warning);
+				return Path.GetFileName(chooser.FileName);
+			System.Windows.MessageBox.Show(settingsWindow, lang[Languages.Element.ExclusionOnlyExecutable], chooser.Title,
+				MessageBoxButton.OK, MessageBoxImage.Warning);
+			return null;
 		}
 
 		sealed class RunningProgram {
@@ -262,6 +267,11 @@ namespace Mahou {
 		}
 
 		void ChooseRunningProgram() {
+			var executable = PickRunningExecutable();
+			if (executable != null) AddProgramExclusion(ProgramExclusions.FromExecutableName(executable));
+		}
+
+		string PickRunningExecutable() {
 			var lang = MMain.Lang;
 			RunningProgram[] processes;
 			try { processes = GetRunningPrograms(); }
@@ -273,7 +283,7 @@ namespace Mahou {
 			if (processes.Length == 0) {
 				System.Windows.MessageBox.Show(settingsWindow, lang[Languages.Element.ExclusionNoProcesses], title,
 					MessageBoxButton.OK, MessageBoxImage.Information);
-				return;
+				return null;
 			}
 			var searchLabel = new TextBlock { Text = lang[Languages.Element.ExclusionProcessSearch] };
 			var search = new TextBox { Margin = new Thickness(0, 4, 0, 8) };
@@ -312,8 +322,8 @@ namespace Mahou {
 				noMatches.Visibility = matches.Length > 0 ? Visibility.Collapsed : Visibility.Visible;
 			};
 			dialog.Loaded += (_, __) => search.Focus();
-			if (dialog.ShowDialog() == true && list.SelectedItem is RunningProgram)
-				AddProgramExclusion(ProgramExclusions.FromExecutableName(((RunningProgram)list.SelectedItem).ExecutableName));
+			return dialog.ShowDialog() == true && list.SelectedItem is RunningProgram
+				? ((RunningProgram)list.SelectedItem).ExecutableName : null;
 		}
 
 		void EnterProgramName() {

@@ -64,7 +64,8 @@ namespace Mahou {
        		TTMouse, TTCaret, EnableSound;
         public NotifyIcon trIcon;
         ContextMenuStrip cMenu;
-        ToolStripMenuItem Exi, ShHi, EnDis, Resta, ChLa, QuTo;
+        ToolStripMenuItem Exi, ShHi, EnDis, Resta, ChLa, QuTo, keepAwake;
+        internal event EventHandler KeepAwakeToggled;
         // Switch Between Layouts, Tooltip on mouse
         // Tooltip on caret, Enable sounds
         public ToolStripMenuItem SwBe, TTOM, TTOC, EnSo; 
@@ -84,6 +85,9 @@ namespace Mahou {
             Exi = new ToolStripMenuItem("Exit",null,ExitHandler);
             ShHi = new ToolStripMenuItem("Show",null,ShowHideHandler);
             EnDis = new ToolStripMenuItem("Enable",null,EnaDisableHandler);
+            keepAwake = new ToolStripMenuItem("Turn keep awake on", null, (_, e) => {
+                if (KeepAwakeToggled != null) KeepAwakeToggled(this, e);
+            });
             Resta = new ToolStripMenuItem("Restart",null,RestartHandler);
             ChLa = new ToolStripMenuItem("Change layout",null,ChangeLayout);
             SwBe = new ToolStripMenuItem("Switch between layouts",null,SwitchBetweenToggle);
@@ -97,6 +101,7 @@ namespace Mahou {
             cMenu.Items.Add(QuTo);
             cMenu.Items.Add(EnDis);
             cMenu.Items.Add(ChLa);
+            cMenu.Items.Add(keepAwake);
             cMenu.Items.Add(Resta);
             cMenu.Items.Add(Exi);
             cMenu.BackColor = System.Drawing.SystemColors.Control;
@@ -119,6 +124,10 @@ namespace Mahou {
         }
         public void CheckEnDis(bool endis) {
         	EnDis.Checked = endis;
+        }
+        internal void SetKeepAwake(bool enabled, string text) {
+            keepAwake.Checked = enabled;
+            keepAwake.Text = text;
         }
         /// <summary>Toggle show tooltip around mouse event handler.</summary>
         void TooltipOnMouseToggle(object sender, EventArgs e) {

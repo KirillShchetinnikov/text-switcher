@@ -210,6 +210,7 @@ namespace Mahou {
 			MMain.MAHOU_HANDLE = Handle;
 			InitializeSettingsFields();
 			InitializeProgramExclusionEditor();
+			InitializeSleepSettings();
 			if (MMain.C_SWITCH) {
 				chk_AppDataConfigs.IsEnabled = false;
 			}
@@ -386,6 +387,8 @@ namespace Mahou {
 		}
 		#region WndProc(Hotkeys) & Functions
 		protected override void WndProc(ref Message m) {
+			if (keepAwake != null && m.Msg == KeepAwake.WM_POWERBROADCAST && m.WParam.ToInt32() == KeepAwake.PBT_APMRESUMEAUTOMATIC)
+				keepAwake.Resume();
 			if (m.Msg == MMain.ao) { // ao = Already Opened
 				ToggleVisibility();
         		Logging.Log(()=>"Another instance detected, closing it.");
@@ -1322,6 +1325,7 @@ namespace Mahou {
 				MMain.MyConfs.Write("Sounds", "UseCustomSound2", chk_UseCustomSnd2.IsOn.ToString());
 				MMain.MyConfs.Write("Sounds", "CustomSound2", txt_CustomSound2.Text);
 				#endregion
+				SaveSleepSettings();
 				saveHidden();
 				MMain.MyConfs.WriteToDisk();
 				Logging.Log(()=>"All configurations saved.");
@@ -1570,6 +1574,7 @@ namespace Mahou {
 			RefreshLanguage();
 			#region Functions
 			MMain.MyConfs = new Configs();
+			LoadSleepSettings();
 			AutoStartAsAdmin = MMain.MyConfs.ReadBool("Functions", "AutoStartAsAdmin");
 			chk_AutoStart.IsOn = AutoStartExist(AutoStartAsAdmin);
 			lbl_TaskExist.Visibility = AutoStartExist(true) ? WpfVisibility.Visible : WpfVisibility.Collapsed;
@@ -2532,6 +2537,7 @@ namespace Mahou {
 				icon.Exit += (_, __) => ExitProgram();
 				icon.ShowHide += (_, __) => ToggleVisibility();
 				icon.EnaDisable += (_, __) => ToggleMahou();
+				icon.KeepAwakeToggled += (_, __) => ToggleSleepPrevention();
 				icon.Restart += (_, __) => Restart();
 				icon.ChangeLt += (_, __) => LastWindowChangeLayout();
 				icon.SwBe.Checked = SwitchBetweenLayouts;
@@ -3334,8 +3340,10 @@ namespace Mahou {
 		void PreExit(bool hideicon = true) {
 			if (UseJKL && !KMHook.JKLERR)
 				jklXHidServ.Destroy();
-			if (hideicon)
+			if (hideicon) {
+				keepAwake.Stop();
 				icon.Hide();
+			}
 			LLHook.UnSet();
 			UnregisterHotkeys();
 			WinAPI.UnregisterHotKey(Handle, 774);

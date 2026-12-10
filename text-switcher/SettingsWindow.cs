@@ -26,7 +26,7 @@ namespace Mahou {
 
 		readonly string[] sectionGlyphs = {
 			"\uE713", "\uE765", "\uE72E", "\uE790", "\uE823", "\uE8D0", "\uE8A5", "\uE895",
-			"\uE92E", "\uE767", "\uE8A1", "\uE774", "\uE72C", "\uE777", "\uE946"
+			"\uE92E", "\uE767", "\uE8A1", "\uE774", "\uE72C", "\uE777", "\uE7E8", "\uE946"
 		};
 
 		void BuildSettingsWindow() {
@@ -69,7 +69,7 @@ namespace Mahou {
 
 			settingsPages = new[] { tab_functions, tab_layouts, tab_persistent, tab_appearence,
 				tab_timings, tab_excluded, tab_snippets, tab_autoswitch, tab_hotkeys, tab_sounds,
-				tab_LangPanel, tab_translator, tab_sync, tab_updates, tab_about };
+				tab_LangPanel, tab_translator, tab_sync, tab_updates, tab_sleep, tab_about };
 			BuildSettingsContent();
 
 			var layout = new Grid();

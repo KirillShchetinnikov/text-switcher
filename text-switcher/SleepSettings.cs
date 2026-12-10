@@ -1,0 +1,134 @@
+using System;
+using System.Windows;
+using System.Windows.Controls;
+using Forms = System.Windows.Forms;
+
+namespace Mahou {
+	public partial class MahouUI {
+		const string SleepSection = "Sleep";
+		readonly SettingsPage tab_sleep = new SettingsPage();
+		readonly TextBlock sleepModeLabel = new TextBlock();
+		readonly ComboBox sleepMode = new ComboBox();
+		readonly ComboBoxItem[] sleepModes = {
+			new ComboBoxItem { Tag = KeepAwakeMode.UntilDisabled },
+			new ComboBoxItem { Tag = KeepAwakeMode.Minutes30 },
+			new ComboBoxItem { Tag = KeepAwakeMode.Hour1 },
+			new ComboBoxItem { Tag = KeepAwakeMode.Hours2 },
+			new ComboBoxItem { Tag = KeepAwakeMode.WhileProgramRuns }
+		};
+		readonly SettingsToggle keepSleepDisplayOn = new SettingsToggle();
+		readonly StackPanel sleepProgramFields = new StackPanel();
+		readonly TextBlock sleepProgramLabel = new TextBlock();
+		readonly TextBox sleepProgram = new TextBox { IsReadOnly = true };
+		readonly SettingsButton pickSleepProcess = new SettingsButton();
+		readonly SettingsButton pickSleepExecutable = new SettingsButton();
+		readonly TextBlock sleepStatus = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 3) };
+		readonly TextBlock sleepHint = new TextBlock { TextWrapping = TextWrapping.Wrap };
+		KeepAwake keepAwake;
+
+		bool SleepInRussian { get { return MMain.Lang == Languages.Russian; } }
+		KeepAwakeMode SelectedSleepMode {
+			get {
+				var item = sleepMode.SelectedItem as ComboBoxItem;
+				return item == null ? KeepAwakeMode.UntilDisabled : (KeepAwakeMode)item.Tag;
+			}
+		}
+
+		void InitializeSleepSettings() {
+			keepAwake = new KeepAwake();
+			keepAwake.Changed += RefreshSleepStatus;
+			keepAwake.RequestFailed += () => ShowSleepNotice(SleepInRussian
+				? "Не удалось включить удержание сна в Windows." : "Windows could not enable keep awake.");
+			Disposed += (_, __) => keepAwake.Dispose();
+			SettingsControls.AddItems(sleepMode, sleepModes);
+			sleepMode.SelectionChanged += (_, __) => sleepProgramFields.Visibility =
+				SelectedSleepMode == KeepAwakeMode.WhileProgramRuns ? Visibility.Visible : Visibility.Collapsed;
+			sleepMode.SelectedIndex = 0;
+			pickSleepProcess.Click += (_, __) => SetSleepProgram(PickRunningExecutable());
+			pickSleepExecutable.Click += (_, __) => SetSleepProgram(PickExecutable());
+		}
+
+		void BuildSleepSettings() {
+			sleepProgramFields.Children.Add(Field(sleepProgramLabel, sleepProgram, true));
+			sleepProgramFields.Children.Add(Row(pickSleepProcess, pickSleepExecutable));
+			sleepHint.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
+			tab_sleep.AddCard(null, null, Field(sleepModeLabel, sleepMode, true), sleepProgramFields,
+				keepSleepDisplayOn, sleepStatus, sleepHint);
+		}
+
+		void SetSleepProgram(string executable) {
+			var name = ProgramExclusions.GetProcessName(executable);
+			if (name != null) sleepProgram.Text = name + ".exe";
+		}
+
+		void LoadSleepSettings() {
+			var config = MMain.MyConfs;
+			KeepAwakeMode mode;
+			if (!Enum.TryParse(config.Read(SleepSection, "Mode"), out mode) || !Enum.IsDefined(typeof(KeepAwakeMode), mode))
+				mode = KeepAwakeMode.UntilDisabled;
+			foreach (var item in sleepModes) {
+				if ((KeepAwakeMode)item.Tag == mode) sleepMode.SelectedItem = item;
+			}
+			sleepProgram.Text = "";
+			SetSleepProgram(config.Read(SleepSection, "Program"));
+			bool displayOn;
+			keepSleepDisplayOn.IsOn = Boolean.TryParse(config.Read(SleepSection, "KeepDisplayOn"), out displayOn) && displayOn;
+			keepAwake.Configure(mode, sleepProgram.Text, keepSleepDisplayOn.IsOn, SleepInRussian
+				? "Text Switcher — удержание сна включено пользователем" : "Text Switcher — keep awake enabled by the user");
+		}
+
+		void SaveSleepSettings() {
+			var config = MMain.MyConfs;
+			config.Write(SleepSection, "Mode", SelectedSleepMode.ToString());
+			config.Write(SleepSection, "Program", sleepProgram.Text);
+			config.Write(SleepSection, "KeepDisplayOn", keepSleepDisplayOn.IsOn.ToString());
+		}
+
+		void TranslateSleepSettings(bool russian) {
+			tab_sleep.Text = russian ? "Режим сна" : "Sleep";
+			sleepModeLabel.Text = russian ? "Удерживать ПК в рабочем состоянии" : "Keep the PC awake";
+			sleepModes[0].Content = russian ? "Пока не выключу режим" : "Until I turn it off";
+			sleepModes[1].Content = russian ? "30 минут" : "30 minutes";
+			sleepModes[2].Content = russian ? "1 час" : "1 hour";
+			sleepModes[3].Content = russian ? "2 часа" : "2 hours";
+			sleepModes[4].Content = russian ? "Пока запущена программа" : "While a program is running";
+			sleepProgramLabel.Text = russian ? "Программа" : "Program";
+			pickSleepProcess.Text = russian ? "Из запущенных" : "From running programs";
+			pickSleepExecutable.Text = russian ? "Выбрать файл .exe" : "Choose an .exe file";
+			keepSleepDisplayOn.Text = russian ? "Оставлять экран включённым" : "Keep the screen on";
+			sleepHint.Text = russian
+				? "Нажмите «Применить» и включите удержание сна через меню значка в трее."
+				: "Click Apply, then turn on keep awake from the tray icon menu.";
+			RefreshSleepStatus();
+		}
+
+		void RefreshSleepStatus() {
+			bool ru = SleepInRussian;
+			if (icon != null) icon.SetKeepAwake(keepAwake.Enabled, keepAwake.Enabled
+				? (ru ? "Выключить удержание сна" : "Turn keep awake off")
+				: (ru ? "Включить удержание сна" : "Turn keep awake on"));
+			if (!keepAwake.Enabled) {
+				sleepStatus.Text = ru ? "Удержание сна выключено" : "Keep awake is off";
+			} else if (!keepAwake.Holding) {
+				sleepStatus.Text = String.Format(ru ? "Ожидание запуска {0}" : "Waiting for {0} to start", keepAwake.ExecutableName);
+			} else if (keepAwake.EndsAt.HasValue) {
+				sleepStatus.Text = String.Format(ru ? "Удержание сна включено до {0:g}" : "Keeping awake until {0:g}",
+					keepAwake.EndsAt.Value.ToLocalTime());
+			} else {
+				sleepStatus.Text = ru ? "Удержание сна включено" : "Keep awake is on";
+			}
+		}
+
+		void ToggleSleepPrevention() {
+			if (keepAwake.Enabled) keepAwake.Stop();
+			else if (keepAwake.CanEnable) keepAwake.Start();
+			else ShowSleepNotice(SleepInRussian
+				? "Выберите программу в разделе «Режим сна» и нажмите «Применить»."
+				: "Choose a program in Sleep settings and click Apply.");
+		}
+
+		void ShowSleepNotice(string message) {
+			icon.trIcon.ShowBalloonTip(5000, tab_sleep.Text, message, Forms.ToolTipIcon.Warning);
+		}
+	}
+}
