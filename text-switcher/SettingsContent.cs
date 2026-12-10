@@ -1,274 +1,236 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Drawing;
-using System.Windows.Forms;
+using System;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
 
 namespace Mahou {
 	public partial class MahouUI {
-		sealed class SettingsGroup : GroupBox {
-			public Font HeadingFont;
-			protected override void OnPaint(PaintEventArgs e) {
-				if (Text.Length == 0) return;
-				Font heading = HeadingFont ?? Font;
-				var title = TextRenderer.MeasureText(Text, heading);
-				var ink = Enabled ? ForeColor : SystemColors.GrayText;
-				TextRenderer.DrawText(e.Graphics, Text, heading, new Point(4, 0), ink);
-				int start = title.Width + 10;
-				if (start < Width - 4)
-					e.Graphics.DrawLine(SystemPens.ControlLight, start, Font.Height / 2, Width - 4, Font.Height / 2);
-			}
-		}
-
-		sealed class SettingsCard : Panel {
-			public string English, Russian;
-			public Label Heading;
-			protected override void OnPaint(PaintEventArgs e) {
-				base.OnPaint(e);
-				ControlPaint.DrawBorder(e.Graphics, ClientRectangle,
-					BackColor.GetBrightness() > .5 ? Color.FromArgb(218, 224, 231) : Color.FromArgb(76, 80, 85),
-					ButtonBorderStyle.Solid);
-			}
-		}
-
-		readonly Label layoutModifierTargetLabel = new Label { AutoSize = true };
+		readonly TextBlock layoutModifierTargetLabel = new TextBlock();
+		readonly SettingsLink originalProjectLink = new SettingsLink();
 
 		void BuildSettingsContent() {
-			sectionHeadingFont = new Font(Font, FontStyle.Bold);
-			Disposed += delegate { sectionHeadingFont.Dispose(); };
-			RefreshAdvancedSettingsLabels();
-			foreach (TabPage page in tabs.TabPages) {
-				page.AutoScroll = true;
-				page.AutoScrollPosition = Point.Empty;
-			}
-			// Each row uses the same controls and event handlers as the original form.
-			FunctionRows("Запуск и значок в трее", "Startup and tray",
-				new Control[] { chk_AutoStart, lbl_LinkExist, lbl_TaskExist, lbl_AutoStartArrow, cbb_AutostartType },
-				new Control[] { chk_TrayIcon }, new Control[] { lbl_TrayDislpayType, cbb_TrayDislpayType },
-				new Control[] { chk_StartupUpdatesCheck });
-			FunctionRows("Преобразование текста", "Text conversion",
-				new Control[] { chk_CSLayoutSwitching }, new Control[] { chk_CSLayoutSwitchingPlus },
-				new Control[] { chk_OneLayoutWholeWord }, new Control[] { chk_ReSelect },
-				new Control[] { chk_RePress }, new Control[] { chk_AddOneSpace }, new Control[] { chk_Add1NL });
-			FunctionRows("Клавиатура и раскладка", "Keyboard and layout",
-				new Control[] { chk_BlockHKWithCtrl }, new Control[] { chk_CapsLockDTimer },
-				new Control[] { chk_RemapCapsLockAsF18 }, new Control[] { chk_HighlightScroll },
-				new Control[] { chk_GuessKeyCodeFix }, new Control[] { chk_GetLayoutFromJKL },
-				new Control[] { chk_MCDS_support, lnk_plugin });
-			FunctionRows("Файлы и история", "Files and history",
-				new Control[] { chk_AppDataConfigs, lnk_OpenConfig }, new Control[] { chk_ReadOnlyNA },
-				new Control[] { chk_WriteInputHistory, lnk_OpenHistory },
-				new Control[] { lbl_BackSpaceType, cbb_BackSpaceType }, new Control[] { chk_Logging, lnk_OpenLogs });
-			FunctionRows("Действия значка в трее", "Tray icon actions",
-				new Control[] { Hchk_LMBTrayToggleEnabled }, new Control[] { Hchk_LMBTrayLayoutChange },
-				new Control[] { Hchk_LMBTrayLayoutChangeDC }, new Control[] { Hlbl_TrayHoverMM, Hnud_TrayHoverMM });
-			FunctionRows("Совместимость и обслуживание", "Compatibility and maintenance",
-				new Control[] { Hchk_DontToggleMWexe }, new Control[] { Hchk_cmdbackfix }, new Control[] { Hchk_DisableMemFlush },
-				new Control[] { Hlbl_AutoRestartMins, Hnud_AutoRestartMins });
-			FunctionRows("Границы текста", "Text boundaries", new Control[] { Hlbl_SymbolClear, Htxt_SymbolClear });
+			lbl_AutoStartArrow.Text = "→";
+			tab_functions.AddCard("Запуск и значок в трее", "Startup and tray",
+				Row(chk_AutoStart, lbl_LinkExist, lbl_TaskExist, lbl_AutoStartArrow, cbb_AutostartType),
+				chk_TrayIcon, Field(lbl_TrayDislpayType, cbb_TrayDislpayType), chk_StartupUpdatesCheck);
+			AutomationProperties.SetLabeledBy(cbb_AutostartType, chk_AutoStart);
+			tab_functions.AddCard("Преобразование текста", "Text conversion",
+				chk_CSLayoutSwitching, chk_CSLayoutSwitchingPlus, chk_OneLayoutWholeWord, chk_ReSelect,
+				chk_RePress, chk_AddOneSpace, chk_Add1NL);
+			tab_functions.AddCard("Клавиатура и раскладка", "Keyboard and layout",
+				chk_BlockHKWithCtrl, chk_CapsLockDTimer, chk_RemapCapsLockAsF18, chk_HighlightScroll,
+				chk_GuessKeyCodeFix, chk_GetLayoutFromJKL, Row(chk_MCDS_support, lnk_plugin));
+			tab_functions.AddCard("Файлы и история", "Files and history",
+				Row(chk_AppDataConfigs, lnk_OpenConfig), chk_ReadOnlyNA, Row(chk_WriteInputHistory, lnk_OpenHistory),
+				Field(lbl_BackSpaceType, cbb_BackSpaceType), Row(chk_Logging, lnk_OpenLogs));
+			tab_functions.AddCard("Действия значка в трее", "Tray icon actions",
+				Hchk_LMBTrayToggleEnabled, Hchk_LMBTrayLayoutChange, Hchk_LMBTrayLayoutChangeDC,
+				Field(Hlbl_TrayHoverMM, Hnud_TrayHoverMM));
+			tab_functions.AddCard("Совместимость и обслуживание", "Compatibility and maintenance",
+				Hchk_DontToggleMWexe, Hchk_cmdbackfix, Hchk_DisableMemFlush, Field(Hlbl_AutoRestartMins, Hnud_AutoRestartMins));
+			tab_functions.AddCard("Границы текста", "Text boundaries", Field(Hlbl_SymbolClear, Htxt_SymbolClear));
 
-			Card(tab_layouts, "Переключение раскладок", "Layout switching", chk_SwitchBetweenLayouts,
-				chk_OneLayout, lbl_LayoutNum1, cbb_MainLayout1, lbl_LayoutNum2, cbb_MainLayout2,
-				chk_EmulateLS, lbl_EmuType, cbb_EmulateType, chk_qwertz,
-				lbl_LCTRLLALTTempLayout, txt_LCTRLLALTTempLayout, txt_LCtrlLAltBorder);
-			Card(tab_layouts, "Назначение клавиш", "Key assignments");
-			SettingsRows(tab_layouts, "Раскладка при удержании клавиши", "Layout while holding a key",
-				new Control[] { Hlbl_LayoutModifier_1, Htxt_LayoutModifier_1 },
-				new Control[] { Hlbl_LayoutModifier_2, Htxt_LayoutModifier_2 },
-				new Control[] { Hlbl_LayoutModifier_D, Htxt_LayoutModifier_D },
-				new Control[] { Hlbl_LayoutModifier_S, Htxt_LayoutModifier_S },
-				new Control[] { layoutModifierTargetLabel, Htxt_LayoutModifier_S_LAYOUT });
-			SettingsRows(tab_layouts, "Переназначение клавиш", "Key remapping",
-				new Control[] { Hlbl_Redefines, Htxt_Redefines });
-			Card(tab_persistent, "Условия переключения", "Switching conditions", chk_OnlyOnWindowChange, chk_ChangeLayoutOnlyOnce);
-			Card(tab_persistent, null, null);
-			SettingsRows(tab_appearence, "Оформление", "Theme", new Control[] { Hchk_DARK });
-			Card(tab_appearence, "Индикаторы и язык", "Indicators and language", chk_LDMessages, chk_MouseTTAlways,
-				cbb_Language, lbl_Language, chk_LangTTDiffLayoutColors, chk_LangTTCaretOnChange,
-				chk_LangTTMouseOnChange, chk_LangTooltipCaret, chk_LangTooltipMouse);
-			Card(tab_appearence, null, null);
-			SettingsRows(tab_appearence, "Индикаторы в трее", "Tray indicators", new Control[] { Hchk_NCStray },
-				new Control[] { Hlbl_NCS, Htxt_NCS });
-			Card(tab_timings, "Интервалы обновления", "Refresh intervals", nud_LangTTMouseRefreshRate,
-				lbl_LangTTMouseRefreshRate, nud_LangTTCaretRefreshRate, lbl_LangTTCaretRefreshRate,
-				nud_DoubleHK2ndPressWaitTime, lbl_DoubleHK2ndPressWaitTime, nud_TrayFlagRefreshRate,
-				lbl_FlagTrayRefreshRate, nud_ScrollLockRefreshRate, lbl_ScrollLockRefreshRate,
-				nud_CapsLockRefreshRate, lbl_CapsLockRefreshRate);
-			Card(tab_timings, "Выделение и вставка", "Selection and paste");
-			SettingsRows(tab_timings, "Буфер обмена и задержки вставки", "Clipboard and paste delays",
-				new Control[] { Hchk_ClipBackOnlyText }, new Control[] { Hchk_LibrePasteFixCASV },
-				new Control[] { Hlbl___pasteKeyPressDelay, Hnud___pasteKeyPressDelay },
-				new Control[] { Hlbl___pasteRestoreDelay, Hnud___pasteRestoreDelay });
-			Card(tab_excluded, "Действия в исключениях", "Excluded actions", chk_Change1KeyL, chk_ConvSWL);
-			Card(tab_excluded, null, null, programExclusionEditor);
-			SettingsRows(tab_excluded, "Исключения для отдельных функций", "Feature-specific exclusions",
-				new Control[] { Hlbl_OnlySnippetsExcluded, Htxt_OSnippetsExcluded },
-				new Control[] { Hlbl_OnlyAutoSwitchExcluded, Htxt_OAutoSwitchExcluded });
-			SettingsRows(tab_excluded, "Оверлеи", "Overlays", new Control[] { Hlbl_OverlayExcludedInterval, Hnud_OverlayExcludedInterval },
-				new Control[] { Hlbl_OverlayExcluded, Htxt_OverlayExcluded });
-			Card(tab_snippets, "Подстановка текста", "Text expansion", chk_Snippets, chk_SnippetsSpaceAfter,
-				chk_SnippetsSwitchToGuessLayout, lbl_SnippetExpandKey, cbb_SnippetExpandKeys);
-			Card(tab_snippets, "Редактор сниппетов", "Snippet editor", txt_Snippets, lnk_SnipOpen, lbl_SnippetsCount);
-			lbl_ScrollPastContentSnippets.Visible = false;
-			Card(tab_snippets, null, null);
-			SettingsRows(tab_snippets, "Команды сниппетов", "Snippet commands",
-				new Control[] { Hchk___selection }, new Control[] { Hchk___selection_nomouse },
-				new Control[] { Hchk___setlayoutForce }, new Control[] { Hchk___setlayoutOnlyWM });
-			lbl_AutoSwitchDependsOnSnippets.Dock = DockStyle.None;
-			// The notice replaces the two master options when snippets are disabled.
-			lbl_AutoSwitchDependsOnSnippets.Bounds = new Rectangle(chk_AutoSwitch.Left, chk_AutoSwitch.Top,
-				SettingsPx(535), chk_AutoSwitch.Height);
-			Card(tab_autoswitch, "Параметры замены", "Replacement options", chk_AutoSwitch,
-				chk_AutoSwitchSpaceAfter, chk_AutoSwitchSwitchToGuessLayout, chk_ASUsePaste, lbl_AutoSwitchDependsOnSnippets);
-			Card(tab_autoswitch, "Словарь", "Dictionary");
-			SettingsRows(tab_autoswitch, "Дополнительные правила", "Advanced rules",
-				new Control[] { Hlbl_ASEndSymbols, Htxt_ASEndSymbols },
-				new Control[] { Hlbl_AutoSwitchHotkey, Htxt_AutoSwitchHotkeyStr },
-				new Control[] { Hchk_ASIgnoreBack }, new Control[] { Hchk_ASIgnoreDel }, new Control[] { Hchk_ASIgnoreLS },
-				new Control[] { Hlbl_AutoSwitchIngoreRules, Htxt_AutoSwitchIngoreRules },
-				new Control[] { Hlbl_ASIgnoreTimeout, Hnud_ASIgnoreTimeout });
-			lsb_Hotkeys.Width = grb_Hotkey.Width = SettingsPx(550);
-			lsb_Hotkeys.Height = SettingsPx(195);
-			Card(tab_hotkeys, null, null, lsb_Hotkeys);
-			Card(tab_hotkeys, null, null, grb_Hotkey);
-			SettingsRows(tab_hotkeys, "Смена регистра", "Cycle case", new Control[] { Hlbl_CycleCaseOrder, Htxt_CycleCaseOrder },
-				new Control[] { Hchk_SaveBase }, new Control[] { Hchk_CycleCaseReset });
-			SettingsRows(tab_hotkeys, "Повторное выделение", "Reselect converted text",
-				new Control[] { Hlbl_ReselectCustoms, Htxt_ReselectCustoms });
-			Card(tab_sounds, null, null, chk_EnableSnd);
-			Card(tab_sounds, null, null, grb_Sound1);
-			Card(tab_sounds, null, null, grb_Sound2);
-			Card(tab_LangPanel, null, null, chk_DisplayLangPanel);
-			Card(tab_LangPanel, null, null, grb_LPConfig);
-			Card(tab_translator, null, null, chk_TrEnable, lbl_TrMethod, cbb_TrMethod);
-			Card(tab_translator, null, null, grb_TrConfs);
-			SettingsRows(tab_translator, "Копирование перевода", "Copy translation",
-				new Control[] { Hlbl_AutoCopyTranslation, Htxt_AutoCopyTranslation });
-			Card(tab_sync, "Подключение", "Connection", lbl_PDApiKey, txt_PDApiKey, lnk_PixelDrain, lnk_PixelDrainAPIKeyHowto);
-			Card(tab_sync, null, null, grb_backup);
-			Card(tab_sync, null, null, grb_restore);
-			btn_CheckForUpdates.Dock = DockStyle.None;
-			Card(tab_updates, null, null, btn_CheckForUpdates);
-			Card(tab_updates, null, null, grb_MahouReleaseTitle, grb_DownloadUpdate, grb_ProxyConfig);
-			Card(tab_about, null, null, txt_Help);
-			Card(tab_about, "Ссылки и диагностика", "Links and diagnostics");
-			tab_Hidden.Dispose();
+			tab_layouts.AddCard("Переключение раскладок", "Layout switching",
+				chk_SwitchBetweenLayouts, chk_OneLayout, Field(lbl_LayoutNum1, cbb_MainLayout1),
+				Field(lbl_LayoutNum2, cbb_MainLayout2), chk_EmulateLS, Field(lbl_EmuType, cbb_EmulateType),
+				chk_qwertz, Field(lbl_LCTRLLALTTempLayout, txt_LCTRLLALTTempLayout));
+			tab_layouts.AddCard("Назначение клавиш", "Key assignments", chk_SpecificLS,
+				Field(lbl_KeysType, cbb_SpecKeysType), BuildLegacyLayoutKeys(),
+				Row(btn_AddSet, btn_SubSet, lbl_SetsCount), DynamicList(pan_KeySets));
+			tab_layouts.AddCard("Раскладка при удержании клавиши", "Layout while holding a key",
+				Field(Hlbl_LayoutModifier_1, Htxt_LayoutModifier_1), Field(Hlbl_LayoutModifier_2, Htxt_LayoutModifier_2),
+				Field(Hlbl_LayoutModifier_D, Htxt_LayoutModifier_D), Field(Hlbl_LayoutModifier_S, Htxt_LayoutModifier_S),
+				Field(layoutModifierTargetLabel, Htxt_LayoutModifier_S_LAYOUT));
+			tab_layouts.AddCard("Переназначение клавиш", "Key remapping", Hlbl_Redefines, EditorFrame(Htxt_Redefines));
+			LabelFor(Hlbl_Redefines, Htxt_Redefines);
 
-			foreach (var panel in new [] { pan_KeySets, pan_TrSets, pan_NoConvertRules })
-				panel.ControlAdded += delegate(object sender, ControlEventArgs e) { StyleSettingsControl(e.Control); };
-			RefreshContentHeadings();
+			tab_persistent.AddCard("Условия переключения", "Switching conditions",
+				chk_OnlyOnWindowChange, chk_ChangeLayoutOnlyOnce);
+			tab_persistent.AddCard(null, null, Group(grb_PersistentLayout1, chk_PersistentLayout1Active,
+				EditorFrame(txt_PersistentLayout1Processes), Field(lbl_PersistentLayout1Interval, nud_PersistentLayout1Interval)));
+			tab_persistent.AddCard(null, null, Group(grb_PersistentLayout2, chk_PersistentLayout2Active,
+				EditorFrame(txt_PersistentLayout2Processes), Field(lbl_PersistentLayout2Interval, nud_PersistentLayout2Interval)));
+			AutomationProperties.SetLabeledBy(txt_PersistentLayout1Processes, grb_PersistentLayout1);
+			AutomationProperties.SetLabeledBy(txt_PersistentLayout2Processes, grb_PersistentLayout2);
+
+			tab_appearence.AddCard("Оформление", "Theme", Hchk_DARK);
+			tab_appearence.AddCard("Индикаторы и язык", "Indicators and language",
+				chk_LangTooltipMouse, chk_LangTTMouseOnChange, chk_MouseTTAlways,
+				chk_LangTooltipCaret, chk_LangTTCaretOnChange, chk_LangTTDiffLayoutColors, chk_LDMessages,
+				Field(lbl_Language, cbb_Language));
+			tab_appearence.AddCard(null, null, Group(grb_LangTTAppearence, lsb_LangTTAppearenceForList,
+				Field(lbl_LangTTForegroundColor, btn_LangTTForegroundColor), Field(lbl_LangTTBackgroundColor, btn_LangTTBackgroundColor),
+				chk_LangTTTransparentColor, Row(btn_LangTTFont), Field(lbl_LangTTText, txt_LangTTText),
+				chk_LangTTUpperArrow, chk_LangTTUseFlags,
+				Group(grb_LangTTSize, Field(lbl_LangTTHeight, nud_LangTTHeight), Field(lbl_LangTTWidth, nud_LangTTWidth)),
+				Group(grb_LangTTPositon, Field(lbl_LangTTPositionX, nud_LangTTPositionX), Field(lbl_LangTTPositionY, nud_LangTTPositionY))));
+			tab_appearence.AddCard("Индикаторы в трее", "Tray indicators", Hchk_NCStray, Field(Hlbl_NCS, Htxt_NCS));
+
+			tab_timings.AddCard("Интервалы обновления", "Refresh intervals",
+				Field(lbl_LangTTMouseRefreshRate, nud_LangTTMouseRefreshRate), Field(lbl_LangTTCaretRefreshRate, nud_LangTTCaretRefreshRate),
+				Field(lbl_DoubleHK2ndPressWaitTime, nud_DoubleHK2ndPressWaitTime), Field(lbl_FlagTrayRefreshRate, nud_TrayFlagRefreshRate),
+				Field(lbl_ScrollLockRefreshRate, nud_ScrollLockRefreshRate), Field(lbl_CapsLockRefreshRate, nud_CapsLockRefreshRate));
+			tab_timings.AddCard("Выделение и вставка", "Selection and paste",
+				ToggleField(chk_SelectedTextGetMoreTries, nud_SelectedTextGetTriesCount),
+				ToggleField(chk_UseDelayAfterBackspaces, nud_DelayAfterBackspaces), chk_CSUsePaste);
+			tab_timings.AddCard("Буфер обмена и задержки вставки", "Clipboard and paste delays",
+				Hchk_ClipBackOnlyText, Hchk_LibrePasteFixCASV, Field(Hlbl___pasteKeyPressDelay, Hnud___pasteKeyPressDelay),
+				Field(Hlbl___pasteRestoreDelay, Hnud___pasteRestoreDelay));
+
+			tab_excluded.AddCard(null, null, programExclusionEditor);
+			tab_excluded.AddCard("Оверлеи", "Overlays", Field(Hlbl_OverlayExcludedInterval, Hnud_OverlayExcludedInterval));
+
+			tab_snippets.AddCard("Подстановка текста", "Text expansion", chk_Snippets, chk_SnippetsSpaceAfter,
+				chk_SnippetsSwitchToGuessLayout, Field(lbl_SnippetExpandKey, cbb_SnippetExpandKeys));
+			tab_snippets.AddCard("Редактор сниппетов", "Snippet editor", Row(lnk_SnipOpen, lbl_SnippetsCount),
+				EditorFrame(txt_Snippets));
+			tab_snippets.AddCard(null, null, Row(lbl_NCR, btn_NCRAdd, btn_NCR_Sub, lbl_NCRCount), DynamicList(pan_NoConvertRules));
+			tab_snippets.AddCard("Команды сниппетов", "Snippet commands",
+				Hchk___selection, Hchk___selection_nomouse, Hchk___setlayoutForce, Hchk___setlayoutOnlyWM);
+			AutomationProperties.SetLabeledBy(txt_Snippets, chk_Snippets);
+
+			tab_autoswitch.AddCard("Параметры замены", "Replacement options", lbl_AutoSwitchDependsOnSnippets,
+				chk_AutoSwitch, chk_AutoSwitchSpaceAfter, chk_AutoSwitchSwitchToGuessLayout, chk_ASUsePaste);
+			FormatLabel(lbl_AutoSwitchDependsOnSnippets);
+			tab_autoswitch.AddCard("Словарь", "Dictionary", Row(btn_UpdateAutoSwitchDictionary, lbl_AutoSwitchWordsCount),
+				EditorFrame(txt_AutoSwitchDictionary));
+			AutomationProperties.SetLabeledBy(txt_AutoSwitchDictionary, chk_AutoSwitch);
+			tab_autoswitch.AddCard("Дополнительные правила", "Advanced rules",
+				Field(Hlbl_ASEndSymbols, Htxt_ASEndSymbols), Field(Hlbl_AutoSwitchHotkey, Htxt_AutoSwitchHotkeyStr),
+				Hchk_ASIgnoreBack, Hchk_ASIgnoreDel, Hchk_ASIgnoreLS, Field(Hlbl_AutoSwitchIngoreRules, Htxt_AutoSwitchIngoreRules),
+				Field(Hlbl_ASIgnoreTimeout, Hnud_ASIgnoreTimeout));
+
+			tab_hotkeys.AddCard(null, null, lsb_Hotkeys);
+			tab_hotkeys.AddCard(null, null, Group(grb_Hotkey, chk_HotKeyEnabled, chk_DoubleHotkey, Row(chk_WinInHotKey, txt_Hotkey),
+				Row(lbl_HotkeyHelp)));
+			AutomationProperties.SetLabeledBy(txt_Hotkey, grb_Hotkey);
+			tab_hotkeys.AddCard("Смена регистра", "Cycle case", Field(Hlbl_CycleCaseOrder, Htxt_CycleCaseOrder),
+				Hchk_SaveBase, Hchk_CycleCaseReset);
+			tab_hotkeys.AddCard("Повторное выделение", "Reselect converted text", Field(Hlbl_ReselectCustoms, Htxt_ReselectCustoms));
+
+			tab_sounds.AddCard(null, null, chk_EnableSnd);
+			tab_sounds.AddCard(null, null, Group(grb_Sound1, chk_SndAutoSwitch, chk_SndLast, chk_SndSnippets, chk_SndLayoutSwitch,
+				chk_UseCustomSnd, BrowseRow(txt_CustomSound, btn_SelectSnd, btn_SoundTest)));
+			tab_sounds.AddCard(null, null, Group(grb_Sound2, chk_SndAutoSwitch2, chk_SndLast2, chk_SndSnippets2, chk_SndLayoutSwitch2,
+				chk_UseCustomSnd2, BrowseRow(txt_CustomSound2, btn_SelectSnd2, btn_Sound2Test)));
+			AutomationProperties.SetLabeledBy(txt_CustomSound, chk_UseCustomSnd);
+			AutomationProperties.SetLabeledBy(txt_CustomSound2, chk_UseCustomSnd2);
+
+			tab_LangPanel.AddCard(null, null, chk_DisplayLangPanel);
+			tab_LangPanel.AddCard(null, null, Group(grb_LPConfig,
+				Field(lbl_LPRefreshRate, nud_LPRefreshRate), Field(lbl_LPTrasparency, nud_LPTransparency),
+				Field(lbl_LPFore, btn_LPFore), Field(lbl_LPBack, btn_LPBack), chk_LPTransparentBG,
+				Field(lbl_LPBorderColor, btn_LPBorderColor), chk_LPAeroColor, chk_LPDisableBorder,
+				Field(lbl_LPBGPadding, nud_LPBGPadding), Field(lbl_LPFont, btn_LPFont),
+				chk_LPUpperArrow, chk_LPDisplayFlag, chk_LPDisplayLayoutText));
+
+			tab_translator.AddCard(null, null, chk_TrEnable, Field(lbl_TrMethod, cbb_TrMethod));
+			tab_translator.AddCard(null, null, Group(grb_TrConfs, chk_TrOnDoubleClick, chk_TrUseAccent,
+				Field(lbl_TrBorderC, btn_TrBorderC), Field(lbl_TrTransparency, nud_TrTransparency),
+				Field(lbl_TrFG, btn_TrFG), Field(lbl_TrBG, btn_TrBG), chk_TrTranscription, chk_TrSrc,
+				Field(lbl_TrTextFont, btn_TrTextFont), Field(lbl_TrTitleFont, btn_TrTitleFont),
+				Row(lbl_TrLanguages, btn_TrAddSet, btn_TrSubSet, lbl_TrSetsCount), DynamicList(pan_TrSets)));
+			tab_translator.AddCard("Копирование перевода", "Copy translation", Field(Hlbl_AutoCopyTranslation, Htxt_AutoCopyTranslation));
+
+			tab_sync.AddCard("Подключение", "Connection", Field(lbl_PDApiKey, txt_PDApiKey, true),
+				Row(lnk_PixelDrainAPIKeyHowto, lnk_PixelDrain));
+			foreach (var toggle in new[] { chk_Mini, chk_andPROXY, chk_Stxt, chk_Htxt, chk_Ttxt, chk_Mmm, chk_ZxZ,
+				chk_rMini, chk_andPROXY2, chk_rStxt, chk_rHtxt, chk_rTtxt, chk_rMmm })
+				toggle.SetResourceReference(FrameworkElement.StyleProperty, typeof(CheckBox));
+			tab_sync.AddCard(null, null, Group(grb_backup, Row(chk_Mini, chk_andPROXY, chk_Stxt, chk_Htxt, chk_Ttxt, chk_Mmm, chk_ZxZ),
+				Field(lbl_backupId, BrowseRow(txt_backupId, pctBkpCopy, btn_backup), true), EditorFrame(txt_backupStatus)));
+			tab_sync.AddCard(null, null, Group(grb_restore, Row(chk_rMini, chk_andPROXY2, chk_rStxt, chk_rHtxt, chk_rTtxt, chk_rMmm),
+				Field(lbl_restoreId, BrowseRow(txt_restoreId, pctResPaste, btn_restore), true), EditorFrame(txt_restoreStatus)));
+			LabelFor(lbl_backupId, txt_backupId);
+			LabelFor(lbl_restoreId, txt_restoreId);
+
+			tab_updates.AddCard(null, null, Row(btn_CheckForUpdates));
+			tab_updates.AddCard(null, null, Group(grb_MahouReleaseTitle, EditorFrame(txt_UpdateDetails)));
+			tab_updates.AddCard(null, null, Group(grb_DownloadUpdate, Row(btn_DownloadUpdate), prb_UpdateDownloadProgress));
+			tab_updates.AddCard(null, null, Group(grb_ProxyConfig, Field(lbl_ProxyServerPort, txt_ProxyServerPort),
+				Field(lbl_ProxyLogin, txt_ProxyLogin), Field(lbl_ProxyPassword, txt_ProxyPassword)));
+
+			originalProjectLink.LinkClicked += (_, e) =>
+				__lopen("https://gitea.com/BladeMight/Mahou", "http", false, e.Button == System.Windows.Forms.MouseButtons.Right);
+			tab_about.AddCard(null, null, EditorFrame(txt_Help), Row(originalProjectLink));
+			tab_about.AddCard("Ссылки и диагностика", "Links and diagnostics",
+				Row(lnk_Repository, lnk_Readme, lnk_License, lnk_Releases, lnk_Issues), Row(btn_DebugInfo));
 		}
 
-		void FunctionRows(string russian, string english, params Control[][] rows) {
-			SettingsRows(tab_functions, russian, english, rows);
-		}
-
-		void SettingsRows(TabPage page, string russian, string english, params Control[][] rows) {
-			var controls = new List<Control>();
-			int y = 0;
-			foreach (var row in rows) {
-				int x = 0;
-				foreach (Control c in row) {
-					if (c.Parent != page) {
-						page.Controls.Add(c);
-						c.TabIndex = controls.Count;
-					}
-					c.Location = new Point(x, y);
-					x += c.Width + SettingsPx(8);
-					controls.Add(c);
+		Grid BuildLegacyLayoutKeys() {
+			var grid = new Grid();
+			grid.ColumnDefinitions.Add(new ColumnDefinition());
+			grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(35) });
+			grid.ColumnDefinitions.Add(new ColumnDefinition());
+			var keys = new[] { cbb_Key1, cbb_Key2, cbb_Key3, cbb_Key4 };
+			var layouts = new[] { cbb_Layout1, cbb_Layout2, cbb_Layout3, cbb_Layout4 };
+			var arrows = new[] { lbl_Arrow1, lbl_Arrow2, lbl_Arrow3, lbl_Arrow4 };
+			var arrowColumn = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, 3) };
+			for (int index = 0; index < keys.Length; index++) {
+				foreach (var combo in new[] { keys[index], layouts[index] }) {
+					combo.Width = Double.NaN;
+					combo.Height = 34;
+					combo.Margin = new Thickness(0, 2, 0, 2);
 				}
-				// Localized captions can change after the form has been built.
-				Control[] siblings = row;
-				for (int i = 0; i + 1 < siblings.Length; i++)
-					siblings[i].SizeChanged += delegate {
-						for (int j = 1; j < siblings.Length; j++)
-							siblings[j].Left = siblings[j-1].Right + SettingsPx(8);
-					};
-				y += SettingsPx(30);
+				var arrow = arrows[index];
+				arrow.Text = "→";
+				arrow.LineHeight = 38;
+				arrow.LineStackingStrategy = LineStackingStrategy.BlockLineHeight;
+				arrow.TextAlignment = TextAlignment.Center;
+				arrowColumn.Children.Add(arrow);
+				AutomationProperties.SetLabeledBy(keys[index], grb_Keys);
+				AutomationProperties.SetLabeledBy(layouts[index], grb_Layouts);
 			}
-			Card(page, russian, english, controls.ToArray());
+			grid.Children.Add(Group(grb_Keys, keys));
+			Grid.SetColumn(arrowColumn, 1);
+			grid.Children.Add(arrowColumn);
+			Grid.SetColumn(grb_Layouts, 2);
+			grid.Children.Add(Group(grb_Layouts, layouts));
+			return grid;
 		}
 
-		void ResizeSettingsEditor(TextBox editor, int height) {
-			int delta = height - editor.Height;
-			if (delta == 0) return;
-			var card = editor.Parent as SettingsCard;
-			if (card == null) {
-				editor.Height = height;
-				return;
+		static Grid BrowseRow(FrameworkElement field, params SettingsButton[] buttons) {
+			var row = new Grid { Margin = new Thickness(0, 3, 0, 3) };
+			row.ColumnDefinitions.Add(new ColumnDefinition());
+			row.Children.Add(field);
+			foreach (var button in buttons) {
+				Grid.SetColumn(button, row.ColumnDefinitions.Count);
+				row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+				button.Margin = new Thickness(7, 0, 0, 0);
+				row.Children.Add(button);
 			}
-			var page = (TabPage)card.Parent;
-			int previousBottom = editor.Bottom;
-			page.SuspendLayout();
-			foreach (Control sibling in card.Controls)
-				if (sibling.Top >= previousBottom) sibling.Top += delta;
-			foreach (Control other in page.Controls)
-				if (other.Top >= card.Bottom) other.Top += delta;
-			editor.Height = height;
-			card.Height += delta;
-			page.ResumeLayout(true);
+			return row;
 		}
 
-		// Keep designer-defined horizontal relationships (including mutually exclusive controls).
-		// Collapse unused vertical gaps when extracting several related rows from a longer page.
-		void Card(TabPage page, string russian, string english, params Control[] members) {
-			var controls = new List<Control>();
-			int top = SettingsPx(6);
-			foreach (Control c in page.Controls) {
-				if (c is SettingsCard) top = Math.Max(top, c.Bottom + SettingsPx(9));
-				else if (members.Length == 0 || Array.IndexOf(members, c) >= 0) controls.Add(c);
-			}
-			int inset = SettingsPx(12);
-			var card = new SettingsCard {
-				Russian = russian, English = english, Left = SettingsPx(4), Top = top,
-				Width = pageViewport.Width - SystemInformation.VerticalScrollBarWidth - SettingsPx(8),
-				TabIndex = top
-			};
-			page.Controls.Add(card);
-			int y = inset;
-			if (english != null) {
-				card.Heading = new Label { AutoSize = true, Left = inset, Top = y, Font = sectionHeadingFont };
-				card.Controls.Add(card.Heading);
-				y += sectionHeadingFont.Height + SettingsPx(9);
-			}
-			var ordered = new List<Control>(controls);
-			ordered.Sort(delegate(Control a, Control b) { return a.Top.CompareTo(b.Top); });
-			int left = int.MaxValue;
-			foreach (Control c in controls) left = Math.Min(left, c.Left);
-			var locations = new Dictionary<Control, Point>();
-			int lastBottom = 0, offset = 0, contentBottom = y;
-			foreach (Control c in ordered) {
-				if (locations.Count == 0) offset = y - c.Top;
-				else if (c.Top >= lastBottom) {
-					int gap = Math.Min(SettingsPx(12), Math.Max(SettingsPx(6), c.Top - lastBottom));
-					offset = contentBottom + gap - c.Top;
-				}
-				var pos = new Point(inset + c.Left - left, c.Top + offset);
-				locations.Add(c, pos);
-				contentBottom = Math.Max(contentBottom, pos.Y + c.Height);
-				lastBottom = Math.Max(lastBottom, c.Bottom);
-			}
-			foreach (Control c in controls) {
-				card.Controls.Add(c);
-				c.Location = locations[c];
-				if (c == txt_Help || c == txt_Snippets || c == txt_AutoSwitchDictionary ||
-					c == programExclusionEditor || c == lsb_Hotkeys || c == grb_Hotkey)
-					c.Width = card.ClientSize.Width - c.Left - inset;
-			}
-			card.Height = contentBottom + inset;
+		static ScrollViewer DynamicList(StackPanel panel) {
+			var scroll = new ScrollViewer { Content = panel, MaxHeight = 220,
+				VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+				HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
+			scroll.SetBinding(UIElement.VisibilityProperty, new System.Windows.Data.Binding("Visibility") { Source = panel });
+			return scroll;
 		}
 
-		Font sectionHeadingFont;
 		void RefreshContentHeadings() {
-			if (settingsSections == null) return;
+			bool ru = MMain.Lang == Languages.Russian;
 			RefreshAdvancedSettingsLabels();
-			foreach (TabPage page in tabs.TabPages)
-				foreach (Control child in page.Controls) {
-					var card = child as SettingsCard;
-					if (card != null && card.Heading != null)
-						card.Heading.Text = MMain.Lang == Languages.Russian ? card.Russian : card.English;
-				}
+			originalProjectLink.Text = ru ? "Оригинальный проект — Mahou от BladeMight" : "Original project — Mahou by BladeMight";
+			SetActionLabel(pctBkpCopy, ru ? "Копировать ID" : "Copy ID");
+			SetActionLabel(pctResPaste, ru ? "Вставить ID" : "Paste ID");
+			SetActionLabel(btn_SoundTest, ru ? "Воспроизвести звук № 1" : "Play sound 1");
+			SetActionLabel(btn_Sound2Test, ru ? "Воспроизвести звук № 2" : "Play sound 2");
+			SetActionLabel(btn_AddSet, ru ? "Добавить назначение" : "Add key assignment");
+			SetActionLabel(btn_SubSet, ru ? "Убрать последнее назначение" : "Remove last key assignment");
+			SetActionLabel(btn_TrAddSet, ru ? "Добавить пару языков" : "Add language pair");
+			SetActionLabel(btn_TrSubSet, ru ? "Убрать последнюю пару языков" : "Remove last language pair");
+			SetActionLabel(btn_NCRAdd, ru ? "Добавить правило" : "Add rule");
+			SetActionLabel(btn_NCR_Sub, ru ? "Убрать последнее правило" : "Remove last rule");
+			RefreshSettingsNavigation(ru);
 		}
 
+		static void SetActionLabel(SettingsButton button, string name) {
+			AutomationProperties.SetName(button, name);
+			SettingsControls.SetToolTip(button, name);
+		}
 		void RefreshAdvancedSettingsLabels() {
 			bool ru = MMain.Lang == Languages.Russian;
 			Hchk_DARK.Text = ru ? "Тёмная тема" : "Dark theme";
@@ -293,9 +255,6 @@ namespace Mahou {
 			Hchk_LibrePasteFixCASV.Text = ru ? "Вставлять в LibreOffice через Ctrl+Alt+Shift+V" : "Paste into LibreOffice with Ctrl+Alt+Shift+V";
 			Hlbl___pasteKeyPressDelay.Text = ru ? "Задержка перед Ctrl+V в __paste() (мс)" : "Delay before Ctrl+V in __paste() (ms)";
 			Hlbl___pasteRestoreDelay.Text = ru ? "Задержка восстановления буфера после Ctrl+V (мс)" : "Delay before restoring the clipboard after Ctrl+V (ms)";
-			Hlbl_OnlySnippetsExcluded.Text = ru ? "Отключить сниппеты в процессах ( | )" : "Disable snippets in these processes ( | )";
-			Hlbl_OnlyAutoSwitchExcluded.Text = ru ? "Отключить автозамену в процессах ( | )" : "Disable auto switch in these processes ( | )";
-			Hlbl_OverlayExcluded.Text = ru ? "Оверлеи, отключающие переключатель ( | )" : "Overlays that disable the switcher ( | )";
 			Hlbl_OverlayExcludedInterval.Text = ru ? "Интервал проверки оверлеев (мс)" : "Overlay check interval (ms)";
 			Hchk___selection.Text = ru ? "Разрешить __selection() для вставки выделенного текста в сниппет" : "Allow __selection() to insert selected text into a snippet";
 			Hchk___selection_nomouse.Text = ru ? "Не захватывать выделение мышью для __selection()" : "Do not capture mouse selections for __selection()";
@@ -313,52 +272,12 @@ namespace Mahou {
 			Hchk_CycleCaseReset.Text = ru ? "Сбрасывать цикл при перемещении курсора или смене окна" : "Reset the cycle when the caret moves or the window changes";
 			Hlbl_ReselectCustoms.Text = ru ? "Коды горячих клавиш (например, tTRSULCN)" : "Hotkey codes (for example, tTRSULCN)";
 			Hlbl_AutoCopyTranslation.Text = ru ? "Копировать перевод на язык (код, например ja)" : "Copy translations into the clipboard for language (e.g. ja)";
-			HelpMeUnderstand.SetToolTip(Hlbl_AutoSwitchIngoreRules, ru
+			SettingsControls.SetToolTip(Hlbl_AutoSwitchIngoreRules, ru
 				? "S — пробел, W — смена окна, M — клик мышью, C — перемещение курсора, L — смена раскладки, T — таймер."
 				: "S — Space, W — window change, M — mouse click, C — caret movement, L — layout change, T — timer.");
-			HelpMeUnderstand.SetToolTip(Hlbl_CycleCaseOrder, ru
+			SettingsControls.SetToolTip(Hlbl_CycleCaseOrder, ru
 				? "T — начальные заглавные, U — верхний, L — нижний, S — инверсия, R — случайный регистр, B — исходный текст."
 				: "T — title, U — upper, L — lower, S — swap, R — random, B — original text.");
-		}
-
-		void StyleSettingsChildren(Control parent) {
-			foreach (Control child in parent.Controls) StyleSettingsControl(child);
-		}
-
-		void StyleSettingsControl(Control control) {
-			bool dark = Hchk_DARK.Checked;
-			var paper = dark ? Color.FromArgb(51, 55, 60) : SystemColors.Window;
-			var ink = dark ? Color.WhiteSmoke : SystemColors.WindowText;
-			var field = dark ? Color.FromArgb(39, 43, 48) : Color.FromArgb(249, 250, 252);
-			var button = control as Button;
-			var link = control as LinkLabel;
-			var box = control as TextBoxBase;
-			var combo = control as ComboBox;
-			if (control is SettingsGroup) ((SettingsGroup)control).HeadingFont = sectionHeadingFont;
-			if (control is SettingsCard || control is GroupBox) {
-				control.BackColor = paper;
-				control.ForeColor = ink;
-			} else if (button != null) {
-				button.FlatStyle = FlatStyle.Flat;
-				button.FlatAppearance.BorderColor = dark ? SystemColors.ControlDark : Color.FromArgb(185, 196, 209);
-				if (button != btn_LPFore && button != btn_LPBack && button != btn_LPBorderColor &&
-					button != btn_TrFG && button != btn_TrBG && button != btn_TrBorderC &&
-					button != btn_LangTTForegroundColor && button != btn_LangTTBackgroundColor)
-					button.BackColor = field;
-			} else if (link != null) {
-				link.LinkColor = dark ? Color.LightSkyBlue : settingsAccent;
-				link.LinkBehavior = LinkBehavior.HoverUnderline;
-			} else if (box != null || combo != null || control is ListBox || control is NumericUpDown) {
-				if (control != txt_LCtrlLAltBorder && control.BackColor != Color.LightCoral) control.BackColor = field;
-				control.ForeColor = ink;
-				if (box != null && box.BorderStyle != BorderStyle.None) box.BorderStyle = BorderStyle.FixedSingle;
-				if (combo != null) combo.FlatStyle = FlatStyle.Flat;
-				if (control is NumericUpDown) ((NumericUpDown)control).BorderStyle = BorderStyle.FixedSingle;
-			} else if (control.Name.StartsWith("H", StringComparison.Ordinal)) {
-				control.BackColor = paper;
-				control.ForeColor = ink;
-			}
-			if (control is Panel || control is GroupBox) StyleSettingsChildren(control);
 		}
 	}
 }

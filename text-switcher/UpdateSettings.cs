@@ -10,13 +10,13 @@ namespace Mahou {
 		bool updateBusy;
 
 		internal void ScheduleStartupUpdateCheck() {
-			if (MMain.IsDevelopment || !chk_StartupUpdatesCheck.Checked)
+			if (MMain.IsDevelopment || !chk_StartupUpdatesCheck.IsOn)
 				return;
 			var seconds = Math.Max(1, Math.Min(3600, MMain.MyConfs.ReadInt("Updates", "Delay")));
 			var timer = new Timer { Interval = seconds * 1000 };
 			timer.Tick += async (_, __) => {
 				timer.Dispose();
-				if (chk_StartupUpdatesCheck.Checked && !IsDisposed && !updateBusy)
+				if (chk_StartupUpdatesCheck.IsOn && !IsDisposed && !updateBusy)
 					await CheckForRelease(true);
 			};
 			Disposed += (_, __) => timer.Dispose();
@@ -25,9 +25,9 @@ namespace Mahou {
 
 		async Task CheckForRelease(bool atStartup) {
 			updateBusy = true;
-			btn_CheckForUpdates.Enabled = false;
+			btn_CheckForUpdates.IsEnabled = false;
 			btn_CheckForUpdates.Text = MMain.Lang[Languages.Element.Checking];
-			grb_DownloadUpdate.Enabled = false;
+			grb_DownloadUpdate.IsEnabled = false;
 			try {
 				var proxy = GetUpdateProxy();
 				var version = Assembly.GetExecutingAssembly().GetName().Version;
@@ -35,7 +35,7 @@ namespace Mahou {
 				if (IsDisposed)
 					return;
 				var lang = MMain.Lang;
-				grb_MahouReleaseTitle.Text = availableRelease == null ? lang[Languages.Element.tab_Updates] : availableRelease.Title;
+				grb_MahouReleaseTitle.Header = availableRelease == null ? lang[Languages.Element.tab_Updates] : availableRelease.Title;
 				txt_UpdateDetails.Text = availableRelease == null ? lang[Languages.Element.YouHaveLatest] : availableRelease.Notes;
 				RefreshReleaseDownloadButton();
 				if (atStartup && availableRelease != null)
@@ -44,13 +44,13 @@ namespace Mahou {
 				availableRelease = null;
 				Logging.Log(() => "Release check failed: " + e.Message, 1);
 				if (!atStartup && !IsDisposed) {
-					grb_MahouReleaseTitle.Text = MMain.Lang[Languages.Element.Error];
+					grb_MahouReleaseTitle.Header = MMain.Lang[Languages.Element.Error];
 					txt_UpdateDetails.Text = MMain.Lang[Languages.Element.UpdateCheckFailed] + "\r\n" + e.Message;
 				}
 			} finally {
 				updateBusy = false;
 				if (!IsDisposed) {
-					btn_CheckForUpdates.Enabled = true;
+					btn_CheckForUpdates.IsEnabled = true;
 					btn_CheckForUpdates.Text = MMain.Lang[Languages.Element.CheckForUpdates];
 				}
 			}
@@ -68,11 +68,11 @@ namespace Mahou {
 		}
 
 		void ShowUpdateSettings() {
-			tabs.SelectedTab = tab_updates;
-			if (!Visible)
-				ToggleVisibility();
+			SelectSettingsPage(tab_updates);
+			if (!SettingsVisible)
+				SetSettingsVisible(true);
 			else
-				Activate();
+				settingsWindow.Activate();
 		}
 
 		IWebProxy GetUpdateProxy() {
@@ -83,7 +83,7 @@ namespace Mahou {
 			var caption = MMain.Lang[Languages.Element.UpdateMahou];
 			btn_DownloadUpdate.Text = availableRelease == null ? MMain.Lang[Languages.Element.DownloadUpdate] :
 				String.Format(caption, availableRelease.Version);
-			grb_DownloadUpdate.Enabled = availableRelease != null;
+			grb_DownloadUpdate.IsEnabled = availableRelease != null;
 		}
 
 		async void Btn_CheckForUpdatesClick(object sender, EventArgs e) {
@@ -96,7 +96,7 @@ namespace Mahou {
 				return;
 
 			updateBusy = true;
-			btn_CheckForUpdates.Enabled = btn_DownloadUpdate.Enabled = false;
+			btn_CheckForUpdates.IsEnabled = btn_DownloadUpdate.IsEnabled = false;
 			btn_DownloadUpdate.Text = MMain.Lang[Languages.Element.DownloadUpdate] + "...";
 			var release = availableRelease;
 			string stage = null;
@@ -124,9 +124,9 @@ namespace Mahou {
 				Logging.Log(() => "Update preparation failed: " + error.Message, 1);
 				if (!IsDisposed) {
 					prb_UpdateDownloadProgress.Value = 0;
-					btn_CheckForUpdates.Enabled = btn_DownloadUpdate.Enabled = true;
+					btn_CheckForUpdates.IsEnabled = btn_DownloadUpdate.IsEnabled = true;
 					RefreshReleaseDownloadButton();
-					MessageBox.Show(this, MMain.Lang[Languages.Element.UpdateDownloadFailed] + "\r\n\r\n" + error.Message,
+					MessageBox.Show(SettingsOwner, MMain.Lang[Languages.Element.UpdateDownloadFailed] + "\r\n\r\n" + error.Message,
 						MMain.Lang[Languages.Element.Error], MessageBoxButtons.OK, MessageBoxIcon.Error);
 				}
 				return;

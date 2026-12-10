@@ -194,9 +194,10 @@ namespace Mahou
 					MyConfs.WriteToDisk();
 				}
 				mahou = new MahouUI();
+				var workArea = Screen.PrimaryScreen.WorkingArea;
 				mahou.Location = new System.Drawing.Point(
-					(Screen.PrimaryScreen.Bounds.Width-mahou.Width)/2,
-					(Screen.PrimaryScreen.Bounds.Height-mahou.Height)/2
+					workArea.Left + (workArea.Width - mahou.Width) / 2,
+					workArea.Top + (workArea.Height - mahou.Height) / 2
 				);
 				rif = new RawInputForm();
 				Locales.IfLessThan2();
@@ -267,8 +268,8 @@ namespace Mahou
 			if (ActHandle == IntPtr.Zero) {
 				return false;
 			}
-			var active = mahou.Handle == ActHandle;
-			Logging.Log(()=>Program.DisplayName + " is active = ["+active+"]" + ", application handle [" + mahou.Handle +"], foreground handle ["+ActHandle+"]");
+			var active = mahou.SettingsHandle == ActHandle;
+			Logging.Log(()=>Program.DisplayName + " is active = ["+active+"]" + ", settings handle [" + mahou.SettingsHandle +"], foreground handle ["+ActHandle+"]");
 			return active;
 		}
 	}

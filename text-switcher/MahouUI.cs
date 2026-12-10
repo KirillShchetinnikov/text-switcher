@@ -2,6 +2,10 @@ using System;
 using System.Drawing;
 using System.Text;
 using System.Windows.Forms;
+using WpfComboBox = System.Windows.Controls.ComboBox;
+using WpfTextBox = System.Windows.Controls.TextBox;
+using WpfTextBlock = System.Windows.Controls.TextBlock;
+using WpfVisibility = System.Windows.Visibility;
 using System.Diagnostics;
 using System.IO;
 using System.Globalization;
@@ -35,7 +39,7 @@ namespace Mahou {
 						   ShiftInHotkey, AltInHotkey, CtrlInHotkey, WinInHotkey, AutoStartAsAdmin, UseJKL, AutoSwitchEnabled, ReadOnlyNA,
 						   SoundEnabled, UseCustomSound, SoundOnAutoSwitch, SoundOnConvLast, SoundOnSnippets, SoundOnLayoutSwitch,
 						   UseCustomSound2, SoundOnAutoSwitch2, SoundOnConvLast2, SoundOnSnippets2, SoundOnLayoutSwitch2, TrOnDoubleClick,
-						   TrEnabled, TrBorderAero, OnceSpecific, WriteInputHistory, ExcludeCaretLD, UsePaste,
+						   TrEnabled, TrBorderAero, OnceSpecific, WriteInputHistory, UsePaste,
 						   WriteInputHistoryByDate, WriteInputHistoryHourly, MahouMM = false,
 						   hk_result, multi_continue = true, ZxZ = true, configs_loading, AutoSwitchUsePaste;
 		public static List<int> HKBlockAlt = new List<int>();
@@ -60,9 +64,9 @@ namespace Mahou {
 		#region [Hidden]
 		public static bool __setlayoutForce, __setlayoutOnlyWM, nomemoryflush, LibreCtrlAltShiftV, __selection, __selection_nomouse, CycleCaseReset,
 							OVEXDisabled, ClipBackOnlyText, MahouMMTrayHoverLostFocusClose, CycleCaseSaveBase, cmdbackfix;
-		public static string ReselectCustoms, AutoCopyTranslation = "", onlySnippetsExcluded = "", onlyAutoSwitchExcluded = "", CycleCaseBase;
-		static string CycleCaseOrder = "TULSR", OverlayExcluded, tas, ncs;
-		static int OverlayExcludedInerval, arm;
+		public static string ReselectCustoms, AutoCopyTranslation = "", CycleCaseBase;
+		static string CycleCaseOrder = "TULSR", tas, ncs;
+		static int arm;
 		public static int __pasteRestoreDelay = 300, __pasteKeyPressDelay;
 		static Timer armt = new Timer();
 		#endregion
@@ -70,8 +74,8 @@ namespace Mahou {
 		public static Bitmap FLAG, ITEXT;
 		public string SnippetsExpandType = "", SnippetsExpKeyOther = "";
 		int titlebar = 12;
-		public static int SpecKeySetCount, SnippetsCount, AutoSwitchCount, TrSetCount, InputHistoryBackSpaceWriteType;
-		public int DoubleHKInterval = 200, SelectedTextGetMoreTriesCount, DelayAfterBackspaces, NCRSetsCount;
+		public static int SnippetsCount, AutoSwitchCount, InputHistoryBackSpaceWriteType;
+		public int DoubleHKInterval = 200, SelectedTextGetMoreTriesCount, DelayAfterBackspaces;
 		#region Temporary variables
 		/// <summary> Translate Panel Colors</summary>
 		public static Color TrFore, TrBack, TrBorder;
@@ -84,11 +88,10 @@ namespace Mahou {
 					RePress, BlockHKWithCtrl, blueIcon, SwitchBetweenLayouts, SelectedTextGetMoreTries, ReSelect,
 					ConvertSelectionLS, ConvertSelectionLSPlus, MCDSSupport, OneLayoutWholeWord,
 					MouseTTAlways, OneLayout, MouseLangTooltipEnabled, CaretLangTooltipEnabled, QWERTZ_fix, 
-					ChangeLayoutInExcluded, SnippetSpaceAfter, SnippetsSwitchToGuessLayout,
-					AutoSwitchSpaceAfter, AutoSwitchSwitchToGuessLayout, GuessKeyCodeFix, Dowload_ASD_InZip, 
+					SnippetSpaceAfter, SnippetsSwitchToGuessLayout,
+					AutoSwitchSpaceAfter, AutoSwitchSwitchToGuessLayout, GuessKeyCodeFix,
 					LDForCaret, LDForMouse, LDUseWindowsMessages, RemapCapslockAsF18, Add1NL, PersistentLayoutOnWindowChange, PersistentLayoutOnlyOnce,
-					PersistentLayoutForLayout1, PersistentLayoutForLayout2, UseDelayAfterBackspaces,
-					ConvertSWLinExcl;
+					PersistentLayoutForLayout1, PersistentLayoutForLayout2, UseDelayAfterBackspaces;
 		/// <summary> Temporary modifiers of hotkeys. </summary>
 		string Mainhk_tempMods, ExitHk_tempMods, HKCLast_tempMods, HKCSelection_tempMods, 
 			    HKCLine_tempMods, HKSymIgn_tempMods, HKConMorWor_tempMods, HKTitleCase_tempMods,
@@ -158,7 +161,6 @@ namespace Mahou {
 		public Font LangPanelFont;
 		/// <summary> Static last layout for LangPanel. </summary>
 		public static uint lastLayoutLangPanel = 0;
-		ToolTip HelpMeUnderstand;
 		#endregion
 		public TrayIcon icon;
 		public LangDisplay mouseLangDisplay = new LangDisplay();
@@ -178,7 +180,7 @@ namespace Mahou {
 		/// lbl_arrN - Arrow label, [has no values]<br/>
 		/// cbb_typN - Switch type(To specific layout or switch between).
 		/// </summary>
-		public Dictionary<string, string> SpecKeySetsValues = new Dictionary<string, string>();
+
 		public static Dictionary<string, string> TrSetsValues = new Dictionary<string, string>();
 		static string latestSwitch = "null";
 		const string SYNC_HOST = "https://hastebin.com";
@@ -206,23 +208,15 @@ namespace Mahou {
 		public MahouUI() {
 			if (!MMain.IsDevelopment) DeleteTrash();
 			MMain.MAHOU_HANDLE = Handle;
-			InitializeComponent();
-			Icon = TrayIcon.WindowImage;
+			InitializeSettingsFields();
 			InitializeProgramExclusionEditor();
-			HelpMeUnderstand = new ToolTip();			
-			HelpMeUnderstand.AutoPopDelay = 20000;
-			HelpMeUnderstand.InitialDelay = 500;
-			HelpMeUnderstand.ReshowDelay = 100;
-			HelpMeUnderstand.ShowAlways = true;
-			HelpMeUnderstand.ToolTipIcon = ToolTipIcon.Info;
-			HelpMeUnderstand.Popup += HelpMeUnderstandPopup;
 			if (MMain.C_SWITCH) {
-				chk_AppDataConfigs.Enabled = false;
+				chk_AppDataConfigs.IsEnabled = false;
 			}
 			if (MMain.IsDevelopment) {
-				chk_AutoStart.Enabled = cbb_AutostartType.Enabled = false;
-				chk_GetLayoutFromJKL.Enabled = false;
-				chk_StartupUpdatesCheck.Enabled = btn_CheckForUpdates.Enabled = false;
+				chk_AutoStart.IsEnabled = cbb_AutostartType.IsEnabled = false;
+				chk_GetLayoutFromJKL.IsEnabled = false;
+				chk_StartupUpdatesCheck.IsEnabled = btn_CheckForUpdates.IsEnabled = false;
 			}
 			// Visual designer always wants to put that string into resources, blast it!
 			txt_Snippets.Text = "-><"+KMHook.__ANY__+">====><"+KMHook.__ANY__+">__cursorhere()</"+KMHook.__ANY__+"><====\r\n->textswitcher\r\n====>" + KMHook.exps[0] + "<====\r\n->eml\r\n====>BladeMight@" +
@@ -238,10 +232,6 @@ namespace Mahou {
 		        nud_LangTTCaretRefreshRate.Minimum = nud_LangTTMouseRefreshRate.Minimum =
 				nud_ScrollLockRefreshRate.Minimum =	nud_TrayFlagRefreshRate.Minimum = 
 		    	nud_PersistentLayout1Interval.Minimum = nud_PersistentLayout2Interval.Minimum =	1;
-			// Disable horizontal scroll
-			pan_TrSets.AutoScroll = pan_KeySets.AutoScroll = false;
-			pan_TrSets.HorizontalScroll.Maximum = pan_KeySets.HorizontalScroll.Maximum = 0;
-			pan_TrSets.AutoScroll = pan_KeySets.AutoScroll = true;
 			Text = Program.DisplayName + " " + Program.DisplayVersion;
 			if (MMain.IsDevelopment && ____.commit != "") {
 				Text += " <"+____.commit+">";
@@ -255,7 +245,6 @@ namespace Mahou {
 			}
 			BuildSettingsWindow();
 			RegisterHotkeys();
-			DPISCALE(this);
 			Memory.Flush();
 		}
 		static NotifyIcon[] Ticons;
@@ -405,28 +394,13 @@ namespace Mahou {
 				Logging.Log(()=>"Restarting " + Program.DisplayName + " from command line...");
 				Restart();
 			}
-			if (m.Msg == WinAPI.WM_MOUSEWHEEL) {
-				if (WinAPI.WindowFromPoint(Cursor.Position) == tabs.Handle) {
-					try {
-					if (((uint)m.WParam >> 16) == 120) {
-						if (tabs.SelectedIndex + 1 > tabs.TabPages.Count -1)
-							tabs.SelectedIndex = 0;
-						else
-							tabs.SelectedIndex += 1;
-					}
-					else {
-						if (tabs.SelectedIndex -1 < 0)
-							tabs.SelectedIndex = tabs.TabPages.Count-1;
-						else
-							tabs.SelectedIndex -=1;
-					}
-					} catch (Exception e) { Logging.Log(()=>"Error in tabs wheel scroll, details: " + e.Message + "\r\n" + e.StackTrace + "\r\n"); }
-					tabs.Focus();
-				}
-			}
 //			Logging.Log(()=>"MSG: "+m.Msg+", LP: "+m.LParam+", WP: "+m.WParam+", KMS: "+KMHook.self+" 0x312");
 			if (m.Msg == WinAPI.WM_HOTKEY) {
-				if (HKBlockAlt.Contains(m.WParam.ToInt32())) {
+				int hotkeyId = m.WParam.ToInt32();
+				var exclusions = ENABLED ? KMHook.GetProgramExclusions() : ExcludedFeatures.None;
+				if (IsProgramHotkeyExcluded(hotkeyId, exclusions))
+					return;
+				if (HKBlockAlt.Contains(hotkeyId)) {
 					BlockAltUpNOW = true;
 				}
 				var id = (Hotkey.HKID)m.WParam.ToInt32();
@@ -491,13 +465,14 @@ namespace Mahou {
 				#endregion
 				#region SpecificKeys			
 				var specific = false;
-				if (m.WParam.ToInt32() >= 201 && m.WParam.ToInt32() <= 299 && 
-				    (MahouUI.ChangeLayoutInExcluded || !KMHook.ExcludedProgram())) {
+				if (hotkeyId >= 201 && hotkeyId <= 299) {
 					specific = true;
 					if (!OnceSpecific) {
 						OnceSpecific = true;
 						var si = m.WParam.ToInt32() - 200;
-						var type = SpecKeySetsValues["cbb_typ"+si];
+						if (si > activeSpecificKeys.Count) return;
+						var assignment = activeSpecificKeys[si - 1];
+						var type = assignment.Layout;
 						try {
 							if (type == MMain.Lang[Languages.Element.SwitchBetween]) {
 								KMHook.ChangeLayout();
@@ -511,13 +486,13 @@ namespace Mahou {
 				                }, "specific_keys_capslock");
 							}
 						} catch (Exception e) {
-							Logging.Log(()=>"Possibly layout switch type was not selected for " + HotkeyReadable(SpecKeySetsValues["txt_key"+si+"_mods"], key)
+							Logging.Log(()=>"Possibly layout switch type was not selected for " + HotkeyReadable(assignment.Modifiers, key)
 							            + ". Layout string: ["+type+"]. Exception: " + e.Message + "\r\n" + e.StackTrace, 2);
 						}
 					}
 				}
 				#endregion
-				if ((!KMHook.ExcludedProgram() || ConvertSWLinExcl) && !specific) {
+				if ((exclusions & ExcludedFeatures.Conversion) == 0 && !specific) {
 					var clcs = Hotkey.GetMods(HKCSelection_tempMods) == Hotkey.GetMods(HKCLast_tempMods) &&
 								HKCSelection_tempKey == HKCLast_tempKey && 
 								HKCLast_tempEnabled && HKCSelection_tempEnabled;
@@ -612,7 +587,7 @@ namespace Mahou {
 					}
 					Hotkey.CallHotkey(HKCLast, id, ref hklOK, () => KMHook.ConvertLast(MMain.c_word));
 				}
-				if (!KMHook.ExcludedProgram() && !specific) {
+				if ((exclusions & ExcludedFeatures.Hotkeys) == 0 && !specific) {
 					Hotkey.CallHotkey(HKCycleCase, id, ref hkccOK, ()=>CycleCase());
 					Hotkey.CallHotkey(HKTitleCase, id, ref hksTTCOK, ()=>KMHook.SelectionConversion(KMHook.ConvT.Title));
 					Hotkey.CallHotkey(HKSwapCase, id, ref hksTSCOK, ()=>KMHook.SelectionConversion(KMHook.ConvT.Swap));
@@ -793,7 +768,7 @@ namespace Mahou {
 				InitLangDisplays();
 				if (LangPanelDisplay && _langPanel != null) _langPanel.ShowInactiveTopmost();
 				ToggleTimers();
-				if (Hchk_NCStray.Checked) NCS_tray();
+				if (Hchk_NCStray.IsOn) NCS_tray();
 				if (UseJKL)
 					jklXHidServ.Init();
 				Text = Text.Replace(" ["+MMain.Lang[Languages.Element.Disabled]+"]", "");
@@ -1129,7 +1104,7 @@ namespace Mahou {
 		/// Saves current settings to INI.
 		/// </summary>
 		void SaveConfigs() {
-			if (Configs.forceAppData && !chk_AppDataConfigs.Checked) {
+			if (Configs.forceAppData && !chk_AppDataConfigs.IsOn) {
 				try { 
 					File.Delete(Path.Combine(ProfileFiles.AppDataDirectory, ".force"));
 					Configs.forceAppData = false;
@@ -1137,7 +1112,7 @@ namespace Mahou {
 			}
 			bool only_load = false;
 			if (!MMain.C_SWITCH) {
-				if (chk_AppDataConfigs.Checked) {
+				if (chk_AppDataConfigs.IsOn) {
 					Directory.CreateDirectory(ProfileFiles.AppDataDirectory);
 					nPath = ProfileFiles.AppDataDirectory;
 				}
@@ -1148,7 +1123,7 @@ namespace Mahou {
 			Logging.Log(()=>"Base path: " + nPath);
 			AutoStartAsAdmin = (cbb_AutostartType.SelectedIndex != 0);
 			if (!MMain.IsDevelopment) {
-				if (chk_AutoStart.Checked) {
+				if (chk_AutoStart.IsOn) {
 					if (!AutoStartExist(AutoStartAsAdmin))
 						CreateAutoStart();
 				} else if (AutoStartExist(AutoStartAsAdmin)) {
@@ -1162,40 +1137,40 @@ namespace Mahou {
 				Logging.Log(()=>"Creating new configs file ["+ Configs.filePath + "].");
 				Configs.CreateConfigsFile();
 			}
-			DoInMainConfigs(() => { MMain.MyConfs.WriteSave("Functions", "AppDataConfigs", chk_AppDataConfigs.Checked.ToString()); return (object)0; });
+			DoInMainConfigs(() => { MMain.MyConfs.WriteSave("Functions", "AppDataConfigs", chk_AppDataConfigs.IsOn.ToString()); return (object)0; });
 			if (!only_load) {
 				tmpLangTTAppearenceIndex = lsb_LangTTAppearenceForList.SelectedIndex;
 				tmpHotkeysIndex = lsb_Hotkeys.SelectedIndex;
 				#region Functions
 				MMain.MyConfs.Write("Functions", "AutoStartAsAdmin", AutoStartAsAdmin.ToString());
-				MMain.MyConfs.Write("Functions", "TrayIconVisible", chk_TrayIcon.Checked.ToString());
-				MMain.MyConfs.Write("Functions", "ConvertSelectionLayoutSwitching", chk_CSLayoutSwitching.Checked.ToString());
-				MMain.MyConfs.Write("Functions", "ReSelect", chk_ReSelect.Checked.ToString());
-				MMain.MyConfs.Write("Functions", "RePress", chk_RePress.Checked.ToString());
-				MMain.MyConfs.Write("Functions", "AddOneSpaceToLastWord", chk_AddOneSpace.Checked.ToString());
-				MMain.MyConfs.Write("Functions", "AddOneEnterToLastWord", chk_Add1NL.Checked.ToString());
-				MMain.MyConfs.Write("Functions", "ConvertSelectionLayoutSwitchingPlus", chk_CSLayoutSwitchingPlus.Checked.ToString());
-				MMain.MyConfs.Write("Functions", "ScrollTip", chk_HighlightScroll.Checked.ToString());
-				MMain.MyConfs.Write("Updates", "CheckAtStartup", chk_StartupUpdatesCheck.Checked.ToString());
-				MMain.MyConfs.Write("Functions", "Logging", chk_Logging.Checked.ToString());
+				MMain.MyConfs.Write("Functions", "TrayIconVisible", chk_TrayIcon.IsOn.ToString());
+				MMain.MyConfs.Write("Functions", "ConvertSelectionLayoutSwitching", chk_CSLayoutSwitching.IsOn.ToString());
+				MMain.MyConfs.Write("Functions", "ReSelect", chk_ReSelect.IsOn.ToString());
+				MMain.MyConfs.Write("Functions", "RePress", chk_RePress.IsOn.ToString());
+				MMain.MyConfs.Write("Functions", "AddOneSpaceToLastWord", chk_AddOneSpace.IsOn.ToString());
+				MMain.MyConfs.Write("Functions", "AddOneEnterToLastWord", chk_Add1NL.IsOn.ToString());
+				MMain.MyConfs.Write("Functions", "ConvertSelectionLayoutSwitchingPlus", chk_CSLayoutSwitchingPlus.IsOn.ToString());
+				MMain.MyConfs.Write("Functions", "ScrollTip", chk_HighlightScroll.IsOn.ToString());
+				MMain.MyConfs.Write("Updates", "CheckAtStartup", chk_StartupUpdatesCheck.IsOn.ToString());
+				MMain.MyConfs.Write("Functions", "Logging", chk_Logging.IsOn.ToString());
 				MMain.MyConfs.Write("Functions", "TrayFlags", (cbb_TrayDislpayType.SelectedIndex == 1).ToString());
 				MMain.MyConfs.Write("Functions", "TrayText", (cbb_TrayDislpayType.SelectedIndex == 2).ToString());
-				MMain.MyConfs.Write("Functions", "CapsLockTimer", chk_CapsLockDTimer.Checked.ToString());
-				MMain.MyConfs.Write("Functions", "BlockMahouHotkeysWithCtrl", chk_BlockHKWithCtrl.Checked.ToString());
-//				MMain.MyConfs.Write("Functions", "MCDServerSupport", chk_MCDS_support.Checked.ToString());
-				MMain.MyConfs.Write("Functions", "OneLayoutWholeWord", chk_OneLayoutWholeWord.Checked.ToString());
-				MMain.MyConfs.Write("Appearence", "MouseLTAlways", chk_MouseTTAlways.Checked.ToString());
-				MMain.MyConfs.Write("Functions", "GuessKeyCodeFix", chk_GuessKeyCodeFix.Checked.ToString());
-				MMain.MyConfs.Write("Functions", "RemapCapslockAsF18", chk_RemapCapsLockAsF18.Checked.ToString());
-				MMain.MyConfs.Write("Functions", "UseJKL", chk_GetLayoutFromJKL.Checked.ToString());
-				MMain.MyConfs.Write("Functions", "ReadOnlyNA", chk_ReadOnlyNA.Checked.ToString());
-				MMain.MyConfs.Write("Functions", "WriteInputHistory", chk_WriteInputHistory.Checked.ToString());
+				MMain.MyConfs.Write("Functions", "CapsLockTimer", chk_CapsLockDTimer.IsOn.ToString());
+				MMain.MyConfs.Write("Functions", "BlockMahouHotkeysWithCtrl", chk_BlockHKWithCtrl.IsOn.ToString());
+//				MMain.MyConfs.Write("Functions", "MCDServerSupport", chk_MCDS_support.IsOn.ToString());
+				MMain.MyConfs.Write("Functions", "OneLayoutWholeWord", chk_OneLayoutWholeWord.IsOn.ToString());
+				MMain.MyConfs.Write("Appearence", "MouseLTAlways", chk_MouseTTAlways.IsOn.ToString());
+				MMain.MyConfs.Write("Functions", "GuessKeyCodeFix", chk_GuessKeyCodeFix.IsOn.ToString());
+				MMain.MyConfs.Write("Functions", "RemapCapslockAsF18", chk_RemapCapsLockAsF18.IsOn.ToString());
+				MMain.MyConfs.Write("Functions", "UseJKL", chk_GetLayoutFromJKL.IsOn.ToString());
+				MMain.MyConfs.Write("Functions", "ReadOnlyNA", chk_ReadOnlyNA.IsOn.ToString());
+				MMain.MyConfs.Write("Functions", "WriteInputHistory", chk_WriteInputHistory.IsOn.ToString());
 				try { MMain.MyConfs.Write("Functions", "WriteInputHistoryBackSpaceType", cbb_BackSpaceType.SelectedIndex.ToString()); } catch { }
 				#endregion
 				#region Layouts
-				MMain.MyConfs.Write("Layouts", "SwitchBetweenLayouts", chk_SwitchBetweenLayouts.Checked.ToString());
-				MMain.MyConfs.Write("Layouts", "EmulateLayoutSwitch", chk_EmulateLS.Checked.ToString());
-				MMain.MyConfs.Write("Layouts", "ChangeToSpecificLayoutByKey", chk_SpecificLS.Checked.ToString());
+				MMain.MyConfs.Write("Layouts", "SwitchBetweenLayouts", chk_SwitchBetweenLayouts.IsOn.ToString());
+				MMain.MyConfs.Write("Layouts", "EmulateLayoutSwitch", chk_EmulateLS.IsOn.ToString());
+				MMain.MyConfs.Write("Layouts", "ChangeToSpecificLayoutByKey", chk_SpecificLS.IsOn.ToString());
 				// Specific keys sets
 				SaveSpecificKeySets();
 				// Specific keys type
@@ -1216,26 +1191,26 @@ namespace Mahou {
 					try { MMain.MyConfs.Write("Layouts", "SpecificLayout3", cbb_Layout3.SelectedItem.ToString()); } catch { }
 					try { MMain.MyConfs.Write("Layouts", "SpecificLayout4", cbb_Layout4.SelectedItem.ToString()); } catch { }
 				} catch { Logging.Log(()=>"Some settings in layouts tab failed to save, they are skipped."); }
-				MMain.MyConfs.Write("Layouts", "OneLayout", chk_OneLayout.Checked.ToString());
-				MMain.MyConfs.Write("Layouts", "QWERTZfix", chk_qwertz.Checked.ToString());
+				MMain.MyConfs.Write("Layouts", "OneLayout", chk_OneLayout.IsOn.ToString());
+				MMain.MyConfs.Write("Layouts", "QWERTZfix", chk_qwertz.IsOn.ToString());
 				MMain.MyConfs.Write("Layouts", "CTRL_ALT_TemporaryChangeLayout", txt_LCTRLLALTTempLayout.Text);
 				#endregion
 				#region Persistent Layout
-				MMain.MyConfs.Write("PersistentLayout", "OnlyOnWindowChange", chk_OnlyOnWindowChange.Checked.ToString());
-				MMain.MyConfs.Write("PersistentLayout", "ChangeOnlyOnce", chk_ChangeLayoutOnlyOnce.Checked.ToString());
-				MMain.MyConfs.Write("PersistentLayout", "ActivateForLayout1", chk_PersistentLayout1Active.Checked.ToString());
-				MMain.MyConfs.Write("PersistentLayout", "ActivateForLayout2", chk_PersistentLayout2Active.Checked.ToString());
+				MMain.MyConfs.Write("PersistentLayout", "OnlyOnWindowChange", chk_OnlyOnWindowChange.IsOn.ToString());
+				MMain.MyConfs.Write("PersistentLayout", "ChangeOnlyOnce", chk_ChangeLayoutOnlyOnce.IsOn.ToString());
+				MMain.MyConfs.Write("PersistentLayout", "ActivateForLayout1", chk_PersistentLayout1Active.IsOn.ToString());
+				MMain.MyConfs.Write("PersistentLayout", "ActivateForLayout2", chk_PersistentLayout2Active.IsOn.ToString());
 				MMain.MyConfs.Write("PersistentLayout", "Layout1CheckInterval", nud_PersistentLayout1Interval.Value.ToString());
 				MMain.MyConfs.Write("PersistentLayout", "Layout2CheckInterval", nud_PersistentLayout2Interval.Value.ToString());
 				MMain.MyConfs.Write("PersistentLayout", "Layout1Processes", txt_PersistentLayout1Processes.Text.Replace(Environment.NewLine, "^cr^lf"));
 				MMain.MyConfs.Write("PersistentLayout", "Layout2Processes", txt_PersistentLayout2Processes.Text.Replace(Environment.NewLine, "^cr^lf"));
 				#endregion
 				#region Appearence
-				MMain.MyConfs.Write("Appearence", "DisplayLangTooltipForMouse", chk_LangTooltipMouse.Checked.ToString());
-				MMain.MyConfs.Write("Appearence", "DisplayLangTooltipForCaret", chk_LangTooltipCaret.Checked.ToString());
-				MMain.MyConfs.Write("Appearence", "DisplayLangTooltipForMouseOnChange", chk_LangTTMouseOnChange.Checked.ToString());
-				MMain.MyConfs.Write("Appearence", "DisplayLangTooltipForCaretOnChange", chk_LangTTCaretOnChange.Checked.ToString());
-				MMain.MyConfs.Write("Appearence", "DifferentColorsForLayouts", chk_LangTTDiffLayoutColors.Checked.ToString());
+				MMain.MyConfs.Write("Appearence", "DisplayLangTooltipForMouse", chk_LangTooltipMouse.IsOn.ToString());
+				MMain.MyConfs.Write("Appearence", "DisplayLangTooltipForCaret", chk_LangTooltipCaret.IsOn.ToString());
+				MMain.MyConfs.Write("Appearence", "DisplayLangTooltipForMouseOnChange", chk_LangTTMouseOnChange.IsOn.ToString());
+				MMain.MyConfs.Write("Appearence", "DisplayLangTooltipForCaretOnChange", chk_LangTTCaretOnChange.IsOn.ToString());
+				MMain.MyConfs.Write("Appearence", "DifferentColorsForLayouts", chk_LangTTDiffLayoutColors.IsOn.ToString());
 				try {
 				MMain.MyConfs.Write("Appearence", "Language", cbb_Language.SelectedItem.ToString());
 				} catch { 
@@ -1244,110 +1219,107 @@ namespace Mahou {
 				}
 				MMain.MyConfs.Write("Appearence", "MouseLTUpperArrow", mouseLTUpperArrow.ToString());
 				MMain.MyConfs.Write("Appearence", "CaretLTUpperArrow", caretLTUpperArrow.ToString());
-				MMain.MyConfs.Write("Appearence", "WindowsMessages", chk_LDMessages.Checked.ToString());
+				MMain.MyConfs.Write("Appearence", "WindowsMessages", chk_LDMessages.IsOn.ToString());
 				#endregion
 				#region Timings
 				if (LDUseWindowsMessages)
 					MMain.MyConfs.Write("Timings", "LangTooltipForMouseSkipMessages", nud_LangTTMouseRefreshRate.Value.ToString());
 				else
 					MMain.MyConfs.Write("Timings", "LangTooltipForMouseRefreshRate", nud_LangTTMouseRefreshRate.Value.ToString());
-				MMain.MyConfs.Write("Timings", "UsePasteInCS", chk_CSUsePaste.Checked.ToString());
+				MMain.MyConfs.Write("Timings", "UsePasteInCS", chk_CSUsePaste.IsOn.ToString());
 				MMain.MyConfs.Write("Timings", "LangTooltipForCaretRefreshRate", nud_LangTTCaretRefreshRate.Value.ToString());
 				MMain.MyConfs.Write("Timings", "DoubleHotkey2ndPressWait", nud_DoubleHK2ndPressWaitTime.Value.ToString());
 				MMain.MyConfs.Write("Timings", "FlagsInTrayRefreshRate", nud_TrayFlagRefreshRate.Value.ToString());
 				MMain.MyConfs.Write("Timings", "ScrollLockStateRefreshRate", nud_ScrollLockRefreshRate.Value.ToString());
 				MMain.MyConfs.Write("Timings", "CapsLockDisableRefreshRate", nud_CapsLockRefreshRate.Value.ToString());
 				MMain.MyConfs.Write("Timings", "ScrollLockStateRefreshRate", nud_ScrollLockRefreshRate.Value.ToString());
-				MMain.MyConfs.Write("Timings", "SelectedTextGetMoreTries", chk_SelectedTextGetMoreTries.Checked.ToString());
+				MMain.MyConfs.Write("Timings", "SelectedTextGetMoreTries", chk_SelectedTextGetMoreTries.IsOn.ToString());
 				MMain.MyConfs.Write("Timings", "SelectedTextGetMoreTriesCount", nud_SelectedTextGetTriesCount.Value.ToString());
 				MMain.MyConfs.Write("Timings", "DelayAfterBackspaces", nud_DelayAfterBackspaces.Value.ToString());
-				MMain.MyConfs.Write("Timings", "UseDelayAfterBackspaces", chk_UseDelayAfterBackspaces.Checked.ToString());
+				MMain.MyConfs.Write("Timings", "UseDelayAfterBackspaces", chk_UseDelayAfterBackspaces.IsOn.ToString());
 				#region Excluded
 				SaveProgramExclusions();
-				MMain.MyConfs.Write("Timings", "ChangeLayoutInExcluded", chk_Change1KeyL.Checked.ToString());
-				MMain.MyConfs.Write("Timings", "ConvertSWLinExcl", chk_ConvSWL.Checked.ToString());
 				#endregion
 				#endregion
 				#region Snippets
-				MMain.MyConfs.Write("Snippets", "SnippetsEnabled", chk_Snippets.Checked.ToString());
-				MMain.MyConfs.Write("Snippets", "SpaceAfter", chk_SnippetsSpaceAfter.Checked.ToString());
-				MMain.MyConfs.Write("Snippets", "SwitchToGuessLayout", chk_SnippetsSwitchToGuessLayout.Checked.ToString());
+				MMain.MyConfs.Write("Snippets", "SnippetsEnabled", chk_Snippets.IsOn.ToString());
+				MMain.MyConfs.Write("Snippets", "SpaceAfter", chk_SnippetsSpaceAfter.IsOn.ToString());
+				MMain.MyConfs.Write("Snippets", "SwitchToGuessLayout", chk_SnippetsSwitchToGuessLayout.IsOn.ToString());
 				if (SnippetsEnabled)
 					File.WriteAllText(snipfile, txt_Snippets.Text, Encoding.UTF8);
 				MMain.MyConfs.Write("Snippets", "SnippetExpandKey", cbb_SnippetExpandKeys.SelectedItem == null ? "null" : cbb_SnippetExpandKeys.SelectedItem.ToString());
-				MMain.MyConfs.Write("Snippets", "SnippetsExpKeyOther", SnippetsExpKeyOther);
+				MMain.MyConfs.Write("Snippets", "SnippetsExpKeyOther", ReadSnippetExpansionKey());
 				SaveNCRSets();
 				#endregion
 				#region AutoSwitch
-				MMain.MyConfs.Write("AutoSwitch", "Enabled", chk_AutoSwitch.Checked.ToString());
-				MMain.MyConfs.Write("AutoSwitch", "SpaceAfter", chk_AutoSwitchSpaceAfter.Checked.ToString());
-				MMain.MyConfs.Write("AutoSwitch", "SwitchToGuessLayout", chk_AutoSwitchSwitchToGuessLayout.Checked.ToString());
-				MMain.MyConfs.Write("AutoSwitch", "DownloadInZip", chk_DownloadASD_InZip.Checked.ToString());
+				MMain.MyConfs.Write("AutoSwitch", "Enabled", chk_AutoSwitch.IsOn.ToString());
+				MMain.MyConfs.Write("AutoSwitch", "SpaceAfter", chk_AutoSwitchSpaceAfter.IsOn.ToString());
+				MMain.MyConfs.Write("AutoSwitch", "SwitchToGuessLayout", chk_AutoSwitchSwitchToGuessLayout.IsOn.ToString());
 				if (AutoSwitchEnabled && !string.IsNullOrEmpty(AutoSwitchDictionaryRaw) && !AutoSwitchDictionaryTooBig)
 					File.WriteAllText(AS_dictfile, AutoSwitchDictionaryRaw, Encoding.UTF8);
-				MMain.MyConfs.Write("AutoSwitch", "UsePaste", chk_ASUsePaste.Checked.ToString());
+				MMain.MyConfs.Write("AutoSwitch", "UsePaste", chk_ASUsePaste.IsOn.ToString());
 				#endregion
 				#region Appearence & Hotkeys
 				SaveFromTemps();
 				#endregion
 				#region LangPanel
-				MMain.MyConfs.Write("LangPanel", "Display", chk_DisplayLangPanel.Checked.ToString());
+				MMain.MyConfs.Write("LangPanel", "Display", chk_DisplayLangPanel.IsOn.ToString());
 				MMain.MyConfs.Write("LangPanel", "RefreshRate", nud_LPRefreshRate.Value.ToString());
 				MMain.MyConfs.Write("LangPanel", "Transparency", nud_LPTransparency.Value.ToString());
-				MMain.MyConfs.Write("LangPanel", "ForeColor", ColorTranslator.ToHtml(btn_LPFore.BackColor));
-				MMain.MyConfs.Write("LangPanel", "BackColor", ColorTranslator.ToHtml(btn_LPBack.BackColor));
-				MMain.MyConfs.Write("LangPanel", "BorderColor", ColorTranslator.ToHtml(btn_LPBorderColor.BackColor));
-				MMain.MyConfs.Write("LangPanel", "BorderAeroColor", chk_LPAeroColor.Checked.ToString());
-				MMain.MyConfs.Write("LangPanel", "Font", fcv.ConvertToString(btn_LPFont.Font));
-				MMain.MyConfs.Write("LangPanel", "UpperArrow", chk_LPUpperArrow.Checked.ToString());
-				MMain.MyConfs.Write("LangPanel", "Flag", chk_LPDisplayFlag.Checked.ToString());
-				MMain.MyConfs.Write("LangPanel", "LayoutText", chk_LPDisplayLayoutText.Checked.ToString());
-				MMain.MyConfs.Write("LangPanel", "NoBorder", chk_LPDisableBorder.Checked.ToString());
-				MMain.MyConfs.Write("LangPanel", "TransparentBG", chk_LPTransparentBG.Checked.ToString());
+				MMain.MyConfs.Write("LangPanel", "ForeColor", ColorTranslator.ToHtml(btn_LPFore.SwatchColor));
+				MMain.MyConfs.Write("LangPanel", "BackColor", ColorTranslator.ToHtml(btn_LPBack.SwatchColor));
+				MMain.MyConfs.Write("LangPanel", "BorderColor", ColorTranslator.ToHtml(btn_LPBorderColor.SwatchColor));
+				MMain.MyConfs.Write("LangPanel", "BorderAeroColor", chk_LPAeroColor.IsOn.ToString());
+				MMain.MyConfs.Write("LangPanel", "Font", fcv.ConvertToString(btn_LPFont.PreviewFont));
+				MMain.MyConfs.Write("LangPanel", "UpperArrow", chk_LPUpperArrow.IsOn.ToString());
+				MMain.MyConfs.Write("LangPanel", "Flag", chk_LPDisplayFlag.IsOn.ToString());
+				MMain.MyConfs.Write("LangPanel", "LayoutText", chk_LPDisplayLayoutText.IsOn.ToString());
+				MMain.MyConfs.Write("LangPanel", "NoBorder", chk_LPDisableBorder.IsOn.ToString());
+				MMain.MyConfs.Write("LangPanel", "TransparentBG", chk_LPTransparentBG.IsOn.ToString());
 				MMain.MyConfs.Write("LangPanel", "BGPadding", nud_LPBGPadding.Value.ToString());
 				#endregion
 				#region Translate Panel
-				MMain.MyConfs.Write("TranslatePanel", "Enabled", chk_TrEnable.Checked.ToString());
+				MMain.MyConfs.Write("TranslatePanel", "Enabled", chk_TrEnable.IsOn.ToString());
 				MMain.MyConfs.Write("TranslatePanel", "UseGS", TranslatePanel.useGS.ToString());
 				MMain.MyConfs.Write("TranslatePanel", "UseNA", TranslatePanel.useNA.ToString());
 				MMain.MyConfs.Write("TranslatePanel", "Transparency", nud_TrTransparency.Value.ToString());
-				MMain.MyConfs.Write("TranslatePanel", "OnDoubleClick", chk_TrOnDoubleClick.Checked.ToString());
-				MMain.MyConfs.Write("TranslatePanel", "FG", ColorTranslator.ToHtml(btn_TrFG.BackColor));
-				MMain.MyConfs.Write("TranslatePanel", "BG", ColorTranslator.ToHtml(btn_TrBG.BackColor));
-				MMain.MyConfs.Write("TranslatePanel", "BorderC", ColorTranslator.ToHtml(btn_TrBorderC.BackColor));
-				MMain.MyConfs.Write("TranslatePanel", "BorderAero", chk_TrUseAccent.Checked.ToString());
-				MMain.MyConfs.Write("TranslatePanel", "TextFont", fcv.ConvertToString(btn_TrTextFont.Font));
-				MMain.MyConfs.Write("TranslatePanel", "TitleFont", fcv.ConvertToString(btn_TrTitleFont.Font));
-				MMain.MyConfs.Write("TranslatePanel", "Transcription", chk_TrTranscription.Checked.ToString());
-				MMain.MyConfs.Write("TranslatePanel", "SourceText", chk_TrSrc.Checked.ToString());
+				MMain.MyConfs.Write("TranslatePanel", "OnDoubleClick", chk_TrOnDoubleClick.IsOn.ToString());
+				MMain.MyConfs.Write("TranslatePanel", "FG", ColorTranslator.ToHtml(btn_TrFG.SwatchColor));
+				MMain.MyConfs.Write("TranslatePanel", "BG", ColorTranslator.ToHtml(btn_TrBG.SwatchColor));
+				MMain.MyConfs.Write("TranslatePanel", "BorderC", ColorTranslator.ToHtml(btn_TrBorderC.SwatchColor));
+				MMain.MyConfs.Write("TranslatePanel", "BorderAero", chk_TrUseAccent.IsOn.ToString());
+				MMain.MyConfs.Write("TranslatePanel", "TextFont", fcv.ConvertToString(btn_TrTextFont.PreviewFont));
+				MMain.MyConfs.Write("TranslatePanel", "TitleFont", fcv.ConvertToString(btn_TrTitleFont.PreviewFont));
+				MMain.MyConfs.Write("TranslatePanel", "Transcription", chk_TrTranscription.IsOn.ToString());
+				MMain.MyConfs.Write("TranslatePanel", "SourceText", chk_TrSrc.IsOn.ToString());
 				SaveTrSets();
 				#endregion
 				#region Sync
-				MMain.MyConfs.Write("Sync", "BBools", string.Join("|", bin(chk_Mini.Checked), bin(chk_Stxt.Checked), bin(chk_Htxt.Checked), bin(chk_Ttxt.Checked), bin(chk_andPROXY.Checked), bin(chk_Mmm.Checked)));
-				MMain.MyConfs.Write("Sync", "RBools", string.Join("|", bin(chk_rMini.Checked), bin(chk_rStxt.Checked), bin(chk_rHtxt.Checked), bin(chk_rTtxt.Checked), bin(chk_andPROXY2.Checked), bin(chk_rMmm.Checked)));
+				MMain.MyConfs.Write("Sync", "BBools", string.Join("|", bin(chk_Mini.IsOn), bin(chk_Stxt.IsOn), bin(chk_Htxt.IsOn), bin(chk_Ttxt.IsOn), bin(chk_andPROXY.IsOn), bin(chk_Mmm.IsOn)));
+				MMain.MyConfs.Write("Sync", "RBools", string.Join("|", bin(chk_rMini.IsOn), bin(chk_rStxt.IsOn), bin(chk_rHtxt.IsOn), bin(chk_rTtxt.IsOn), bin(chk_andPROXY2.IsOn), bin(chk_rMmm.IsOn)));
 				MMain.MyConfs.Write("Sync", "BLast", txt_backupId.Text);
 				MMain.MyConfs.Write("Sync", "RLast", txt_restoreId.Text);
-				MMain.MyConfs.Write("Sync", "PixelDrainAPIKey", Safify(txt_PDApiKey.Text));
+				MMain.MyConfs.Write("Sync", "PixelDrainAPIKey", Safify(txt_PDApiKey.Password));
 				MMain.MyConfs.Write("Sync", "ZxZ", ZxZ.ToString());
 				#endregion
 				#region Proxy
 				MMain.MyConfs.Write("Proxy", "ServerPort", txt_ProxyServerPort.Text);
 				MMain.MyConfs.Write("Proxy", "UserName", txt_ProxyLogin.Text);
-				MMain.MyConfs.Write("Proxy", "Password", Convert.ToBase64String(Encoding.Unicode.GetBytes(txt_ProxyPassword.Text)));
+				MMain.MyConfs.Write("Proxy", "Password", Convert.ToBase64String(Encoding.Unicode.GetBytes(txt_ProxyPassword.Password)));
 				#endregion
 				#region Sounds
-				MMain.MyConfs.Write("Sounds", "Enabled", chk_EnableSnd.Checked.ToString());
-				MMain.MyConfs.Write("Sounds", "OnAutoSwitch", chk_SndAutoSwitch.Checked.ToString());
-				MMain.MyConfs.Write("Sounds", "OnSnippets", chk_SndSnippets.Checked.ToString());
-				MMain.MyConfs.Write("Sounds", "OnConvertLast", chk_SndLast.Checked.ToString());
-				MMain.MyConfs.Write("Sounds", "OnLayoutSwitch", chk_SndLayoutSwitch.Checked.ToString());
-				MMain.MyConfs.Write("Sounds", "UseCustomSound", chk_UseCustomSnd.Checked.ToString());
+				MMain.MyConfs.Write("Sounds", "Enabled", chk_EnableSnd.IsOn.ToString());
+				MMain.MyConfs.Write("Sounds", "OnAutoSwitch", chk_SndAutoSwitch.IsOn.ToString());
+				MMain.MyConfs.Write("Sounds", "OnSnippets", chk_SndSnippets.IsOn.ToString());
+				MMain.MyConfs.Write("Sounds", "OnConvertLast", chk_SndLast.IsOn.ToString());
+				MMain.MyConfs.Write("Sounds", "OnLayoutSwitch", chk_SndLayoutSwitch.IsOn.ToString());
+				MMain.MyConfs.Write("Sounds", "UseCustomSound", chk_UseCustomSnd.IsOn.ToString());
 				MMain.MyConfs.Write("Sounds", "CustomSound", txt_CustomSound.Text);
-				MMain.MyConfs.Write("Sounds", "OnAutoSwitch2", chk_SndAutoSwitch2.Checked.ToString());
-				MMain.MyConfs.Write("Sounds", "OnSnippets2", chk_SndSnippets2.Checked.ToString());
-				MMain.MyConfs.Write("Sounds", "OnConvertLast2", chk_SndLast2.Checked.ToString());
-				MMain.MyConfs.Write("Sounds", "OnLayoutSwitch2", chk_SndLayoutSwitch2.Checked.ToString());
-				MMain.MyConfs.Write("Sounds", "UseCustomSound2", chk_UseCustomSnd2.Checked.ToString());
+				MMain.MyConfs.Write("Sounds", "OnAutoSwitch2", chk_SndAutoSwitch2.IsOn.ToString());
+				MMain.MyConfs.Write("Sounds", "OnSnippets2", chk_SndSnippets2.IsOn.ToString());
+				MMain.MyConfs.Write("Sounds", "OnConvertLast2", chk_SndLast2.IsOn.ToString());
+				MMain.MyConfs.Write("Sounds", "OnLayoutSwitch2", chk_SndLayoutSwitch2.IsOn.ToString());
+				MMain.MyConfs.Write("Sounds", "UseCustomSound2", chk_UseCustomSnd2.IsOn.ToString());
 				MMain.MyConfs.Write("Sounds", "CustomSound2", txt_CustomSound2.Text);
 				#endregion
 				saveHidden();
@@ -1355,84 +1327,6 @@ namespace Mahou {
 				Logging.Log(()=>"All configurations saved.");
 			}
 			LoadConfigs();
-		}
-		void SaveNCRSets() {
-			var sets = new StringBuilder();
-			for (int i = 1; i <= NCRSetsCount; i++) {
-				var _set = pan_NoConvertRules.Controls["set_"+i];
-				sets.Append("set_").Append(i).Append("\0")
-					.Append(_set.Controls["rule"+i].Text).Append("\0")
-					.Append((_set.Controls["isnip"+i] as CheckBox).Checked).Append("\0")
-					.Append((_set.Controls["iauto"+i] as CheckBox).Checked);
-                if (i != NCRSetsCount)
-                	sets.Append("\0");
-			}
-			if (String.IsNullOrEmpty(sets.ToString())) {
-				sets.Clear().Append("set_0");
-			}
-			MMain.MyConfs.Write("Snippets", "NCRSets", sets.ToString());
-		}
-		void LoadNCRSets() {
-			var sets_raw = MMain.MyConfs.Read("Snippets", "NCRSets");
-			if (sets_raw.Contains("set_0")) { return; }
-			var SETS = sets_raw.Split(new string[]{"\0set_"}, StringSplitOptions.None);
-			if (SETS.Length == 0) return;
-			var NOTR = NCRSetsCount == 0;
-			if (NOTR)
-				pan_NoConvertRules.Controls.Clear();
-			KMHook.NCRules = null;
-			KMHook.NCRules = new KMHook.NCR[SETS.Length];
-			for(int i = 1; i <= SETS.Length; i++) {
-				if (NOTR)
-					Btn_NCR_AddClick((object)1, new EventArgs());
-				var _set = pan_NoConvertRules.Controls["set_"+i];
-				var values = SETS[i-1].Split('\0');
-				_set.Controls["rule"+i].Text = values[1];
-				bool b1 = false, b2 = false;
-				bool.TryParse(values[2], out b1);
-				var c1 = (_set.Controls["isnip"+i] as CheckBox);
-				c1.Checked = b1;
-				c1.Text = MMain.Lang[Languages.Element.tab_Snippets];
-				bool.TryParse(values[3], out b2);
-				var c2 = (_set.Controls["iauto"+i] as CheckBox);
-				c2.Text = MMain.Lang[Languages.Element.tab_AutoSwitch];
-				c2.Checked = b2;
-				KMHook.NCRules[i-1] = new KMHook.NCR(){ rule = values[1], isnip = b1, iauto = b2};
-			}
-		}
-		void SaveTrSets() {
-			var sets = new StringBuilder();
-			for (int i = 1; i <= TrSetCount; i++) {
-				sets.Append("set_").Append(i).Append("/")
-				    .Append(TrSetsValues[new StringBuilder("cbb_fr").Append(i).ToString()]).Append("/")
-				    .Append(TrSetsValues[new StringBuilder("cbb_to").Append(i).ToString()]);
-				if (i != TrSetCount)
-					sets.Append("|");
-			}
-			if (String.IsNullOrEmpty(sets.ToString()))
-				sets.Clear().Append("set_0");
-			MMain.MyConfs.Write("TranslatePanel", "LanguageSets", sets.ToString());
-		}
-		void SaveSpecificKeySets(bool change1set = false, int setId = 0, string typ = "") {
-			var sets = new StringBuilder();;
-			for (int i = 1; i <= SpecKeySetCount; i++) {
-				sets.Append("set_").Append(i).Append("/")
-				    .Append(SpecKeySetsValues[new StringBuilder("txt_key").Append(i).Append("_key").ToString()]).Append("/")
-					.Append(SpecKeySetsValues[new StringBuilder("txt_key").Append(i).Append("_mods").ToString()]);
-				if ((pan_KeySets.Controls["set_"+i].Controls["chk_win"+i] as CheckBox).Checked &&
-				    !SpecKeySetsValues["txt_key"+i+"_mods"].Contains("Win"))
-					sets.Append(" + Win");
-				sets.Append("/");
-				if (setId == i && change1set)
-					sets.Append(typ);
-				else 
-					sets.Append(SpecKeySetsValues["cbb_typ"+i]);
-				if (i != SpecKeySetCount)
-					sets.Append("|");
-			}
-			if (String.IsNullOrEmpty(sets.ToString()))
-				sets.Clear().Append("set_0");
-			MMain.MyConfs.Write("Layouts", "SpecificKeySets", sets.ToString());
 		}
 		object DoInMainConfigs(Func<object> act) {
 			if (Configs.forceAppData || MMain.C_SWITCH) return (object)true;
@@ -1445,7 +1339,7 @@ namespace Mahou {
 			Configs.filePath = ProfileFiles.SettingsPath(AppDomain.CurrentDomain.BaseDirectory);
 			MMain.MyConfs = new Configs();
 			object rsl = act();
-			if (chk_AppDataConfigs.Checked) {
+			if (chk_AppDataConfigs.IsOn) {
 				Directory.CreateDirectory(ProfileFiles.AppDataDirectory);
 				Configs.filePath = ProfileFiles.SettingsPath(ProfileFiles.AppDataDirectory);
 				MMain.MyConfs = new Configs();
@@ -1454,10 +1348,10 @@ namespace Mahou {
 		}
 		void ChangeAutoSwitchDictionaryTextBox() {
 			if (AutoSwitchDictionaryTooBig) {
-				txt_AutoSwitchDictionary.ReadOnly = true;
+				txt_AutoSwitchDictionary.IsReadOnly = true;
 				txt_AutoSwitchDictionary.Text = MMain.Lang[Languages.Element.AutoSwitchDictionaryTooBigToDisplay];
 			} else {
-				txt_AutoSwitchDictionary.ReadOnly = false;
+				txt_AutoSwitchDictionary.IsReadOnly = false;
 				txt_AutoSwitchDictionary.Text = AutoSwitchDictionaryRaw;
 			}
 		}
@@ -1523,41 +1417,38 @@ namespace Mahou {
 			}
 		}
 		void saveHidden() {
-			MMain.MyConfs.Write("Hidden", "cmdbackfix", Hchk_cmdbackfix.Checked.ToString());
-			MMain.MyConfs.Write("Hidden", "DARKTHEME", Hchk_DARK.Checked.ToString());
-			MMain.MyConfs.Write("Hidden", "ChangeLayoutOnTrayLMB", Hchk_LMBTrayLayoutChange.Checked.ToString());
-			MMain.MyConfs.Write("Hidden", "ToggleEnabledOnTrayLMB", Hchk_LMBTrayToggleEnabled.Checked.ToString());
-			MMain.MyConfs.Write("Hidden", "DisableMemoryFlush", Hchk_DisableMemFlush.Checked.ToString());
+			MMain.MyConfs.Write("Hidden", "cmdbackfix", Hchk_cmdbackfix.IsOn.ToString());
+			MMain.MyConfs.Write("Hidden", "DARKTHEME", Hchk_DARK.IsOn.ToString());
+			MMain.MyConfs.Write("Hidden", "ChangeLayoutOnTrayLMB", Hchk_LMBTrayLayoutChange.IsOn.ToString());
+			MMain.MyConfs.Write("Hidden", "ToggleEnabledOnTrayLMB", Hchk_LMBTrayToggleEnabled.IsOn.ToString());
+			MMain.MyConfs.Write("Hidden", "DisableMemoryFlush", Hchk_DisableMemFlush.IsOn.ToString());
 			MMain.MyConfs.Write("Hidden", "SymbolClear", Htxt_SymbolClear.Text);
-			MMain.MyConfs.Write("Hidden", "LibreCtrlAltShiftV", Hchk_LibrePasteFixCASV.Checked.ToString());
+			MMain.MyConfs.Write("Hidden", "LibreCtrlAltShiftV", Hchk_LibrePasteFixCASV.IsOn.ToString());
 			MMain.MyConfs.Write("Hidden", "CycleCaseOrder", Htxt_CycleCaseOrder.Text);
-			MMain.MyConfs.Write("Hidden", "CycleCaseReset", Hchk_CycleCaseReset.Checked.ToString());
-			MMain.MyConfs.Write("Hidden", "__selection", Hchk___selection.Checked.ToString());
-			MMain.MyConfs.Write("Hidden", "__selection_nomouse", Hchk___selection_nomouse.Checked.ToString());
-			MMain.MyConfs.Write("Hidden", "onlySnippetsExcluded", Htxt_OSnippetsExcluded.Text);
-			MMain.MyConfs.Write("Hidden", "onlyAutoSwitchExcluded", Htxt_OAutoSwitchExcluded.Text);
-			MMain.MyConfs.Write("Hidden", "OverlayExcluded", Htxt_OverlayExcluded.Text);
+			MMain.MyConfs.Write("Hidden", "CycleCaseReset", Hchk_CycleCaseReset.IsOn.ToString());
+			MMain.MyConfs.Write("Hidden", "__selection", Hchk___selection.IsOn.ToString());
+			MMain.MyConfs.Write("Hidden", "__selection_nomouse", Hchk___selection_nomouse.IsOn.ToString());
 			MMain.MyConfs.Write("Hidden", "OverlayExcludedInterval", Hnud_OverlayExcludedInterval.Value.ToString());
 			MMain.MyConfs.Write("Hidden", "AutoCopyTranslation", Htxt_AutoCopyTranslation.Text);
-			MMain.MyConfs.Write("Hidden", "AS_IngoreBack", Hchk_ASIgnoreBack.Checked.ToString());
-			MMain.MyConfs.Write("Hidden", "AS_IngoreDel", Hchk_ASIgnoreDel.Checked.ToString());
-			MMain.MyConfs.Write("Hidden", "AS_IngoreLS", Hchk_ASIgnoreLS.Checked.ToString());
+			MMain.MyConfs.Write("Hidden", "AS_IngoreBack", Hchk_ASIgnoreBack.IsOn.ToString());
+			MMain.MyConfs.Write("Hidden", "AS_IngoreDel", Hchk_ASIgnoreDel.IsOn.ToString());
+			MMain.MyConfs.Write("Hidden", "AS_IngoreLS", Hchk_ASIgnoreLS.IsOn.ToString());
 			MMain.MyConfs.Write("Hidden", "AS_IngoreRules", Htxt_AutoSwitchIngoreRules.Text.ToUpper());
 			MMain.MyConfs.Write("Hidden", "AS_IngoreLSTimeout", Hnud_ASIgnoreTimeout.Value.ToString());
-			MMain.MyConfs.Write("Hidden", "NCS_tray", Hchk_NCStray.Checked.ToString());
+			MMain.MyConfs.Write("Hidden", "NCS_tray", Hchk_NCStray.IsOn.ToString());
 			MMain.MyConfs.Write("Hidden", "NCS", Htxt_NCS.Text.ToUpper());
 			MMain.MyConfs.Write("Hidden", "ToggleAutoSwitchHK", Htxt_AutoSwitchHotkeyStr.Text);
 			MMain.MyConfs.Write("Hidden", "AutoRestartMins", Hnud_AutoRestartMins.Value.ToString());
-			MMain.MyConfs.Write("Hidden", "__setlayout_FORCED", Hchk___setlayoutForce.Checked.ToString());
-			MMain.MyConfs.Write("Hidden", "__setlayout_ONLYWM", Hchk___setlayoutOnlyWM.Checked.ToString());
+			MMain.MyConfs.Write("Hidden", "__setlayout_FORCED", Hchk___setlayoutForce.IsOn.ToString());
+			MMain.MyConfs.Write("Hidden", "__setlayout_ONLYWM", Hchk___setlayoutOnlyWM.IsOn.ToString());
 			MMain.MyConfs.Write("Hidden", "ReSelectCustoms", Htxt_ReselectCustoms.Text);
-			MMain.MyConfs.Write("Hidden", "ChangeLayoutOnTrayLMB+DoubleClick", Hchk_LMBTrayLayoutChangeDC.Checked.ToString());
+			MMain.MyConfs.Write("Hidden", "ChangeLayoutOnTrayLMB+DoubleClick", Hchk_LMBTrayLayoutChangeDC.IsOn.ToString());
 			MMain.MyConfs.Write("Hidden", "TrayHoverMahouMM", Hnud_TrayHoverMM.Value.ToString());
-			MMain.MyConfs.Write("Hidden", "Redefines", Htxt_Redefines.Text);
-			MMain.MyConfs.Write("Hidden", "ClipBackOnlyText", Hchk_ClipBackOnlyText.Checked.ToString());
+			MMain.MyConfs.Write("Hidden", "Redefines", Htxt_Redefines.Text.Replace("\r\n", "|").Replace("\n", "|").Replace("\r", "|"));
+			MMain.MyConfs.Write("Hidden", "ClipBackOnlyText", Hchk_ClipBackOnlyText.IsOn.ToString());
 			MMain.MyConfs.Write("Hidden", "AutoSwitchEndingSymbols", Htxt_ASEndSymbols.Text);
-			MMain.MyConfs.Write("Hidden", "CycleCaseSaveBase", Hchk_SaveBase.Checked.ToString());
-			MMain.MyConfs.Write("Hidden", "IGNORE_exe_launch_show_window", Hchk_DontToggleMWexe.Checked.ToString());
+			MMain.MyConfs.Write("Hidden", "CycleCaseSaveBase", Hchk_SaveBase.IsOn.ToString());
+			MMain.MyConfs.Write("Hidden", "IGNORE_exe_launch_show_window", Hchk_DontToggleMWexe.IsOn.ToString());
 			MMain.MyConfs.Write("Hidden", "__pasteKeyPressDelay", Hnud___pasteKeyPressDelay.Value.ToString());
 			MMain.MyConfs.Write("Hidden", "__pasteRestoreDelay", Hnud___pasteRestoreDelay.Value.ToString());
 			try { MMain.MyConfs.Write("Hidden", "Layout_1_Modifier_Key", (
@@ -1599,81 +1490,55 @@ namespace Mahou {
 			return x;
 		}
 		void loadHidden() {
-			Hchk_LMBTrayLayoutChange.Checked = MMain.MyConfs.ReadBool("Hidden", "ChangeLayoutOnTrayLMB");
-			Hchk_LMBTrayToggleEnabled.Checked = MMain.MyConfs.ReadBool("Hidden", "ToggleEnabledOnTrayLMB");
-			Hchk_DisableMemFlush.Checked = nomemoryflush = MMain.MyConfs.ReadBool("Hidden", "DisableMemoryFlush");
+			Hchk_LMBTrayLayoutChange.IsOn = MMain.MyConfs.ReadBool("Hidden", "ChangeLayoutOnTrayLMB");
+			Hchk_LMBTrayToggleEnabled.IsOn = MMain.MyConfs.ReadBool("Hidden", "ToggleEnabledOnTrayLMB");
+			Hchk_DisableMemFlush.IsOn = nomemoryflush = MMain.MyConfs.ReadBool("Hidden", "DisableMemoryFlush");
 			Htxt_SymbolClear.Text = KMHook.symbolclear = MMain.MyConfs.Read("Hidden", "SymbolClear");
-			Hchk_LibrePasteFixCASV.Checked = LibreCtrlAltShiftV = MMain.MyConfs.ReadBool("Hidden", "LibreCtrlAltShiftV");
+			Hchk_LibrePasteFixCASV.IsOn = LibreCtrlAltShiftV = MMain.MyConfs.ReadBool("Hidden", "LibreCtrlAltShiftV");
 			Htxt_CycleCaseOrder.Text = CycleCaseOrder = MMain.MyConfs.Read("Hidden", "CycleCaseOrder");
-			Hchk_CycleCaseReset.Checked = CycleCaseReset = MMain.MyConfs.ReadBool("Hidden", "CycleCaseReset");
-			Hchk___selection.Checked = __selection = MMain.MyConfs.ReadBool("Hidden", "__selection");
-			Hchk___selection_nomouse.Checked = __selection_nomouse = MMain.MyConfs.ReadBool("Hidden", "__selection_nomouse");
-			Htxt_OSnippetsExcluded.Text = onlySnippetsExcluded = MMain.MyConfs.Read("Hidden", "onlySnippetsExcluded");
-			Htxt_OAutoSwitchExcluded.Text = onlyAutoSwitchExcluded = MMain.MyConfs.Read("Hidden", "onlyAutoSwitchExcluded");
-			Htxt_OverlayExcluded.Text = OverlayExcluded = MMain.MyConfs.Read("Hidden", "OverlayExcluded");
-			Hnud_OverlayExcludedInterval.Value = OverlayExcludedInerval = MMain.MyConfs.ReadInt("Hidden", "OverlayExcludedInterval");
+			Hchk_CycleCaseReset.IsOn = CycleCaseReset = MMain.MyConfs.ReadBool("Hidden", "CycleCaseReset");
+			Hchk___selection.IsOn = __selection = MMain.MyConfs.ReadBool("Hidden", "__selection");
+			Hchk___selection_nomouse.IsOn = __selection_nomouse = MMain.MyConfs.ReadBool("Hidden", "__selection_nomouse");
+			Hnud_OverlayExcludedInterval.Value = MMain.MyConfs.ReadInt("Hidden", "OverlayExcludedInterval");
 			Htxt_AutoCopyTranslation.Text = AutoCopyTranslation = MMain.MyConfs.Read("Hidden", "AutoCopyTranslation");
-			Hchk_ASIgnoreBack.Checked = KMHook.AS_IGN_BACK = MMain.MyConfs.ReadBool("Hidden", "AS_IngoreBack");
-			Hchk_ASIgnoreDel.Checked = KMHook.AS_IGN_DEL = MMain.MyConfs.ReadBool("Hidden", "AS_IngoreDel");
-			Hchk_ASIgnoreLS.Checked = KMHook.AS_IGN_LS = MMain.MyConfs.ReadBool("Hidden", "AS_IngoreLS");
+			Hchk_ASIgnoreBack.IsOn = KMHook.AS_IGN_BACK = MMain.MyConfs.ReadBool("Hidden", "AS_IngoreBack");
+			Hchk_ASIgnoreDel.IsOn = KMHook.AS_IGN_DEL = MMain.MyConfs.ReadBool("Hidden", "AS_IngoreDel");
+			Hchk_ASIgnoreLS.IsOn = KMHook.AS_IGN_LS = MMain.MyConfs.ReadBool("Hidden", "AS_IngoreLS");
 			Htxt_AutoSwitchIngoreRules.Text = KMHook.AS_IGN_RULES = MMain.MyConfs.Read("Hidden", "AS_IngoreRules").ToUpper();
 			Hnud_ASIgnoreTimeout.Value = KMHook.AS_IGN_TIMEOUT = MMain.MyConfs.ReadInt("Hidden", "AS_IngoreLSTimeout");
-			Hchk_NCStray.Checked = MMain.MyConfs.ReadBool("Hidden", "NCS_tray");
+			Hchk_NCStray.IsOn = MMain.MyConfs.ReadBool("Hidden", "NCS_tray");
 			Htxt_NCS.Text = ncs = MMain.MyConfs.Read("Hidden", "NCS").ToUpper();
 			Htxt_AutoSwitchHotkeyStr.Text = tas = MMain.MyConfs.Read("Hidden", "ToggleAutoSwitchHK");
 			Hnud_AutoRestartMins.Value = arm = MMain.MyConfs.ReadInt("Hidden", "AutoRestartMins");
-			Hchk___setlayoutForce.Checked = __setlayoutForce = MMain.MyConfs.ReadBool("Hidden", "__setlayout_FORCED");
-			Hchk___setlayoutOnlyWM.Checked = __setlayoutOnlyWM = MMain.MyConfs.ReadBool("Hidden", "__setlayout_ONLYWM");
+			Hchk___setlayoutForce.IsOn = __setlayoutForce = MMain.MyConfs.ReadBool("Hidden", "__setlayout_FORCED");
+			Hchk___setlayoutOnlyWM.IsOn = __setlayoutOnlyWM = MMain.MyConfs.ReadBool("Hidden", "__setlayout_ONLYWM");
 			Htxt_ReselectCustoms.Text = ReselectCustoms = MMain.MyConfs.Read("Hidden", "ReSelectCustoms");
-			Hchk_LMBTrayLayoutChangeDC.Checked = MMain.MyConfs.ReadBool("Hidden", "ChangeLayoutOnTrayLMB+DoubleClick");
+			Hchk_LMBTrayLayoutChangeDC.IsOn = MMain.MyConfs.ReadBool("Hidden", "ChangeLayoutOnTrayLMB+DoubleClick");
 			TrayHoverMahouMM = MMain.MyConfs.ReadInt("Hidden", "TrayHoverMahouMM");
-			Htxt_Redefines.Text = Redefines = MMain.MyConfs.Read("Hidden", "Redefines");
-			ClipBackOnlyText = Hchk_ClipBackOnlyText.Checked = MMain.MyConfs.ReadBool("Hidden", "ClipBackOnlyText");
+			Htxt_Redefines.Text = (Redefines = MMain.MyConfs.Read("Hidden", "Redefines")).Replace("|", Environment.NewLine);
+			ClipBackOnlyText = Hchk_ClipBackOnlyText.IsOn = MMain.MyConfs.ReadBool("Hidden", "ClipBackOnlyText");
 			KMHook.AS_END_symbols = Htxt_ASEndSymbols.Text = MMain.MyConfs.Read("Hidden", "AutoSwitchEndingSymbols");
 			MahouMMTrayHoverLostFocusClose = MMain.MyConfs.ReadBool("Hidden", "MahouMMTrayHoverLostFocusClose");
-			CycleCaseSaveBase = Hchk_SaveBase.Checked = MMain.MyConfs.ReadBool("Hidden", "CycleCaseSaveBase");
+			CycleCaseSaveBase = Hchk_SaveBase.IsOn = MMain.MyConfs.ReadBool("Hidden", "CycleCaseSaveBase");
 			Layout1ModifierKey = MMain.MyConfs.ReadInt("Hidden", "Layout_1_Modifier_Key");
 			Layout2ModifierKey = MMain.MyConfs.ReadInt("Hidden", "Layout_2_Modifier_Key");
 			LayoutDModifierKey = MMain.MyConfs.ReadInt("Hidden", "Layout_D_Modifier_Key");
 			LayoutSModifierKey = MMain.MyConfs.ReadInt("Hidden", "Layout_S_Modifier_Key");
 			Htxt_LayoutModifier_S_LAYOUT.Text = MMain.MyConfs.Read("Hidden", "Layout_S_Modifier_Layout");
-			Hchk_DontToggleMWexe.Checked = MMain.MyConfs.ReadBool("Hidden", "IGNORE_exe_launch_show_window");
+			Hchk_DontToggleMWexe.IsOn = MMain.MyConfs.ReadBool("Hidden", "IGNORE_exe_launch_show_window");
 			Hnud___pasteKeyPressDelay.Value = __pasteKeyPressDelay = MMain.MyConfs.ReadInt("Hidden", "__pasteKeyPressDelay");
 			Hnud___pasteRestoreDelay.Value = __pasteRestoreDelay = MMain.MyConfs.ReadInt("Hidden", "__pasteRestoreDelay");
 			int ti = 0;
 			Int32.TryParse(Regex.Replace(Htxt_LayoutModifier_S_LAYOUT.Text, @"[^0-9]+", ""), out ti);
 			LayoutSModifierLayout = (uint)ti;
-			Hchk_DARK.Checked = MMain.MyConfs.ReadBool("Hidden", "DARKTHEME");
-			Hchk_cmdbackfix.Checked = cmdbackfix = MMain.MyConfs.ReadBool("Hidden", "cmdbackfix");
+			Hchk_DARK.IsOn = MMain.MyConfs.ReadBool("Hidden", "DARKTHEME");
+			Hchk_cmdbackfix.IsOn = cmdbackfix = MMain.MyConfs.ReadBool("Hidden", "cmdbackfix");
 			try { var k = (Keys)Layout1ModifierKey; Htxt_LayoutModifier_1.Text = k==Keys.None?"":KeynameReplace(k.ToString()); } catch { Logging.Log(()=>"Layout modifier 1 key code is not valid key."); }
 			try { var k = (Keys)Layout2ModifierKey; Htxt_LayoutModifier_2.Text = k==Keys.None?"":KeynameReplace(k.ToString()); } catch { Logging.Log(()=>"Layout modifier 2 key code is not valid key."); }
 			try { var k = (Keys)LayoutDModifierKey; Htxt_LayoutModifier_D.Text = k==Keys.None?"":KeynameReplace(k.ToString()); } catch { Logging.Log(()=>"Layout modifier D key code is not valid key."); }
 			try { var k = (Keys)LayoutSModifierKey; Htxt_LayoutModifier_S.Text = k==Keys.None?"":KeynameReplace(k.ToString()); } catch { Logging.Log(()=>"Layout modifier D key code is not valid key."); }
 			parseRedefines();
 			Hnud_TrayHoverMM.Value = TrayHoverMahouMM;
-			if (!String.IsNullOrEmpty(OverlayExcluded)) {
-				Debug.WriteLine("Starting overlay excluded");
-				if(overlay_excluder != null) {
-					overlay_excluder.Stop();
-					overlay_excluder.Dispose();
-				}
-				overlay_excluder = new Timer();
-				overlay_excluder.Interval = OverlayExcludedInerval;
-				overlay_excluder.Tick += (_,__) => {
-					OVEXDisabled = ENABLED = KMHook.OverlayExcluded(OverlayExcluded);
-//					Debug.WriteLine("Toggle Mahou to " +(!ENABLED));
-					ToggleMahou();
-				};
-				overlay_excluder.Start();
-			} else {
-				if(overlay_excluder != null) {
-					if (OVEXDisabled) {
-						ToggleMahou();
-					}
-					overlay_excluder.Stop();
-					overlay_excluder.Dispose();
-				}
-			}
 			if (arm > 0 && armt != null) {
 				armt = new Timer();
 				armt.Interval = 1000 * arm * 60;
@@ -1686,40 +1551,36 @@ namespace Mahou {
 		/// </summary>
 		void LoadConfigs() {
 			configs_loading = true;
-			LoggingEnabled = chk_Logging.Checked = MMain.MyConfs.ReadBool("Functions", "Logging");
-			if (this.Visible) {
-				SuspendResumeDraw(this);
-			}
-			TrayIconVisible = chk_TrayIcon.Checked = MMain.MyConfs.ReadBool("Functions", "TrayIconVisible");
+			LoggingEnabled = chk_Logging.IsOn = MMain.MyConfs.ReadBool("Functions", "Logging");
+			TrayIconVisible = chk_TrayIcon.IsOn = MMain.MyConfs.ReadBool("Functions", "TrayIconVisible");
 			loadHidden();
-			SwitchBetweenLayouts = chk_SwitchBetweenLayouts.Checked = MMain.MyConfs.ReadBool("Layouts", "SwitchBetweenLayouts");
-			LDForMouse = chk_LangTooltipMouse.Checked = MMain.MyConfs.ReadBool("Appearence", "DisplayLangTooltipForMouse");
-			LDForCaret = chk_LangTooltipCaret.Checked = MMain.MyConfs.ReadBool("Appearence", "DisplayLangTooltipForCaret");
-			SoundEnabled = chk_EnableSnd.Checked = MMain.MyConfs.ReadBool("Sounds", "Enabled");
-			LDUseWindowsMessages = chk_LDMessages.Checked = MMain.MyConfs.ReadBool("Appearence", "WindowsMessages");
+			SwitchBetweenLayouts = chk_SwitchBetweenLayouts.IsOn = MMain.MyConfs.ReadBool("Layouts", "SwitchBetweenLayouts");
+			LDForMouse = chk_LangTooltipMouse.IsOn = MMain.MyConfs.ReadBool("Appearence", "DisplayLangTooltipForMouse");
+			LDForCaret = chk_LangTooltipCaret.IsOn = MMain.MyConfs.ReadBool("Appearence", "DisplayLangTooltipForCaret");
+			SoundEnabled = chk_EnableSnd.IsOn = MMain.MyConfs.ReadBool("Sounds", "Enabled");
+			LDUseWindowsMessages = chk_LDMessages.IsOn = MMain.MyConfs.ReadBool("Appearence", "WindowsMessages");
 			LD_MouseSkipMessagesCount = MMain.MyConfs.ReadInt("Timings", "LangTooltipForMouseSkipMessages");
 			InitializeTrayIcon();
 			decim = (string)Registry.GetValue(@"HKEY_CURRENT_USER\Control Panel\International", "sDecimal", null);
-			TrSetsValues = new Dictionary<string, string>();
-			chk_AppDataConfigs.Checked = !MMain.IsDevelopment && (bool)DoInMainConfigs(() => MMain.MyConfs.ReadBool("Functions", "AppDataConfigs"));
-			UpdateSaveLoadPaths(chk_AppDataConfigs.Checked);
+			chk_AppDataConfigs.IsOn = !MMain.IsDevelopment && (bool)DoInMainConfigs(() => MMain.MyConfs.ReadBool("Functions", "AppDataConfigs"));
+			UpdateSaveLoadPaths(chk_AppDataConfigs.IsOn);
 			InitLanguage();
 			SnippetsExpKeyOther = MMain.MyConfs.Read("Snippets", "SnippetsExpKeyOther");
 			RefreshLanguage();
 			#region Functions
 			MMain.MyConfs = new Configs();
 			AutoStartAsAdmin = MMain.MyConfs.ReadBool("Functions", "AutoStartAsAdmin");
-			chk_AutoStart.Checked = AutoStartExist(AutoStartAsAdmin);
-			lbl_TaskExist.Visible = AutoStartExist(true);
-			lbl_LinkExist.Visible = AutoStartExist(false);
-			ConvertSelectionLS = chk_CSLayoutSwitching.Checked = MMain.MyConfs.ReadBool("Functions", "ConvertSelectionLayoutSwitching");
-			ReSelect = chk_ReSelect.Checked = MMain.MyConfs.ReadBool("Functions", "ReSelect");
-			RePress = chk_RePress.Checked = MMain.MyConfs.ReadBool("Functions", "RePress");
-			AddOneSpace = chk_AddOneSpace.Checked = MMain.MyConfs.ReadBool("Functions", "AddOneSpaceToLastWord");
-			Add1NL = chk_Add1NL.Checked = MMain.MyConfs.ReadBool("Functions", "AddOneEnterToLastWord");
-			ConvertSelectionLSPlus = chk_CSLayoutSwitchingPlus.Checked = MMain.MyConfs.ReadBool("Functions", "ConvertSelectionLayoutSwitchingPlus");
-			ScrollTip = chk_HighlightScroll.Checked = MMain.MyConfs.ReadBool("Functions", "ScrollTip");
-			chk_StartupUpdatesCheck.Checked = !MMain.IsDevelopment && MMain.MyConfs.ReadBool("Updates", "CheckAtStartup");
+			chk_AutoStart.IsOn = AutoStartExist(AutoStartAsAdmin);
+			lbl_TaskExist.Visibility = AutoStartExist(true) ? WpfVisibility.Visible : WpfVisibility.Collapsed;
+			lbl_LinkExist.Visibility = AutoStartExist(false) ? WpfVisibility.Visible : WpfVisibility.Collapsed;
+			ConvertSelectionLS = chk_CSLayoutSwitching.IsOn = MMain.MyConfs.ReadBool("Functions", "ConvertSelectionLayoutSwitching");
+			ReSelect = chk_ReSelect.IsOn = MMain.MyConfs.ReadBool("Functions", "ReSelect");
+			RePress = chk_RePress.IsOn = MMain.MyConfs.ReadBool("Functions", "RePress");
+			AddOneSpace = chk_AddOneSpace.IsOn = MMain.MyConfs.ReadBool("Functions", "AddOneSpaceToLastWord");
+			Add1NL = chk_Add1NL.IsOn = MMain.MyConfs.ReadBool("Functions", "AddOneEnterToLastWord");
+			ConvertSelectionLSPlus = chk_CSLayoutSwitchingPlus.IsOn = MMain.MyConfs.ReadBool("Functions", "ConvertSelectionLayoutSwitchingPlus");
+			ScrollTip = chk_HighlightScroll.IsOn = MMain.MyConfs.ReadBool("Functions", "ScrollTip");
+			chk_StartupUpdatesCheck.IsOn = !MMain.IsDevelopment && MMain.MyConfs.ReadBool("Updates", "CheckAtStartup");
 			latest_save_dir = nPath;
 			if (LoggingEnabled) 
 				MMain._logTimer.Change(300, 0);
@@ -1727,24 +1588,24 @@ namespace Mahou {
 				MMain._logTimer.Change(0, 0);
 			TrayFlags = MMain.MyConfs.ReadBool("Functions", "TrayFlags");
 			TrayText = MMain.MyConfs.ReadBool("Functions", "TrayText");
-			CapsLockDisablerTimer = chk_CapsLockDTimer.Checked = MMain.MyConfs.ReadBool("Functions", "CapsLockTimer");
-			BlockHKWithCtrl = chk_BlockHKWithCtrl.Checked = MMain.MyConfs.ReadBool("Functions", "BlockMahouHotkeysWithCtrl");
+			CapsLockDisablerTimer = chk_CapsLockDTimer.IsOn = MMain.MyConfs.ReadBool("Functions", "CapsLockTimer");
+			BlockHKWithCtrl = chk_BlockHKWithCtrl.IsOn = MMain.MyConfs.ReadBool("Functions", "BlockMahouHotkeysWithCtrl");
 			SymIgnEnabled = MMain.MyConfs.ReadBool("Functions", "SymbolIgnoreModeEnabled");
-//			MCDSSupport = chk_MCDS_support.Checked = MMain.MyConfs.ReadBool("Functions", "MCDServerSupport");
-			OneLayoutWholeWord = chk_OneLayoutWholeWord.Checked = MMain.MyConfs.ReadBool("Functions", "OneLayoutWholeWord");
+//			MCDSSupport = chk_MCDS_support.IsOn = MMain.MyConfs.ReadBool("Functions", "MCDServerSupport");
+			OneLayoutWholeWord = chk_OneLayoutWholeWord.IsOn = MMain.MyConfs.ReadBool("Functions", "OneLayoutWholeWord");
 			MouseLangTooltipEnabled = MMain.MyConfs.ReadBool("Appearence", "DisplayLangTooltipForMouse");
 			CaretLangTooltipEnabled = MMain.MyConfs.ReadBool("Appearence", "DisplayLangTooltipForCaret");
-			GuessKeyCodeFix = chk_GuessKeyCodeFix.Checked = MMain.MyConfs.ReadBool("Functions", "GuessKeyCodeFix");
-			RemapCapslockAsF18 = chk_RemapCapsLockAsF18.Checked = MMain.MyConfs.ReadBool("Functions", "RemapCapslockAsF18");
-			UseJKL = chk_GetLayoutFromJKL.Checked = !MMain.IsDevelopment && MMain.MyConfs.ReadBool("Functions", "UseJKL");
-			ReadOnlyNA = chk_ReadOnlyNA.Checked = MMain.MyConfs.ReadBool("Functions", "ReadOnlyNA");
-			WriteInputHistory = chk_WriteInputHistory.Checked = MMain.MyConfs.ReadBool("Functions", "WriteInputHistory");
+			GuessKeyCodeFix = chk_GuessKeyCodeFix.IsOn = MMain.MyConfs.ReadBool("Functions", "GuessKeyCodeFix");
+			RemapCapslockAsF18 = chk_RemapCapsLockAsF18.IsOn = MMain.MyConfs.ReadBool("Functions", "RemapCapslockAsF18");
+			UseJKL = chk_GetLayoutFromJKL.IsOn = !MMain.IsDevelopment && MMain.MyConfs.ReadBool("Functions", "UseJKL");
+			ReadOnlyNA = chk_ReadOnlyNA.IsOn = MMain.MyConfs.ReadBool("Functions", "ReadOnlyNA");
+			WriteInputHistory = chk_WriteInputHistory.IsOn = MMain.MyConfs.ReadBool("Functions", "WriteInputHistory");
 			WriteInputHistoryByDate = MMain.MyConfs.ReadBool("Functions", "WriteInputHistoryByDate");
 			WriteInputHistoryHourly = MMain.MyConfs.ReadBool("Functions", "WriteInputHistoryHourly");
 			#endregion
 			#region Layouts
-			EmulateLS = chk_EmulateLS.Checked = MMain.MyConfs.ReadBool("Layouts", "EmulateLayoutSwitch");
-			ChangeLayouByKey = chk_SpecificLS.Checked = MMain.MyConfs.ReadBool("Layouts", "ChangeToSpecificLayoutByKey");
+			EmulateLS = chk_EmulateLS.IsOn = MMain.MyConfs.ReadBool("Layouts", "EmulateLayoutSwitch");
+			ChangeLayouByKey = chk_SpecificLS.IsOn = MMain.MyConfs.ReadBool("Layouts", "ChangeToSpecificLayoutByKey");
 			MainLayout1 = MMain.MyConfs.Read("Layouts", "MainLayout1");
 			MainLayout2 = MMain.MyConfs.Read("Layouts", "MainLayout2");
 			MAIN_LAYOUT1 = Locales.GetLocaleFromString(MainLayout1).uId;
@@ -1766,33 +1627,33 @@ namespace Mahou {
 			Key2 = MMain.MyConfs.ReadInt("Layouts", "SpecificKey2");
 			Key3 = MMain.MyConfs.ReadInt("Layouts", "SpecificKey3");
 			Key4 = MMain.MyConfs.ReadInt("Layouts", "SpecificKey4");
-			OneLayout = chk_OneLayout.Checked = MMain.MyConfs.ReadBool("Layouts", "OneLayout");
-			QWERTZ_fix = chk_qwertz.Checked = MMain.MyConfs.ReadBool("Layouts", "QWERTZfix");
+			OneLayout = chk_OneLayout.IsOn = MMain.MyConfs.ReadBool("Layouts", "OneLayout");
+			QWERTZ_fix = chk_qwertz.IsOn = MMain.MyConfs.ReadBool("Layouts", "QWERTZfix");
 			txt_LCTRLLALTTempLayout.Text = MMain.MyConfs.Read("Layouts", "CTRL_ALT_TemporaryChangeLayout");
 			UInt32.TryParse(txt_LCTRLLALTTempLayout.Text, out CTRL_ALT_TemporaryLayout);
 			LoadSpecKeySetsValues();
 			#endregion
 			#region Persistent Layout
-			PersistentLayoutOnWindowChange = chk_OnlyOnWindowChange.Checked = MMain.MyConfs.ReadBool("PersistentLayout", "OnlyOnWindowChange");
-			PersistentLayoutOnlyOnce = chk_ChangeLayoutOnlyOnce.Checked = MMain.MyConfs.ReadBool("PersistentLayout", "ChangeOnlyOnce");
+			PersistentLayoutOnWindowChange = chk_OnlyOnWindowChange.IsOn = MMain.MyConfs.ReadBool("PersistentLayout", "OnlyOnWindowChange");
+			PersistentLayoutOnlyOnce = chk_ChangeLayoutOnlyOnce.IsOn = MMain.MyConfs.ReadBool("PersistentLayout", "ChangeOnlyOnce");
 			KMHook.PLC_HWNDs.Clear();
 			KMHook.ConHost_HWNDs.Clear();
 			PERSISTENT_LAYOUT1_HWNDs.Clear();
 			NOT_PERSISTENT_LAYOUT1_HWNDs.Clear();
 			PERSISTENT_LAYOUT2_HWNDs.Clear();
 			NOT_PERSISTENT_LAYOUT2_HWNDs.Clear();
-			PersistentLayoutForLayout1 = chk_PersistentLayout1Active.Checked = MMain.MyConfs.ReadBool("PersistentLayout", "ActivateForLayout1");
-			PersistentLayoutForLayout2 = chk_PersistentLayout2Active.Checked = MMain.MyConfs.ReadBool("PersistentLayout", "ActivateForLayout2");
+			PersistentLayoutForLayout1 = chk_PersistentLayout1Active.IsOn = MMain.MyConfs.ReadBool("PersistentLayout", "ActivateForLayout1");
+			PersistentLayoutForLayout2 = chk_PersistentLayout2Active.IsOn = MMain.MyConfs.ReadBool("PersistentLayout", "ActivateForLayout2");
 			nud_PersistentLayout1Interval.Value = MMain.MyConfs.ReadInt("PersistentLayout", "Layout1CheckInterval");
 			nud_PersistentLayout2Interval.Value = MMain.MyConfs.ReadInt("PersistentLayout", "Layout2CheckInterval");
 			PersistentLayout1Processes = txt_PersistentLayout1Processes.Text = MMain.MyConfs.Read("PersistentLayout", "Layout1Processes").Replace("^cr^lf", Environment.NewLine);
 			PersistentLayout2Processes = txt_PersistentLayout2Processes.Text = MMain.MyConfs.Read("PersistentLayout", "Layout2Processes").Replace("^cr^lf", Environment.NewLine);
 			#endregion
 			#region Appearence
-			LDForMouseOnChange = chk_LangTTMouseOnChange.Checked = MMain.MyConfs.ReadBool("Appearence", "DisplayLangTooltipForMouseOnChange");
-			LDForCaretOnChange = chk_LangTTCaretOnChange.Checked = MMain.MyConfs.ReadBool("Appearence", "DisplayLangTooltipForCaretOnChange");
-			DiffAppearenceForLayouts = chk_LangTTDiffLayoutColors.Checked = MMain.MyConfs.ReadBool("Appearence", "DifferentColorsForLayouts");
-			MouseTTAlways = chk_MouseTTAlways.Checked = MMain.MyConfs.ReadBool("Appearence", "MouseLTAlways");
+			LDForMouseOnChange = chk_LangTTMouseOnChange.IsOn = MMain.MyConfs.ReadBool("Appearence", "DisplayLangTooltipForMouseOnChange");
+			LDForCaretOnChange = chk_LangTTCaretOnChange.IsOn = MMain.MyConfs.ReadBool("Appearence", "DisplayLangTooltipForCaretOnChange");
+			DiffAppearenceForLayouts = chk_LangTTDiffLayoutColors.IsOn = MMain.MyConfs.ReadBool("Appearence", "DifferentColorsForLayouts");
+			MouseTTAlways = chk_MouseTTAlways.IsOn = MMain.MyConfs.ReadBool("Appearence", "MouseLTAlways");
 			mouseLTUpperArrow = MMain.MyConfs.ReadBool("Appearence", "MouseLTUpperArrow");
 			caretLTUpperArrow = MMain.MyConfs.ReadBool("Appearence", "CaretLTUpperArrow");
 			#endregion
@@ -1803,74 +1664,70 @@ namespace Mahou {
 			nud_ScrollLockRefreshRate.Value = MMain.MyConfs.ReadInt("Timings", "ScrollLockStateRefreshRate");
 			nud_CapsLockRefreshRate.Value = MMain.MyConfs.ReadInt("Timings", "CapsLockDisableRefreshRate");
 			nud_ScrollLockRefreshRate.Value = MMain.MyConfs.ReadInt("Timings", "ScrollLockStateRefreshRate");
-			SelectedTextGetMoreTries = chk_SelectedTextGetMoreTries.Checked = MMain.MyConfs.ReadBool("Timings", "SelectedTextGetMoreTries");
+			SelectedTextGetMoreTries = chk_SelectedTextGetMoreTries.IsOn = MMain.MyConfs.ReadBool("Timings", "SelectedTextGetMoreTries");
 			nud_SelectedTextGetTriesCount.Value = MMain.MyConfs.ReadInt("Timings", "SelectedTextGetMoreTriesCount");
 			nud_DelayAfterBackspaces.Value = DelayAfterBackspaces = MMain.MyConfs.ReadInt("Timings", "DelayAfterBackspaces");
-			UseDelayAfterBackspaces = chk_UseDelayAfterBackspaces.Checked = MMain.MyConfs.ReadBool("Timings", "UseDelayAfterBackspaces");
+			UseDelayAfterBackspaces = chk_UseDelayAfterBackspaces.IsOn = MMain.MyConfs.ReadBool("Timings", "UseDelayAfterBackspaces");
 			#region Excluded
-			ExcludeCaretLD = MMain.MyConfs.ReadBool("Timings", "ExcludeCaretLD");
-			UsePaste = chk_CSUsePaste.Checked = MMain.MyConfs.ReadBool("Timings", "UsePasteInCS");
+			UsePaste = chk_CSUsePaste.IsOn = MMain.MyConfs.ReadBool("Timings", "UsePasteInCS");
 			LoadProgramExclusions();
 			KMHook.LastWindows.Clear();
-			ChangeLayoutInExcluded = chk_Change1KeyL.Checked = MMain.MyConfs.ReadBool("Timings", "ChangeLayoutInExcluded");
-			ConvertSWLinExcl = chk_ConvSWL.Checked = MMain.MyConfs.ReadBool("Timings", "ConvertSWLinExcl");
 			#endregion
 			SelectedTextGetMoreTriesCount = (int)nud_SelectedTextGetTriesCount.Value;
 			#endregion
 			#region LangPanel
-			LangPanelDisplay = chk_DisplayLangPanel.Checked = MMain.MyConfs.ReadBool("LangPanel", "Display");
+			LangPanelDisplay = chk_DisplayLangPanel.IsOn = MMain.MyConfs.ReadBool("LangPanel", "Display");
 			nud_LPRefreshRate.Value = LangPanelRefreshRate = MMain.MyConfs.ReadInt("LangPanel", "RefreshRate");
 			nud_LPTransparency.Value = LangPanelTransparency = MMain.MyConfs.ReadInt("LangPanel", "Transparency");
-			btn_LPFore.BackColor = LangPanelForeColor = GetColor(MMain.MyConfs.Read("LangPanel", "ForeColor"));
-			btn_LPBack.BackColor = LangPanelBackColor = GetColor(MMain.MyConfs.Read("LangPanel", "BackColor"));
-			btn_LPBorderColor.BackColor = LangPanelBorderColor = GetColor(MMain.MyConfs.Read("LangPanel", "BorderColor"));
-			LangPanelBorderAero = chk_LPAeroColor.Checked = MMain.MyConfs.ReadBool("LangPanel", "BorderAeroColor");
-			btn_LPFont.Font = LangPanelFont = GetFont(MMain.MyConfs.Read("LangPanel", "Font")); 
-			LangPanelUpperArrow = chk_LPUpperArrow.Checked = MMain.MyConfs.ReadBool("LangPanel", "UpperArrow");
-			LangPanel.display_flag =  chk_LPDisplayFlag.Checked = MMain.MyConfs.ReadBool("LangPanel", "Flag");
-			LangPanel.display_layoutname = chk_LPDisplayLayoutText.Checked = MMain.MyConfs.ReadBool("LangPanel", "LayoutText");
-			LangPanel.disableBorder = chk_LPDisableBorder.Checked = MMain.MyConfs.ReadBool("LangPanel", "NoBorder");
-			LangPanel.transparentBG = chk_LPTransparentBG.Checked = MMain.MyConfs.ReadBool("LangPanel", "TransparentBG");
+			btn_LPFore.SwatchColor = LangPanelForeColor = GetColor(MMain.MyConfs.Read("LangPanel", "ForeColor"));
+			btn_LPBack.SwatchColor = LangPanelBackColor = GetColor(MMain.MyConfs.Read("LangPanel", "BackColor"));
+			btn_LPBorderColor.SwatchColor = LangPanelBorderColor = GetColor(MMain.MyConfs.Read("LangPanel", "BorderColor"));
+			LangPanelBorderAero = chk_LPAeroColor.IsOn = MMain.MyConfs.ReadBool("LangPanel", "BorderAeroColor");
+			btn_LPFont.PreviewFont = LangPanelFont = GetFont(MMain.MyConfs.Read("LangPanel", "Font"));
+			LangPanelUpperArrow = chk_LPUpperArrow.IsOn = MMain.MyConfs.ReadBool("LangPanel", "UpperArrow");
+			LangPanel.display_flag =  chk_LPDisplayFlag.IsOn = MMain.MyConfs.ReadBool("LangPanel", "Flag");
+			LangPanel.display_layoutname = chk_LPDisplayLayoutText.IsOn = MMain.MyConfs.ReadBool("LangPanel", "LayoutText");
+			LangPanel.disableBorder = chk_LPDisableBorder.IsOn = MMain.MyConfs.ReadBool("LangPanel", "NoBorder");
+			LangPanel.transparentBG = chk_LPTransparentBG.IsOn = MMain.MyConfs.ReadBool("LangPanel", "TransparentBG");
 			nud_LPBGPadding.Value = LangPanel.bg_padding =  MMain.MyConfs.ReadInt("LangPanel", "BGPadding");
 			#endregion
 			#region Translate Panel
-			TrEnabled = chk_TrEnable.Checked = MMain.MyConfs.ReadBool("TranslatePanel", "Enabled");
+			TrEnabled = chk_TrEnable.IsOn = MMain.MyConfs.ReadBool("TranslatePanel", "Enabled");
 			TranslatePanel.useGS = MMain.MyConfs.ReadBool("TranslatePanel", "UseGS");
 			TranslatePanel.useNA = MMain.MyConfs.ReadBool("TranslatePanel", "UseNA");
-			TrOnDoubleClick = chk_TrOnDoubleClick.Checked = MMain.MyConfs.ReadBool("TranslatePanel", "OnDoubleClick");
+			TrOnDoubleClick = chk_TrOnDoubleClick.IsOn = MMain.MyConfs.ReadBool("TranslatePanel", "OnDoubleClick");
 			nud_TrTransparency.Value = TrTransparency = MMain.MyConfs.ReadInt("TranslatePanel", "Transparency");
-			btn_TrFG.BackColor = TrFore = GetColor(MMain.MyConfs.Read("TranslatePanel", "FG"));
-			btn_TrBG.BackColor = TrBack = GetColor(MMain.MyConfs.Read("TranslatePanel", "BG"));
-			btn_TrBorderC.BackColor = TrBorder = GetColor(MMain.MyConfs.Read("TranslatePanel", "BorderC"));
-			TrBorderAero = chk_TrUseAccent.Checked = MMain.MyConfs.ReadBool("TranslatePanel", "BorderAero");
+			btn_TrFG.SwatchColor = TrFore = GetColor(MMain.MyConfs.Read("TranslatePanel", "FG"));
+			btn_TrBG.SwatchColor = TrBack = GetColor(MMain.MyConfs.Read("TranslatePanel", "BG"));
+			btn_TrBorderC.SwatchColor = TrBorder = GetColor(MMain.MyConfs.Read("TranslatePanel", "BorderC"));
+			TrBorderAero = chk_TrUseAccent.IsOn = MMain.MyConfs.ReadBool("TranslatePanel", "BorderAero");
 			LoadTrSetsValues();
 			RefreshComboboxes();
 			if (TrEnabled) {
 				if (_TranslatePanel == null)
 	               	_TranslatePanel = new TranslatePanel();
                _TranslatePanel.SetTitle(MMain.Lang[Languages.Element.Translation]);
-               chk_TrTranscription.Checked = TranslatePanel.TRANSCRIPTION = MMain.MyConfs.ReadBool("TranslatePanel", "Transcription");
-               chk_TrSrc.Checked = TranslatePanel.SOURCE = MMain.MyConfs.ReadBool("TranslatePanel", "SourceText");
+               chk_TrTranscription.IsOn = TranslatePanel.TRANSCRIPTION = MMain.MyConfs.ReadBool("TranslatePanel", "Transcription");
+               chk_TrSrc.IsOn = TranslatePanel.SOURCE = MMain.MyConfs.ReadBool("TranslatePanel", "SourceText");
 			} else {
 				if (_TranslatePanel != null)
 					_TranslatePanel.Dispose();
 			}
-			TrText = btn_TrTextFont.Font = GetFont(MMain.MyConfs.Read("TranslatePanel", "TextFont")); 
-			TrTitle = btn_TrTitleFont.Font = GetFont(MMain.MyConfs.Read("TranslatePanel", "TitleFont")); 
+			TrText = btn_TrTextFont.PreviewFont = GetFont(MMain.MyConfs.Read("TranslatePanel", "TextFont"));
+			TrTitle = btn_TrTitleFont.PreviewFont = GetFont(MMain.MyConfs.Read("TranslatePanel", "TitleFont"));
 			#endregion
 			#region Snippets
-			SnippetsEnabled = chk_Snippets.Checked = MMain.MyConfs.ReadBool("Snippets", "SnippetsEnabled");
-			SnippetSpaceAfter = chk_SnippetsSpaceAfter.Checked = MMain.MyConfs.ReadBool("Snippets", "SpaceAfter");
-			SnippetsSwitchToGuessLayout = chk_SnippetsSwitchToGuessLayout.Checked = MMain.MyConfs.ReadBool("Snippets", "SwitchToGuessLayout");
+			SnippetsEnabled = chk_Snippets.IsOn = MMain.MyConfs.ReadBool("Snippets", "SnippetsEnabled");
+			SnippetSpaceAfter = chk_SnippetsSpaceAfter.IsOn = MMain.MyConfs.ReadBool("Snippets", "SpaceAfter");
+			SnippetsSwitchToGuessLayout = chk_SnippetsSwitchToGuessLayout.IsOn = MMain.MyConfs.ReadBool("Snippets", "SwitchToGuessLayout");
 			SnippetsExpandType = MMain.MyConfs.Read("Snippets", "SnippetExpandKey");
 			cbb_SnippetExpandKeys.SelectedIndex = cbb_SnippetExpandKeys.Items.IndexOf(SnippetsExpandType);
 			LoadNCRSets();
 			#endregion
 			#region AutoSwitch
-			AutoSwitchEnabled = chk_AutoSwitch.Checked = MMain.MyConfs.ReadBool("AutoSwitch", "Enabled");
-			AutoSwitchSpaceAfter = chk_AutoSwitchSpaceAfter.Checked = MMain.MyConfs.ReadBool("AutoSwitch", "SpaceAfter");
-			AutoSwitchSwitchToGuessLayout = chk_AutoSwitchSwitchToGuessLayout.Checked = MMain.MyConfs.ReadBool("AutoSwitch", "SwitchToGuessLayout");
-			Dowload_ASD_InZip = chk_DownloadASD_InZip.Checked = MMain.MyConfs.ReadBool("AutoSwitch", "DownloadInZip");
+			AutoSwitchEnabled = chk_AutoSwitch.IsOn = MMain.MyConfs.ReadBool("AutoSwitch", "Enabled");
+			AutoSwitchSpaceAfter = chk_AutoSwitchSpaceAfter.IsOn = MMain.MyConfs.ReadBool("AutoSwitch", "SpaceAfter");
+			AutoSwitchSwitchToGuessLayout = chk_AutoSwitchSwitchToGuessLayout.IsOn = MMain.MyConfs.ReadBool("AutoSwitch", "SwitchToGuessLayout");
 			check_ASD_size = true;
 			if(AutoSwitchEnabled && SnippetsEnabled)
 				if (File.Exists(AS_dictfile) && !AutoSwitchDictionaryTooBig) {
@@ -1893,7 +1750,7 @@ namespace Mahou {
 					               }, 650);
 				}
 			}
-			AutoSwitchUsePaste = chk_ASUsePaste.Checked = MMain.MyConfs.ReadBool("AutoSwitch", "UsePaste");
+			AutoSwitchUsePaste = chk_ASUsePaste.IsOn = MMain.MyConfs.ReadBool("AutoSwitch", "UsePaste");
 			#endregion
 			LoadTemps();
 			#region DICT reload
@@ -1915,21 +1772,21 @@ namespace Mahou {
 			txt_ProxyServerPort.Text = MMain.MyConfs.Read("Proxy", "ServerPort");
 			txt_ProxyLogin.Text = MMain.MyConfs.Read("Proxy", "UserName");
 			try {
-				txt_ProxyPassword.Text = Encoding.Unicode.GetString(Convert.FromBase64String(MMain.MyConfs.Read("Proxy", "Password")));
+				txt_ProxyPassword.Password = Encoding.Unicode.GetString(Convert.FromBase64String(MMain.MyConfs.Read("Proxy", "Password")));
 			} catch { Logging.Log(()=>"Password invalidly encoded, reset to none.", 2); }
 			#endregion
 			#region Sounds
-			SoundOnAutoSwitch = chk_SndAutoSwitch.Checked = MMain.MyConfs.ReadBool("Sounds", "OnAutoSwitch");
-			SoundOnSnippets = chk_SndSnippets.Checked = MMain.MyConfs.ReadBool("Sounds", "OnSnippets");
-			SoundOnConvLast = chk_SndLast.Checked = MMain.MyConfs.ReadBool("Sounds", "OnConvertLast");
-			SoundOnLayoutSwitch = chk_SndLayoutSwitch.Checked = MMain.MyConfs.ReadBool("Sounds", "OnLayoutSwitch");
-			UseCustomSound = chk_UseCustomSnd.Checked = MMain.MyConfs.ReadBool("Sounds", "UseCustomSound");
+			SoundOnAutoSwitch = chk_SndAutoSwitch.IsOn = MMain.MyConfs.ReadBool("Sounds", "OnAutoSwitch");
+			SoundOnSnippets = chk_SndSnippets.IsOn = MMain.MyConfs.ReadBool("Sounds", "OnSnippets");
+			SoundOnConvLast = chk_SndLast.IsOn = MMain.MyConfs.ReadBool("Sounds", "OnConvertLast");
+			SoundOnLayoutSwitch = chk_SndLayoutSwitch.IsOn = MMain.MyConfs.ReadBool("Sounds", "OnLayoutSwitch");
+			UseCustomSound = chk_UseCustomSnd.IsOn = MMain.MyConfs.ReadBool("Sounds", "UseCustomSound");
 			CustomSound = txt_CustomSound.Text = MMain.MyConfs.Read("Sounds", "CustomSound");
-			SoundOnAutoSwitch2 = chk_SndAutoSwitch2.Checked = MMain.MyConfs.ReadBool("Sounds", "OnAutoSwitch2");
-			SoundOnSnippets2 = chk_SndSnippets2.Checked = MMain.MyConfs.ReadBool("Sounds", "OnSnippets2");
-			SoundOnConvLast2 = chk_SndLast2.Checked = MMain.MyConfs.ReadBool("Sounds", "OnConvertLast2");
-			SoundOnLayoutSwitch2 = chk_SndLayoutSwitch2.Checked = MMain.MyConfs.ReadBool("Sounds", "OnLayoutSwitch2");
-			UseCustomSound2 = chk_UseCustomSnd2.Checked = MMain.MyConfs.ReadBool("Sounds", "UseCustomSound2");
+			SoundOnAutoSwitch2 = chk_SndAutoSwitch2.IsOn = MMain.MyConfs.ReadBool("Sounds", "OnAutoSwitch2");
+			SoundOnSnippets2 = chk_SndSnippets2.IsOn = MMain.MyConfs.ReadBool("Sounds", "OnSnippets2");
+			SoundOnConvLast2 = chk_SndLast2.IsOn = MMain.MyConfs.ReadBool("Sounds", "OnConvertLast2");
+			SoundOnLayoutSwitch2 = chk_SndLayoutSwitch2.IsOn = MMain.MyConfs.ReadBool("Sounds", "OnLayoutSwitch2");
+			UseCustomSound2 = chk_UseCustomSnd2.IsOn = MMain.MyConfs.ReadBool("Sounds", "UseCustomSound2");
 			CustomSound2 = txt_CustomSound2.Text = MMain.MyConfs.Read("Sounds", "CustomSound2");
 			CustomSoundsCheck();
 			#endregion
@@ -1937,31 +1794,31 @@ namespace Mahou {
 			var bbools = MMain.MyConfs.Read("Sync", "BBools");
 			bool m, s, h, t, p, mm;
 			SetBools(bbools, '|', out m, out s, out h, out t, out p, out mm);
-			chk_Mini.Checked = m;
-			chk_Stxt.Checked = s;
-			chk_Htxt.Checked = h;
-			chk_Ttxt.Checked = t;
-			chk_andPROXY.Checked = p;
-			chk_Mmm.Checked = mm;
+			chk_Mini.IsOn = m;
+			chk_Stxt.IsOn = s;
+			chk_Htxt.IsOn = h;
+			chk_Ttxt.IsOn = t;
+			chk_andPROXY.IsOn = p;
+			chk_Mmm.IsOn = mm;
 			var rbools = MMain.MyConfs.Read("Sync", "RBools");
 			SetBools(rbools, '|', out m, out s, out h, out t, out p, out mm);
-			chk_rMini.Checked = m;
-			chk_rStxt.Checked = s;
-			chk_rHtxt.Checked = h;
-			chk_rTtxt.Checked = t;
-			chk_andPROXY2.Checked = p;
-			chk_rMmm.Checked = mm;
+			chk_rMini.IsOn = m;
+			chk_rStxt.IsOn = s;
+			chk_rHtxt.IsOn = h;
+			chk_rTtxt.IsOn = t;
+			chk_andPROXY2.IsOn = p;
+			chk_rMmm.IsOn = mm;
 			var blast = MMain.MyConfs.Read("Sync", "BLast");
 			if (!string.IsNullOrEmpty(blast)) {
 				txt_backupId.Text = blast;
-				txt_backupId.Enabled = true;
+				txt_backupId.IsEnabled = true;
 			}
 			var rlast = MMain.MyConfs.Read("Sync", "RLast");
 			if (!string.IsNullOrEmpty(rlast))
 				txt_restoreId.Text = rlast;
-			chk_ZxZ.Checked = ZxZ = MMain.MyConfs.ReadBool("Sync", "ZxZ");
-			txt_PDApiKey.Text = Safify(MMain.MyConfs.Read("Sync", "PixelDrainAPIKey"));
-			grb_backup.Enabled = txt_PDApiKey.Text != "";
+			chk_ZxZ.IsOn = ZxZ = MMain.MyConfs.ReadBool("Sync", "ZxZ");
+			txt_PDApiKey.Password = Safify(MMain.MyConfs.Read("Sync", "PixelDrainAPIKey"));
+			grb_backup.IsEnabled = txt_PDApiKey.Password != "";
 			#endregion
 			LLHook._ACTIVE = (AutoSwitchEnabled || RemapCapslockAsF18 || SnippetsExpandType != "Space" || MahouMM || LLHook.redefines.len > 0);
 			if (LLHook._ACTIVE)
@@ -1986,31 +1843,28 @@ namespace Mahou {
 			lsb_Hotkeys.SelectedIndex = tmpHotkeysIndex;
 			if (UseJKL) {
 				if (!jklXHidServ.jklExist()) {
-					chk_GetLayoutFromJKL.ForeColor = Color.Red;
-					HelpMeUnderstand.SetToolTip(chk_GetLayoutFromJKL, jklXHidServ.jklInfoStr);
+					SetSettingsWarning(chk_GetLayoutFromJKL, true);
+					SettingsControls.SetToolTip(chk_GetLayoutFromJKL, jklXHidServ.jklInfoStr);
 				} else {
-					chk_GetLayoutFromJKL.ForeColor = chk_AutoStart.ForeColor;
-					HelpMeUnderstand.SetToolTip(chk_GetLayoutFromJKL, MMain.Lang[Languages.Element.TT_UseJKL]);
+					SetSettingsWarning(chk_GetLayoutFromJKL, false);
+					SettingsControls.SetToolTip(chk_GetLayoutFromJKL, MMain.Lang[Languages.Element.TT_UseJKL]);
 				}
 				jklXHidServ.Init();
 			}
 			else {
 				jklXHidServ.Destroy();
-				chk_GetLayoutFromJKL.ForeColor = chk_AutoStart.ForeColor;
-				HelpMeUnderstand.SetToolTip(chk_GetLayoutFromJKL, MMain.Lang[Languages.Element.TT_UseJKL]);
+				SetSettingsWarning(chk_GetLayoutFromJKL, false);
+				SettingsControls.SetToolTip(chk_GetLayoutFromJKL, MMain.Lang[Languages.Element.TT_UseJKL]);
 			}
 			UnregisterHotkeys();
 			RegisterHotkeys();
-			if (Hchk_NCStray.Checked && ENABLED) {
+			if (Hchk_NCStray.IsOn && ENABLED) {
 				NCS_tray();
 			} else {
 				NCS_destroy();
 			}
 			Memory.Flush();
 			configs_loading = false;
-			if (this.Visible) {
-				SuspendResumeDraw(this, false);
-			}
 			Logging.Log(()=>"All configurations loaded.");
 		}
 		void CustomSoundsCheck() {
@@ -2024,20 +1878,20 @@ namespace Mahou {
 			if (CustomSound.IndexOf('\\') == -1) cspoe = File.Exists(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, CustomSound));
 			if (!File.Exists(replaceenv(CustomSound, "%mahou_dir%", () => nPath)) &&
 			    !File.Exists(CustomSound.Replace(".\\", nPath)) && !cspoe) {
-				txt_CustomSound.BackColor = Color.LightCoral;
+				SetSettingsWarning(txt_CustomSound, true);
 				lbCSh = MMain.Lang[Languages.Element.Not] + " " + MMain.Lang[Languages.Element.Exist] + ":\r\n["+txt_CustomSound.Text+"]";
 			} else
-				txt_CustomSound.BackColor = Color.FromKnownColor(KnownColor.Window);
+				SetSettingsWarning(txt_CustomSound, false);
 			cspoe = false;
 			if (CustomSound2.IndexOf('\\') == -1) cspoe = File.Exists(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, CustomSound2));
 			if (!File.Exists(replaceenv(CustomSound2, "%mahou_dir%", () => nPath)) &&
 			    !File.Exists(CustomSound2.Replace(".\\", nPath)) && !cspoe) {
-				txt_CustomSound2.BackColor = Color.LightCoral;
+				SetSettingsWarning(txt_CustomSound2, true);
 				lbCSh2 = MMain.Lang[Languages.Element.Not] + " " + MMain.Lang[Languages.Element.Exist] + ":\r\n["+txt_CustomSound2.Text+"]";
 			} else
-				txt_CustomSound2.BackColor = Color.FromKnownColor(KnownColor.Window);
-			HelpMeUnderstand.SetToolTip(txt_CustomSound, lbCSh);
-			HelpMeUnderstand.SetToolTip(txt_CustomSound2, lbCSh2);
+				SetSettingsWarning(txt_CustomSound2, false);
+			SettingsControls.SetToolTip(txt_CustomSound, lbCSh);
+			SettingsControls.SetToolTip(txt_CustomSound2, lbCSh2);
 		}
 		public static void SuspendResumeDraw(Control c, bool suspend = true) {
 			int WM_SETREDRAW = 11;
@@ -2048,65 +1902,6 @@ namespace Mahou {
 			    c.Invalidate();
 			    c.Refresh();
 		    }
-		}
-		List<string[]> ParseSets(string raw_sets, char sep = '|', char sep2 = '/') {
-			if (raw_sets.Contains("set_0") || raw_sets.Contains("set0")) return new List<string[]>();
-			var sets = raw_sets.Split(sep);
-			var last_set = sets[sets.Length-1];
-//			Debug.WriteLine(last_set);
-//			var set_count = Int32.Parse(last_set.Split('/')[0].Replace("set_",""));
-			var SETS = new List<string[]>();
-			foreach (var _set in sets) {
-				SETS.Add(_set.Split(sep2));
-			}
-			return SETS;
-		}
-		void LoadTrSetsValues() {
-			var sets_raw = MMain.MyConfs.Read("TranslatePanel", "LanguageSets");
-			var SETS = ParseSets(sets_raw);
-			if (SETS.Count == 0) return;
-			var NOTR = TrSetCount == 0;
-			if (NOTR)
-				pan_TrSets.Controls.Clear();
-			for(int i = 1; i != SETS.Count+1; i++) {
-				if (NOTR)
-					Btn_TrAddSetClick((object)1, new EventArgs());
-				var values = SETS[i-1];
-				TrSetsValues["cbb_fr"+i] = values[1];
-				TrSetsValues["cbb_to"+i] = values[2];
-//				var key = 0;
-//				if (!String.IsNullOrEmpty(values[1]))
-//					key = Int32.Parse(values[1]);
-//				UpdateSetControls(i, key, values[2]);
-			}
-		}
-		void LoadSpecKeySetsValues() {
-			var sets_raw = MMain.MyConfs.Read("Layouts", "SpecificKeySets");
-			var SETS = ParseSets(sets_raw);
-			if (SETS.Count == 0) return;
-			var NOSPEC = SpecKeySetCount == 0;
-			if (NOSPEC)
-				pan_KeySets.Controls.Clear();
-			// Initilize sets
-			for(int i = 1; i != SETS.Count+1; i++) {
-				if (NOSPEC)
-					Btn_AddSetClick((object)1, new EventArgs());
-				var values = SETS[i-1];
-				SpecKeySetsValues["txt_key"+i+"_key"] = values[1];
-				SpecKeySetsValues["txt_key"+i+"_mods"] = values[2];
-				SpecKeySetsValues["cbb_typ"+i] = values[3];
-				if (!String.IsNullOrEmpty(values[3])) {
-					if ((values[3] == Languages.English[Languages.Element.SwitchBetween] && MMain.Lang == Languages.Russian) ||
-					    (values[3] == Languages.Russian[Languages.Element.SwitchBetween] && MMain.Lang == Languages.English)) {
-							SaveSpecificKeySets(true, i, MMain.Lang[Languages.Element.SwitchBetween]);
-							SpecKeySetsValues["cbb_typ"+i] = MMain.Lang[Languages.Element.SwitchBetween];
-					} 
-				}
-				var key = 0;
-				if (!String.IsNullOrEmpty(values[1]))
-					key = Int32.Parse(values[1]);
-				UpdateSetControls(i, key, values[2]);
-			}
 		}
 		Tuple<int, Color, int, string> GetSnippetsCount(string snippets) {
 			if (String.IsNullOrEmpty(snippets)) return new Tuple<int, Color, int, string>(0, Color.Black, 0, "");
@@ -2220,27 +2015,7 @@ namespace Mahou {
 			else 
 				cbb_TrayDislpayType.SelectedIndex = 0;
 			InputHistoryBackSpaceWriteType = cbb_BackSpaceType.SelectedIndex = MMain.MyConfs.ReadInt("Functions", "WriteInputHistoryBackSpaceType");
-			if (SpecKeySetCount > 0)
-			for(int i = 1; i <= SpecKeySetCount; i++) {
-				Logging.Log(()=>"Refreshing Specific Hotkey Set #"+i);
-				var cbb = (pan_KeySets.Controls["set_"+i].Controls["cbb_typ"+i] as ComboBox);
-				cbb.Items.Clear();
-				cbb.Items.Add(MMain.Lang[Languages.Element.SwitchBetween]);
-				cbb.Items.AddRange(MMain.lcnmid.ToArray());
-				cbb.SelectedIndex = cbb.Items.IndexOf(SpecKeySetsValues["cbb_typ"+i]);
-			}
-			if (TrSetCount > 0)
-			for(int i = 1; i <= TrSetCount; i++) {
-				Logging.Log(()=>"Refreshing Tr Set #"+i);
-				var cbb = (pan_TrSets.Controls["set_"+i].Controls["cbb_fr"+i] as ComboBox);
-				cbb.Items.Clear();
-				cbb.Items.AddRange(TranslatePanel.GTLangs);
-				cbb.SelectedIndex = Array.IndexOf(TranslatePanel.GTLangsSh, TrSetsValues["cbb_fr"+i]);
-				cbb = (pan_TrSets.Controls["set_"+i].Controls["cbb_to"+i] as ComboBox);
-				cbb.Items.Clear();
-				cbb.Items.AddRange(TranslatePanel.GTLangs);
-				cbb.SelectedIndex = Array.IndexOf(TranslatePanel.GTLangsSh, TrSetsValues["cbb_to"+i]);
-			}
+			RefreshSpecificKeyOptions();
 			cbb_Layout1.Items.Clear();
 			cbb_Layout2.Items.Clear();
 			cbb_Layout3.Items.Clear();
@@ -2251,12 +2026,12 @@ namespace Mahou {
 			cbb_Layout2.Items.Add(MMain.Lang[Languages.Element.SwitchBetween]);
 			cbb_Layout3.Items.Add(MMain.Lang[Languages.Element.SwitchBetween]);
 			cbb_Layout4.Items.Add(MMain.Lang[Languages.Element.SwitchBetween]);
-			cbb_Layout1.Items.AddRange(MMain.lcnmid.ToArray());
-			cbb_Layout2.Items.AddRange(MMain.lcnmid.ToArray());
-			cbb_Layout3.Items.AddRange(MMain.lcnmid.ToArray());
-			cbb_Layout4.Items.AddRange(MMain.lcnmid.ToArray());
-			cbb_MainLayout1.Items.AddRange(MMain.lcnmid.ToArray());
-			cbb_MainLayout2.Items.AddRange(MMain.lcnmid.ToArray());
+			SettingsControls.AddItems(cbb_Layout1, MMain.lcnmid.ToArray());
+			SettingsControls.AddItems(cbb_Layout2, MMain.lcnmid.ToArray());
+			SettingsControls.AddItems(cbb_Layout3, MMain.lcnmid.ToArray());
+			SettingsControls.AddItems(cbb_Layout4, MMain.lcnmid.ToArray());
+			SettingsControls.AddItems(cbb_MainLayout1, MMain.lcnmid.ToArray());
+			SettingsControls.AddItems(cbb_MainLayout2, MMain.lcnmid.ToArray());
 			cbb_SpecKeysType.SelectedIndex = MMain.MyConfs.ReadInt("Layouts", "SpecificKeysType");
 			try {
 				cbb_Language.SelectedIndex = cbb_Language.Items.IndexOf(MMain._language);
@@ -2282,7 +2057,7 @@ namespace Mahou {
 			}
 			Logging.Log(()=>"Locales for ALL comboboxes refreshed.");
 		}
-		void SelectMainLayout(ref ComboBox cbb, string lstr) {
+		void SelectMainLayout(ref WpfComboBox cbb, string lstr) {
 			var a = -1;
 			for (int i = 0; i != MMain.lcnmid.Count; i++) {
 				var l = Locales.GetLocaleFromString(lstr).uId;
@@ -2299,122 +2074,109 @@ namespace Mahou {
 		/// </summary>
 		void ToggleDependentControlsEnabledState() {
 			// Functions tab
-			chk_CSLayoutSwitchingPlus.Enabled = chk_CSLayoutSwitching.Checked;
-//			chk_OneLayoutWholeWord.Enabled = !chk_CSLayoutSwitching.Checked;
-			if (chk_CSLayoutSwitching.Checked && chk_OneLayoutWholeWord.Checked)
-				chk_CSLayoutSwitchingPlus.Enabled = false;
-			if (!chk_OneLayoutWholeWord.Checked)
-				chk_CSLayoutSwitching.ForeColor = chk_CSLayoutSwitchingPlus.ForeColor = Color.Red;
-			else 
-				chk_CSLayoutSwitching.ForeColor = chk_CSLayoutSwitchingPlus.ForeColor = chk_OneLayoutWholeWord.ForeColor;
-			lbl_TrayDislpayType.Enabled = cbb_TrayDislpayType.Enabled = chk_TrayIcon.Checked;
-			lnk_OpenHistory.Enabled = lbl_BackSpaceType.Enabled = cbb_BackSpaceType.Enabled = chk_WriteInputHistory.Checked;
-			lnk_OpenLogs.Enabled = chk_Logging.Checked;
+			chk_CSLayoutSwitchingPlus.IsEnabled = chk_CSLayoutSwitching.IsOn;
+//			chk_OneLayoutWholeWord.IsEnabled = !chk_CSLayoutSwitching.IsOn;
+			if (chk_CSLayoutSwitching.IsOn && chk_OneLayoutWholeWord.IsOn)
+				chk_CSLayoutSwitchingPlus.IsEnabled = false;
+			SetSettingsWarning(chk_CSLayoutSwitching, !chk_OneLayoutWholeWord.IsOn);
+			SetSettingsWarning(chk_CSLayoutSwitchingPlus, !chk_OneLayoutWholeWord.IsOn);
+			lbl_TrayDislpayType.IsEnabled = cbb_TrayDislpayType.IsEnabled = chk_TrayIcon.IsOn;
+			lnk_OpenHistory.IsEnabled = lbl_BackSpaceType.IsEnabled = cbb_BackSpaceType.IsEnabled = chk_WriteInputHistory.IsOn;
+			lnk_OpenLogs.IsEnabled = chk_Logging.IsOn;
 			// Sync tab
-			chk_andPROXY.Enabled = chk_Mini.Checked;
-			chk_andPROXY2.Enabled = chk_rMini.Checked;
+			chk_andPROXY.IsEnabled = chk_Mini.IsOn;
+			chk_andPROXY2.IsEnabled = chk_rMini.IsOn;
 			// Layouts tab
-			lbl_SetsCount.Enabled = pan_KeySets.Enabled = btn_AddSet.Enabled = btn_SubSet.Enabled = 
-				lbl_KeysType.Enabled = cbb_SpecKeysType.Enabled = chk_SpecificLS.Checked;
-			cbb_MainLayout1.Enabled = cbb_MainLayout2.Enabled = 
-				lbl_LayoutNum1.Enabled = lbl_LayoutNum2.Enabled = chk_SwitchBetweenLayouts.Checked;
-			lbl_EmuType.Enabled = cbb_EmulateType.Enabled = chk_EmulateLS.Checked;
-			grb_Keys.Enabled = grb_Layouts.Enabled = chk_SpecificLS.Checked;
-//			if (chk_EmulateLS.Checked) {
-//				chk_SwitchBetweenLayouts.Enabled = chk_SwitchBetweenLayouts.Checked = false;
-//			} else { chk_SwitchBetweenLayouts.Enabled = true; }
+			lbl_SetsCount.IsEnabled = pan_KeySets.IsEnabled = btn_AddSet.IsEnabled = btn_SubSet.IsEnabled =
+				lbl_KeysType.IsEnabled = cbb_SpecKeysType.IsEnabled = chk_SpecificLS.IsOn;
+			cbb_MainLayout1.IsEnabled = cbb_MainLayout2.IsEnabled =
+				lbl_LayoutNum1.IsEnabled = lbl_LayoutNum2.IsEnabled = chk_SwitchBetweenLayouts.IsOn;
+			lbl_EmuType.IsEnabled = cbb_EmulateType.IsEnabled = chk_EmulateLS.IsOn;
+			grb_Keys.IsEnabled = grb_Layouts.IsEnabled = chk_SpecificLS.IsOn;
+//			if (chk_EmulateLS.IsOn) {
+//				chk_SwitchBetweenLayouts.IsEnabled = chk_SwitchBetweenLayouts.IsOn = false;
+//			} else { chk_SwitchBetweenLayouts.IsEnabled = true; }
 			// Appearence tab
-			chk_LangTTCaretOnChange.Enabled = chk_LangTooltipCaret.Checked;
-			lbl_LangTTBackgroundColor.Enabled = btn_LangTTBackgroundColor.Enabled = 
-				!chk_LangTTTransparentColor.Checked;
-			lbl_LangTTBackgroundColor.Enabled = btn_LangTTBackgroundColor.Enabled = 
-				chk_LangTTTransparentColor.Enabled = lbl_LangTTForegroundColor.Enabled = btn_LangTTForegroundColor.Enabled = 
-				btn_LangTTFont.Enabled = !chk_LangTTUseFlags.Checked;
-			if (!chk_LangTooltipMouse.Checked)
-				chk_MouseTTAlways.Enabled = chk_LangTTMouseOnChange.Enabled = false;
+			chk_LangTTCaretOnChange.IsEnabled = chk_LangTooltipCaret.IsOn;
+			lbl_LangTTBackgroundColor.IsEnabled = btn_LangTTBackgroundColor.IsEnabled =
+				!chk_LangTTTransparentColor.IsOn;
+			lbl_LangTTBackgroundColor.IsEnabled = btn_LangTTBackgroundColor.IsEnabled =
+				chk_LangTTTransparentColor.IsEnabled = lbl_LangTTForegroundColor.IsEnabled = btn_LangTTForegroundColor.IsEnabled =
+				btn_LangTTFont.IsEnabled = !chk_LangTTUseFlags.IsOn;
+			if (!chk_LangTooltipMouse.IsOn)
+				chk_MouseTTAlways.IsEnabled = chk_LangTTMouseOnChange.IsEnabled = false;
 			else {
-				chk_MouseTTAlways.Enabled = !chk_LangTTMouseOnChange.Checked;
-				chk_LangTTMouseOnChange.Enabled = !chk_MouseTTAlways.Checked;
+				chk_MouseTTAlways.IsEnabled = !chk_LangTTMouseOnChange.IsOn;
+				chk_LangTTMouseOnChange.IsEnabled = !chk_MouseTTAlways.IsOn;
 			}
 			// Snippets tab
-			lbl_NCR.Enabled = lbl_NCRCount.Enabled = pan_NoConvertRules.Enabled = btn_NCRAdd.Enabled = btn_NCR_Sub.Enabled = lbl_SnippetsCount.Enabled = lbl_SnippetExpandKey.Enabled = cbb_SnippetExpandKeys.Enabled = txt_Snippets.Enabled = chk_SnippetsSwitchToGuessLayout.Enabled = chk_SnippetsSpaceAfter.Enabled = lnk_SnipOpen.Enabled = chk_Snippets.Checked;
+			lbl_NCR.IsEnabled = lbl_NCRCount.IsEnabled = pan_NoConvertRules.IsEnabled = btn_NCRAdd.IsEnabled = btn_NCR_Sub.IsEnabled = lbl_SnippetsCount.IsEnabled = lbl_SnippetExpandKey.IsEnabled = cbb_SnippetExpandKeys.IsEnabled = txt_Snippets.IsEnabled = chk_SnippetsSwitchToGuessLayout.IsEnabled = chk_SnippetsSpaceAfter.IsEnabled = lnk_SnipOpen.IsEnabled = chk_Snippets.IsOn;
 			// Auto Switch tab
-			chk_ASUsePaste.Enabled = lbl_AutoSwitchWordsCount.Enabled = btn_UpdateAutoSwitchDictionary.Enabled = txt_AutoSwitchDictionary.Enabled = chk_AutoSwitchSwitchToGuessLayout.Enabled = chk_AutoSwitchSpaceAfter.Enabled = chk_DownloadASD_InZip.Enabled = chk_AutoSwitch.Checked;
+			chk_ASUsePaste.IsEnabled = lbl_AutoSwitchWordsCount.IsEnabled = btn_UpdateAutoSwitchDictionary.IsEnabled = txt_AutoSwitchDictionary.IsEnabled = chk_AutoSwitchSwitchToGuessLayout.IsEnabled = chk_AutoSwitchSpaceAfter.IsEnabled = chk_AutoSwitch.IsOn;
 			// Persistent Layout tab
-			chk_ChangeLayoutOnlyOnce.Enabled = chk_OnlyOnWindowChange.Checked;
-			txt_PersistentLayout1Processes.Enabled = chk_PersistentLayout1Active.Checked;
-			txt_PersistentLayout2Processes.Enabled = chk_PersistentLayout2Active.Checked;
-			if (chk_OnlyOnWindowChange.Checked || !chk_PersistentLayout1Active.Checked)
-				lbl_PersistentLayout1Interval.Enabled = nud_PersistentLayout1Interval.Enabled = false;
+			chk_ChangeLayoutOnlyOnce.IsEnabled = chk_OnlyOnWindowChange.IsOn;
+			txt_PersistentLayout1Processes.IsEnabled = chk_PersistentLayout1Active.IsOn;
+			txt_PersistentLayout2Processes.IsEnabled = chk_PersistentLayout2Active.IsOn;
+			if (chk_OnlyOnWindowChange.IsOn || !chk_PersistentLayout1Active.IsOn)
+				lbl_PersistentLayout1Interval.IsEnabled = nud_PersistentLayout1Interval.IsEnabled = false;
 			else
-				lbl_PersistentLayout1Interval.Enabled = nud_PersistentLayout1Interval.Enabled = true;
-			if (chk_OnlyOnWindowChange.Checked || !chk_PersistentLayout2Active.Checked)
-				lbl_PersistentLayout2Interval.Enabled = nud_PersistentLayout2Interval.Enabled = false;
+				lbl_PersistentLayout1Interval.IsEnabled = nud_PersistentLayout1Interval.IsEnabled = true;
+			if (chk_OnlyOnWindowChange.IsOn || !chk_PersistentLayout2Active.IsOn)
+				lbl_PersistentLayout2Interval.IsEnabled = nud_PersistentLayout2Interval.IsEnabled = false;
 			else
-				lbl_PersistentLayout2Interval.Enabled = nud_PersistentLayout2Interval.Enabled = true;
+				lbl_PersistentLayout2Interval.IsEnabled = nud_PersistentLayout2Interval.IsEnabled = true;
 			// Language Panel tab
-			grb_LPConfig.Enabled = chk_DisplayLangPanel.Checked;
-			btn_LPBorderColor.Enabled = !chk_LPAeroColor.Checked;
+			grb_LPConfig.IsEnabled = chk_DisplayLangPanel.IsOn;
+			btn_LPBorderColor.IsEnabled = !chk_LPAeroColor.IsOn;
 			// Hotkeys tab
-			chk_DoubleHotkey.Enabled = chk_WinInHotKey.Enabled = txt_Hotkey.Enabled = chk_HotKeyEnabled.Checked;
-			chk_DoubleHotkey.Enabled = lsb_Hotkeys.SelectedIndex != 13;
+			chk_DoubleHotkey.IsEnabled = chk_WinInHotKey.IsEnabled = txt_Hotkey.IsEnabled = chk_HotKeyEnabled.IsOn;
+			chk_DoubleHotkey.IsEnabled = lsb_Hotkeys.SelectedIndex != 13;
 			// Timings tab
-			nud_DelayAfterBackspaces.Enabled = chk_UseDelayAfterBackspaces.Checked;
-			nud_SelectedTextGetTriesCount.Enabled = chk_SelectedTextGetMoreTries.Checked;
-			lbl_ScrollLockRefreshRate.Enabled = nud_ScrollLockRefreshRate.Enabled = chk_HighlightScroll.Checked;
-			lbl_CapsLockRefreshRate.Enabled = nud_CapsLockRefreshRate.Enabled = chk_CapsLockDTimer.Checked;
-			lbl_FlagTrayRefreshRate.Enabled = nud_TrayFlagRefreshRate.Enabled = cbb_TrayDislpayType.SelectedIndex == 1;
-			lbl_LangTTCaretRefreshRate.Enabled = nud_LangTTCaretRefreshRate.Enabled = chk_LangTooltipCaret.Checked;
-			lbl_LangTTMouseRefreshRate.Enabled = nud_LangTTMouseRefreshRate.Enabled = LDUseWindowsMessages || chk_LangTooltipMouse.Checked;
-			lbl_LangTTCaretRefreshRate.Enabled = !chk_LDMessages.Checked;
+			nud_DelayAfterBackspaces.IsEnabled = chk_UseDelayAfterBackspaces.IsOn;
+			nud_SelectedTextGetTriesCount.IsEnabled = chk_SelectedTextGetMoreTries.IsOn;
+			lbl_ScrollLockRefreshRate.IsEnabled = nud_ScrollLockRefreshRate.IsEnabled = chk_HighlightScroll.IsOn;
+			lbl_CapsLockRefreshRate.IsEnabled = nud_CapsLockRefreshRate.IsEnabled = chk_CapsLockDTimer.IsOn;
+			lbl_FlagTrayRefreshRate.IsEnabled = nud_TrayFlagRefreshRate.IsEnabled = cbb_TrayDislpayType.SelectedIndex == 1;
+			lbl_LangTTCaretRefreshRate.IsEnabled = nud_LangTTCaretRefreshRate.IsEnabled = chk_LangTooltipCaret.IsOn;
+			lbl_LangTTMouseRefreshRate.IsEnabled = nud_LangTTMouseRefreshRate.IsEnabled = LDUseWindowsMessages || chk_LangTooltipMouse.IsOn;
+			lbl_LangTTCaretRefreshRate.IsEnabled = !chk_LDMessages.IsOn;
 			// Sounds tab
-			txt_CustomSound.Enabled = btn_SelectSnd.Enabled = chk_UseCustomSnd.Checked;
-			txt_CustomSound2.Enabled = btn_SelectSnd2.Enabled = chk_UseCustomSnd2.Checked;
-			grb_Sound1.Enabled = grb_Sound2.Enabled = chk_EnableSnd.Checked;
-			chk_SndAutoSwitch.Enabled = !chk_SndAutoSwitch2.Checked;
-			chk_SndAutoSwitch2.Enabled = !chk_SndAutoSwitch.Checked;
-			if (chk_SndAutoSwitch.Checked == chk_SndAutoSwitch2.Checked) chk_SndAutoSwitch2.Checked = false;
-			chk_SndLast.Enabled = !chk_SndLast2.Checked;
-			chk_SndLast2.Enabled = !chk_SndLast.Checked;
-			if (chk_SndLast.Checked == chk_SndLast2.Checked) chk_SndLast2.Checked = false;
-			chk_SndSnippets.Enabled = !chk_SndSnippets2.Checked;
-			chk_SndSnippets2.Enabled = !chk_SndSnippets.Checked;
-			if (chk_SndSnippets.Checked == chk_SndSnippets2.Checked) chk_SndSnippets2.Checked = false;
-			chk_SndLayoutSwitch.Enabled = !chk_SndLayoutSwitch2.Checked;
-			chk_SndLayoutSwitch2.Enabled = !chk_SndLayoutSwitch.Checked;
-			if (chk_SndLayoutSwitch.Checked == chk_SndLayoutSwitch2.Checked) chk_SndLayoutSwitch2.Checked = false;
+			txt_CustomSound.IsEnabled = btn_SelectSnd.IsEnabled = chk_UseCustomSnd.IsOn;
+			txt_CustomSound2.IsEnabled = btn_SelectSnd2.IsEnabled = chk_UseCustomSnd2.IsOn;
+			grb_Sound1.IsEnabled = grb_Sound2.IsEnabled = chk_EnableSnd.IsOn;
+			chk_SndAutoSwitch.IsEnabled = !chk_SndAutoSwitch2.IsOn;
+			chk_SndAutoSwitch2.IsEnabled = !chk_SndAutoSwitch.IsOn;
+			if (chk_SndAutoSwitch.IsOn == chk_SndAutoSwitch2.IsOn) chk_SndAutoSwitch2.IsOn = false;
+			chk_SndLast.IsEnabled = !chk_SndLast2.IsOn;
+			chk_SndLast2.IsEnabled = !chk_SndLast.IsOn;
+			if (chk_SndLast.IsOn == chk_SndLast2.IsOn) chk_SndLast2.IsOn = false;
+			chk_SndSnippets.IsEnabled = !chk_SndSnippets2.IsOn;
+			chk_SndSnippets2.IsEnabled = !chk_SndSnippets.IsOn;
+			if (chk_SndSnippets.IsOn == chk_SndSnippets2.IsOn) chk_SndSnippets2.IsOn = false;
+			chk_SndLayoutSwitch.IsEnabled = !chk_SndLayoutSwitch2.IsOn;
+			chk_SndLayoutSwitch2.IsEnabled = !chk_SndLayoutSwitch.IsOn;
+			if (chk_SndLayoutSwitch.IsOn == chk_SndLayoutSwitch2.IsOn) chk_SndLayoutSwitch2.IsOn = false;
 			// Translation tab
-			btn_TrBorderC.Enabled = !chk_TrUseAccent.Checked;
-			grb_TrConfs.Enabled = chk_TrEnable.Checked;
+			btn_TrBorderC.IsEnabled = !chk_TrUseAccent.IsOn;
+			grb_TrConfs.IsEnabled = chk_TrEnable.IsOn;
 			// Lang Panel tab
-			chk_LPAeroColor.Enabled = btn_LPBorderColor.Enabled = !chk_LPDisableBorder.Checked;
-			btn_LPBack.Enabled = !chk_LPTransparentBG.Checked;
+			chk_LPAeroColor.IsEnabled = btn_LPBorderColor.IsEnabled = !chk_LPDisableBorder.IsOn;
+			btn_LPBack.IsEnabled = !chk_LPTransparentBG.IsOn;
 		}
 		/// <summary>
 		/// Toggles visibility of main window.
 		/// </summary>
 		public void ToggleVisibility() {
-			Logging.Log(()=>Program.DisplayName + " window visibility changed to ["+!Visible+"].");
-			if (Visible) {
-				Visible = false;
-			} else {
-				TopMost = Visible = true;
-				TopMost = false;
-				WinAPI.SetForegroundWindow(Handle);
-			}
-			if (MMain.mahou != null && ENABLED)
-				KMHook.ClearModifiers();
-			icon.CheckShHi(Visible);
-			Memory.Flush();
+			SetSettingsVisible(!SettingsVisible);
 		}
 		public void ToggleLangPanel() {
 			if (_langPanel.Visible) {
-				chk_DisplayLangPanel.Checked = LangPanelDisplay = _langPanel.Visible = false;
+				chk_DisplayLangPanel.IsOn = LangPanelDisplay = _langPanel.Visible = false;
 				MMain.MyConfs.WriteSave("LangPanel", "Display", "false");
 				langPanelRefresh.Stop();
 			}
 			else {
-				chk_DisplayLangPanel.Checked = LangPanelDisplay = _langPanel.Visible = true;
+				chk_DisplayLangPanel.IsOn = LangPanelDisplay = _langPanel.Visible = true;
 				MMain.MyConfs.WriteSave("LangPanel", "Display", "true");
 				langPanelRefresh.Start();
 			}
@@ -2773,23 +2535,23 @@ namespace Mahou {
 				icon.ChangeLt += (_, __) => LastWindowChangeLayout();
 				icon.SwBe.Checked = SwitchBetweenLayouts;
 				icon.SwitchBL += (_, __) => {
-					icon.SwBe.Checked = chk_SwitchBetweenLayouts.Checked = SwitchBetweenLayouts = !SwitchBetweenLayouts;
+					icon.SwBe.Checked = chk_SwitchBetweenLayouts.IsOn = SwitchBetweenLayouts = !SwitchBetweenLayouts;
 					MMain.MyConfs.WriteSave("Layouts", "SwitchBetweenLayouts", SwitchBetweenLayouts.ToString());
 				};
 				icon.TTMouse += (_, __) => {
-					icon.TTOM.Checked = chk_LangTooltipMouse.Checked = LDForMouse = !LDForMouse;
+					icon.TTOM.Checked = chk_LangTooltipMouse.IsOn = LDForMouse = !LDForMouse;
 					MMain.MyConfs.WriteSave("Appearence", "DisplayLangTooltipForMouse", LDForMouse.ToString());
 					InitLangDisplays();
 					if (!LDUseWindowsMessages) ToggleTimers();
 				};
 				icon.TTCaret += (_, __) => {
-					icon.TTOC.Checked = chk_LangTooltipCaret.Checked = LDForCaret = !LDForCaret;
+					icon.TTOC.Checked = chk_LangTooltipCaret.IsOn = LDForCaret = !LDForCaret;
 					MMain.MyConfs.WriteSave("Appearence", "DisplayLangTooltipForCaret", LDForCaret.ToString());
 					InitLangDisplays();
 					if (!LDUseWindowsMessages) ToggleTimers();
 				};
 				icon.EnableSound += (_, __) => {
-					icon.EnSo.Checked = chk_EnableSnd.Checked = SoundEnabled = !SoundEnabled;
+					icon.EnSo.Checked = chk_EnableSnd.IsOn = SoundEnabled = !SoundEnabled;
 					MMain.MyConfs.WriteSave("Sounds", "Enabled", SoundEnabled.ToString());
 				};
 				icon.ConvertClip += (_, __) => {
@@ -2805,8 +2567,8 @@ namespace Mahou {
 			icon.TTOC.Checked = LDForCaret;
 			icon.EnSo.Checked = SoundEnabled;
 			icon.MLBActReset();
-			if (Hchk_LMBTrayLayoutChange.Checked) {
-					if (Hchk_LMBTrayLayoutChangeDC.Checked) {
+			if (Hchk_LMBTrayLayoutChange.IsOn) {
+					if (Hchk_LMBTrayLayoutChangeDC.IsOn) {
 						var cc = 0; bool tx = false; Timer t = null;
 						icon.MLBAct += (_, __) => {
 							cc++;
@@ -2834,7 +2596,7 @@ namespace Mahou {
 						};
 					} else
 						icon.MLBAct += (_, __) => LastWindowChangeLayout();
-				} else if (Hchk_LMBTrayToggleEnabled.Checked)
+				} else if (Hchk_LMBTrayToggleEnabled.IsOn)
 					icon.MLBAct += (_, __) => ToggleMahou();
 				else
 					icon.MLBAct += (_, __) => ToggleVisibility();
@@ -3171,6 +2933,10 @@ namespace Mahou {
 				InitLangDisplays();
 				return;
 			}
+			if (KMHook.IsProgramExcluded(ExcludedFeatures.CaretIndicator)) {
+				caretLangDisplay.HideWnd();
+				return;
+			}
 			var crtOnly = new Point(0,0);
 			var curCrtPos = CaretPos.GetCaretPointToScreen(out crtOnly);
 			uint cLuid = 0;
@@ -3194,10 +2960,7 @@ namespace Mahou {
 					resC.Start();
 				}
 			} else {
-				var x = false;
-				if (ExcludeCaretLD)
-					x = KMHook.ExcludedProgram();
-				if (/*KMHook.ff_chr_wheeled ||*/ caretLangDisplay.Empty || x || 
+				if (/*KMHook.ff_chr_wheeled ||*/ caretLangDisplay.Empty ||
 				    (crtOnly.X >= 77777 && crtOnly.Y >= 77777)) // 77777x77777 is null/none point
 					caretLangDisplay.HideWnd();
 				else
@@ -3449,26 +3212,12 @@ namespace Mahou {
 			}
 		}
 		public string SelectGetWavFile() {
-			var fp = "";
-			var t = new System.Threading.Thread(() => {
-				using (var ofd = new OpenFileDialog()) {
-					if (File.Exists(miniaudio.DllPath())) {
-						ofd.DefaultExt = ".wav";
-						ofd.Filter = "Audio Files|*.wav;*.mp3;*.flac";
-					} else {
-						ofd.DefaultExt = ".wav";
-						ofd.Filter = "Wave sound|*.wav";
-					}
-					ofd.Multiselect = false;
-					if (ofd.ShowDialog() == System.Windows.Forms.DialogResult.OK) {
-						fp = ofd.FileName;
-					}
-				}
-			});
-			t.SetApartmentState(System.Threading.ApartmentState.STA);
-			t.Start();
-			t.Join();
-			return fp;
+			bool supportMoreFormats = File.Exists(miniaudio.DllPath());
+			var chooser = new Microsoft.Win32.OpenFileDialog {
+				DefaultExt = ".wav",
+				Filter = supportMoreFormats ? "Audio Files|*.wav;*.mp3;*.flac" : "Wave sound|*.wav"
+			};
+			return chooser.ShowDialog(settingsWindow) == true ? chooser.FileName : "";
 		}
 		/// <summary>
 		/// Creates startup shortcut/task v3.0+v2.0.
@@ -3635,25 +3384,26 @@ namespace Mahou {
 		/// Unregisters Mahou hotkeys.
 		/// </summary>
 		/// <param name="noglobal">Keeps *global hotkeys*(the one's that goes after TransliterateSelection in HKID enum) alive if true.</param>
-		public void UnregisterHotkeys(int noglobal = 0, bool excluded_related = false) {
+		public void UnregisterHotkeys(int noglobal = 0) {
 			foreach (int id in Enum.GetValues(typeof(Hotkey.HKID))) {
-				if (excluded_related) {
-					if (ConvertSWLinExcl) {
-						if (id == (int)Hotkey.HKID.ConvertLastWord || 
-						    id == (int)Hotkey.HKID.ConvertSelection||
-						    id == (int)Hotkey.HKID.ConvertLastLine) {
-							continue;
-						}
-					}
-				}
 				if (noglobal == 1 && (id > (int)Hotkey.HKID.TransliterateSelection)) break;
 				if (noglobal == 2 && (id > (int)Hotkey.HKID.ShowSelectionTranslation)) break;
 				WinAPI.UnregisterHotKey(Handle, id);
 			}
-			for (int id = 201; id <= 300; id++) {
-				SpecificSwitchHotkeys.Clear();
+			SpecificSwitchHotkeys.Clear();
+			HKBlockAlt.Clear();
+			for (int id = 201; id <= 300; id++)
 				WinAPI.UnregisterHotKey(Handle, id);
-			}
+		}
+
+		static bool IsProgramHotkeyExcluded(int id, ExcludedFeatures exclusions) {
+			if (id >= (int)Hotkey.HKID.ConvertLastWord && id <= (int)Hotkey.HKID.ConvertLastLine)
+				return (exclusions & ExcludedFeatures.Conversion) != 0;
+			if (id >= 201 && id <= 299)
+				return (exclusions & ExcludedFeatures.LayoutKeys) != 0;
+			return (exclusions & ExcludedFeatures.Hotkeys) != 0 &&
+				((id >= (int)Hotkey.HKID.ConvertMultipleWords && id <= (int)Hotkey.HKID.ShowCMenuUnderMouse) ||
+				 (id >= 100 && id <= 109));
 		}
 		public void _regHK(IntPtr h, int id, uint mod, int key) {
 			int rk = key;
@@ -3686,10 +3436,21 @@ namespace Mahou {
 			var ok = WinAPI.RegisterHotKey(h, id,mod, rk);
 			Logging.Log(()=>"Registering: " + (Keys)rk + ", mod: " + mm + " ok: " + ok);
 		}
-		public void RegisterHotkeys() {
-			if (HKToggleMahou_tempEnabled)
-				WinAPI.RegisterHotKey(Handle, (int)Hotkey.HKID.ToggleMahou,
-				                      WinAPI.MOD_NO_REPEAT + Hotkey.GetMods(HKToggleMahou_tempMods), HKToggleMahou_tempKey);
+		public void RegisterHotkeys(IntPtr hwnd = default(IntPtr)) {
+			if (capturingSnippetExpansion) return;
+			var exclusions = ENABLED ? KMHook.GetProgramExclusions(hwnd) : ExcludedFeatures.None;
+			Action<int, uint, int> register = (id, mods, key) => {
+				WinAPI.UnregisterHotKey(Handle, id);
+				if (!IsProgramHotkeyExcluded(id, exclusions))
+					_regHK(Handle, id, mods, key);
+			};
+			if (HKToggleMahou_tempEnabled) {
+				int id = (int)Hotkey.HKID.ToggleMahou;
+				WinAPI.UnregisterHotKey(Handle, id);
+				if (!IsProgramHotkeyExcluded(id, exclusions))
+					WinAPI.RegisterHotKey(Handle, id,
+						WinAPI.MOD_NO_REPEAT + Hotkey.GetMods(HKToggleMahou_tempMods), HKToggleMahou_tempKey);
+			}
 			if (ENABLED) {
 				if (!String.IsNullOrEmpty(tas)) {
 					try {
@@ -3703,68 +3464,73 @@ namespace Mahou {
 					}
 				}
 				if (HKCLast_tempEnabled)
-					_regHK(Handle, (int)Hotkey.HKID.ConvertLastWord, 
+					register((int)Hotkey.HKID.ConvertLastWord,
 					                      WinAPI.MOD_NO_REPEAT + Hotkey.GetMods(HKCLast_tempMods), HKCLast_tempKey);
 				if (HKCSelection_tempEnabled)
-					_regHK(Handle, (int)Hotkey.HKID.ConvertSelection, 
+					register((int)Hotkey.HKID.ConvertSelection,
 					                      WinAPI.MOD_NO_REPEAT + Hotkey.GetMods(HKCSelection_tempMods), HKCSelection_tempKey);
 				if (HKCLine_tempEnabled)
-					_regHK(Handle, (int)Hotkey.HKID.ConvertLastLine, 
+					register((int)Hotkey.HKID.ConvertLastLine,
 					                      WinAPI.MOD_NO_REPEAT + Hotkey.GetMods(HKCLine_tempMods), HKCLine_tempKey);
 				if (HKConMorWor_tempEnabled)
-					_regHK(Handle, (int)Hotkey.HKID.ConvertMultipleWords,
+					register((int)Hotkey.HKID.ConvertMultipleWords,
 					                      WinAPI.MOD_NO_REPEAT + Hotkey.GetMods(HKConMorWor_tempMods), HKConMorWor_tempKey);
 				if (HKTitleCase_tempEnabled)
-					_regHK(Handle, (int)Hotkey.HKID.ToTitleSelection, 
+					register((int)Hotkey.HKID.ToTitleSelection,
 					                      WinAPI.MOD_NO_REPEAT + Hotkey.GetMods(HKTitleCase_tempMods), HKTitleCase_tempKey);
 				if (HKSwapCase_tempEnabled)
-					_regHK(Handle, (int)Hotkey.HKID.ToSwapSelection, 
+					register((int)Hotkey.HKID.ToSwapSelection,
 					                      WinAPI.MOD_NO_REPEAT + Hotkey.GetMods(HKSwapCase_tempMods), HKSwapCase_tempKey);
 				if (HKToUpper_tempEnabled)
-					_regHK(Handle, (int)Hotkey.HKID.ToUpperSelection, 
+					register((int)Hotkey.HKID.ToUpperSelection,
 					                      WinAPI.MOD_NO_REPEAT + Hotkey.GetMods(HKToUpper_tempMods), HKToUpper_tempKey);
 				if (HKToLower_tempEnabled)
-					_regHK(Handle, (int)Hotkey.HKID.ToLowerSelection, 
+					register((int)Hotkey.HKID.ToLowerSelection,
 					                      WinAPI.MOD_NO_REPEAT + Hotkey.GetMods(HKToLower_tempMods), HKToLower_tempKey);
 				if (HKRandomCase_tempEnabled)
-					_regHK(Handle, (int)Hotkey.HKID.ToRandomSelection, 
+					register((int)Hotkey.HKID.ToRandomSelection,
 					                      WinAPI.MOD_NO_REPEAT + Hotkey.GetMods(HKRandomCase_tempMods), HKRandomCase_tempKey);
 				if (HKTransliteration_tempEnabled)
-					_regHK(Handle, (int)Hotkey.HKID.TransliterateSelection, 
+					register((int)Hotkey.HKID.TransliterateSelection,
 					                      WinAPI.MOD_NO_REPEAT + Hotkey.GetMods(HKTransliteration_tempMods), HKTransliteration_tempKey);
 				if (HKSymIgn_tempEnabled)
-					_regHK(Handle, (int)Hotkey.HKID.ToggleSymbolIgnoreMode, 
+					register((int)Hotkey.HKID.ToggleSymbolIgnoreMode,
 					                      WinAPI.MOD_NO_REPEAT + Hotkey.GetMods(HKSymIgn_tempMods), HKSymIgn_tempKey);
 				if (Mainhk_tempEnabled)
-					_regHK(Handle, (int)Hotkey.HKID.ToggleVisibility, 
+					register((int)Hotkey.HKID.ToggleVisibility,
 					                      WinAPI.MOD_NO_REPEAT + Hotkey.GetMods(Mainhk_tempMods), Mainhk_tempKey);
 				if (ExitHk_tempEnabled) 
-					_regHK(Handle, (int)Hotkey.HKID.Exit, 
+					register((int)Hotkey.HKID.Exit,
 					                      WinAPI.MOD_NO_REPEAT + Hotkey.GetMods(ExitHk_tempMods), ExitHk_tempKey);
 				if (HKRestart_tempEnabled)
-					_regHK(Handle, (int)Hotkey.HKID.Restart,
+					register((int)Hotkey.HKID.Restart,
 					                      WinAPI.MOD_NO_REPEAT + Hotkey.GetMods(HKRestart_tempMods), HKRestart_tempKey);
 				if (HKToggleLangPanel_tempEnabled)
-					_regHK(Handle, (int)Hotkey.HKID.ToggleLangPanel,
+					register((int)Hotkey.HKID.ToggleLangPanel,
 					                      WinAPI.MOD_NO_REPEAT + Hotkey.GetMods(HKToggleLangPanel_tempMods), HKToggleLangPanel_tempKey);
 				if (HKShowSelectionTranslate_tempEnabled)
-					_regHK(Handle, (int)Hotkey.HKID.ShowSelectionTranslation,
+					register((int)Hotkey.HKID.ShowSelectionTranslation,
 					                      WinAPI.MOD_NO_REPEAT + Hotkey.GetMods(HKShowSelectionTranslate_tempMods), HKShowSelectionTranslate_tempKey);
 				if (HKCycleCase_tempEnabled)
-					_regHK(Handle, (int)Hotkey.HKID.CycleCase,
+					register((int)Hotkey.HKID.CycleCase,
 					                      WinAPI.MOD_NO_REPEAT + Hotkey.GetMods(HKCycleCase_tempMods), HKCycleCase_tempKey);
 				if (HKSelCustConv_tempEnabled)
-					_regHK(Handle, (int)Hotkey.HKID.CustomConversion,
+					register((int)Hotkey.HKID.CustomConversion,
 					                      WinAPI.MOD_NO_REPEAT + Hotkey.GetMods(HKSelCustConv_tempMods),HKSelCustConv_tempKey);
 				if (HKShCMenuUM_tempEnabled)
-					_regHK(Handle, (int)Hotkey.HKID.ShowCMenuUnderMouse,
+					register((int)Hotkey.HKID.ShowCMenuUnderMouse,
 					                      WinAPI.MOD_NO_REPEAT + Hotkey.GetMods(HKShCMenuUM_tempMods),HKShCMenuUM_tempKey);
-				if (!ChangeLayouByKey) return;
-				for(int i = 1; i != SpecKeySetCount+1; i++) {
-					var key = 0;
-					if (!String.IsNullOrEmpty(SpecKeySetsValues["txt_key"+i+"_key"])) {
-						key = Int32.Parse(SpecKeySetsValues["txt_key"+i+"_key"]);
-						var mods = Hotkey.GetMods(SpecKeySetsValues["txt_key"+i+"_mods"]);
+				foreach (var hotkey in SpecificSwitchHotkeys)
+					WinAPI.UnregisterHotKey(Handle, hotkey.ID);
+				SpecificSwitchHotkeys.Clear();
+				HKBlockAlt.Clear();
+				if (!ChangeLayouByKey || (exclusions & ExcludedFeatures.LayoutKeys) != 0)
+					return;
+				for (int i = 1; i <= activeSpecificKeys.Count; i++) {
+					var assignment = activeSpecificKeys[i - 1];
+					if (assignment.Key != 0) {
+						var key = assignment.Key;
+						var mods = Hotkey.GetMods(assignment.Modifiers);
 						if (key == (int)Keys.CapsLock && RemapCapslockAsF18)
 							key = (int)Keys.F18;
 						if ((key == (int)Keys.LControlKey || key == (int)Keys.RControlKey || key == (int)Keys.ControlKey ||
@@ -3877,18 +3643,18 @@ namespace Mahou {
 		void UpdateLangDisplayControlsSwitch() {
 			if (lsb_LangTTAppearenceForList.SelectedIndex < 4) {
 				if (lsb_LangTTAppearenceForList.SelectedIndex > 1)
-					txt_LangTTText.Enabled = lbl_LangTTText.Enabled = false;
+					txt_LangTTText.IsEnabled = lbl_LangTTText.IsEnabled = false;
 				else
-					txt_LangTTText.Enabled = lbl_LangTTText.Enabled = true;
-				chk_LangTTTransparentColor.Enabled = btn_LangTTFont.Enabled = btn_LangTTForegroundColor.Enabled = 
-					btn_LangTTBackgroundColor.Enabled = lbl_LangTTBackgroundColor.Enabled = lbl_LangTTForegroundColor.Enabled = true;
-				grb_LangTTSize.Text = MMain.Lang[Languages.Element.LDSize];
+					txt_LangTTText.IsEnabled = lbl_LangTTText.IsEnabled = true;
+				chk_LangTTTransparentColor.IsEnabled = btn_LangTTFont.IsEnabled = btn_LangTTForegroundColor.IsEnabled =
+					btn_LangTTBackgroundColor.IsEnabled = lbl_LangTTBackgroundColor.IsEnabled = lbl_LangTTForegroundColor.IsEnabled = true;
+				grb_LangTTSize.Header = MMain.Lang[Languages.Element.LDSize];
 				lbl_LangTTWidth.Text = MMain.Lang[Languages.Element.LDWidth];
 				lbl_LangTTHeight.Text = MMain.Lang[Languages.Element.LDHeight];
 			} else {
-				chk_LangTTTransparentColor.Enabled = btn_LangTTFont.Enabled = btn_LangTTForegroundColor.Enabled = 
-					btn_LangTTBackgroundColor.Enabled = lbl_LangTTBackgroundColor.Enabled = lbl_LangTTForegroundColor.Enabled = false;
-				grb_LangTTSize.Text =  MMain.Lang[Languages.Element.LDPosition];
+				chk_LangTTTransparentColor.IsEnabled = btn_LangTTFont.IsEnabled = btn_LangTTForegroundColor.IsEnabled =
+					btn_LangTTBackgroundColor.IsEnabled = lbl_LangTTBackgroundColor.IsEnabled = lbl_LangTTForegroundColor.IsEnabled = false;
+				grb_LangTTSize.Header =  MMain.Lang[Languages.Element.LDPosition];
 				lbl_LangTTWidth.Text =  MMain.Lang[Languages.Element.MCDSTopIndent];
 				lbl_LangTTHeight.Text =  MMain.Lang[Languages.Element.MCDSBottomIndent];
 			}
@@ -3899,36 +3665,36 @@ namespace Mahou {
 					UpdateLangDisplayControls(Layout1Fore_temp, Layout1Back_temp, Layout1TransparentBack_temp,
 					                          Layout1Font_temp, Layout1X_Pos_temp, Layout1Y_Pos_temp, Layout1Width_temp,
 					                          Layout1Height_temp, Layout1TText);
-					chk_LangTTUpperArrow.Visible = chk_LangTTUseFlags.Visible = false;
-					lbl_LangTTText.Visible = txt_LangTTText.Visible = true;
+					chk_LangTTUpperArrow.Visibility = chk_LangTTUseFlags.Visibility = WpfVisibility.Collapsed;
+					lbl_LangTTText.Visibility = txt_LangTTText.Visibility = WpfVisibility.Visible;
 					break;
 				case 1:
 					UpdateLangDisplayControls(Layout2Fore_temp, Layout2Back_temp, Layout2TransparentBack_temp,
 					                          Layout2Font_temp, Layout2X_Pos_temp, Layout2Y_Pos_temp, Layout2Width_temp,
 					                          Layout2Height_temp, Layout2TText);
-					chk_LangTTUpperArrow.Visible = chk_LangTTUseFlags.Visible = false;
-					lbl_LangTTText.Visible = txt_LangTTText.Visible = true;
+					chk_LangTTUpperArrow.Visibility = chk_LangTTUseFlags.Visibility = WpfVisibility.Collapsed;
+					lbl_LangTTText.Visibility = txt_LangTTText.Visibility = WpfVisibility.Visible;
 					break;
 				case 2:
 					UpdateLangDisplayControls(LDMouseFore_temp, LDMouseBack_temp, LDMouseTransparentBack_temp,
 					                          LDMouseFont_temp, LDMouseX_Pos_temp, LDMouseY_Pos_temp, LDMouseWidth_temp,
 					                          LDMouseHeight_temp, "", LDMouseUseFlags_temp, mouseLTUpperArrow);
-					chk_LangTTUpperArrow.Visible = chk_LangTTUseFlags.Visible = true;
-					lbl_LangTTText.Visible = txt_LangTTText.Visible = false;
+					chk_LangTTUpperArrow.Visibility = chk_LangTTUseFlags.Visibility = WpfVisibility.Visible;
+					lbl_LangTTText.Visibility = txt_LangTTText.Visibility = WpfVisibility.Collapsed;
 					break;
 				case 3:
 					UpdateLangDisplayControls(LDCaretFore_temp, LDCaretBack_temp, LDCaretTransparentBack_temp,
 					                          LDCaretFont_temp, LDCaretX_Pos_temp, LDCaretY_Pos_temp, LDCaretWidth_temp,
 					                          LDCaretHeight_temp, "", LDCaretUseFlags_temp, caretLTUpperArrow);
-					chk_LangTTUpperArrow.Visible = chk_LangTTUseFlags.Visible = true;
-					lbl_LangTTText.Visible = txt_LangTTText.Visible = false;
+					chk_LangTTUpperArrow.Visibility = chk_LangTTUseFlags.Visibility = WpfVisibility.Visible;
+					lbl_LangTTText.Visibility = txt_LangTTText.Visibility = WpfVisibility.Collapsed;
 					break;
 				case 4:
 					UpdateLangDisplayControls(LDCaretFore_temp, LDCaretBack_temp, LDCaretTransparentBack_temp,
 					                          LDCaretFont_temp, MCDS_Xpos_temp, MCDS_Ypos_temp, MCDS_TopIndent_temp,
 					                          MCDS_BottomIndent_temp);
-					chk_LangTTUpperArrow.Visible = chk_LangTTUseFlags.Visible = false;
-					lbl_LangTTText.Visible = txt_LangTTText.Visible = false;
+					chk_LangTTUpperArrow.Visibility = chk_LangTTUseFlags.Visibility = WpfVisibility.Collapsed;
+					lbl_LangTTText.Visibility = txt_LangTTText.Visibility = WpfVisibility.Collapsed;
 					break;
 			}
 		}
@@ -3945,17 +3711,17 @@ namespace Mahou {
 		/// <param name="height">Height.</param>
 		void UpdateLangDisplayControls(Color FGcolor, Color BGColor, bool TransparentBG, Font font,
 		                               int posX, int posY, int width, int height, string TTText = "", bool UseFlags = false, bool arrow = false) {
-			btn_LangTTForegroundColor.BackColor = FGcolor;
-			btn_LangTTBackgroundColor.BackColor = BGColor;
-			chk_LangTTTransparentColor.Checked = TransparentBG;
-			btn_LangTTFont.Font = font;
+			btn_LangTTForegroundColor.SwatchColor = FGcolor;
+			btn_LangTTBackgroundColor.SwatchColor = BGColor;
+			chk_LangTTTransparentColor.IsOn = TransparentBG;
+			btn_LangTTFont.PreviewFont = font;
 			nud_LangTTPositionX.Value = posX;
 			nud_LangTTPositionY.Value = posY;
 			nud_LangTTWidth.Value = width;
 			nud_LangTTHeight.Value = height;
 			txt_LangTTText.Text = TTText;
-			chk_LangTTUseFlags.Checked = UseFlags;
-			chk_LangTTUpperArrow.Checked = arrow;
+			chk_LangTTUseFlags.IsOn = UseFlags;
+			chk_LangTTUpperArrow.IsOn = arrow;
 		}
 		/// <summary>
 		/// Updates Lang Display temporary variables based on selected [layout appearence]. 
@@ -3963,50 +3729,50 @@ namespace Mahou {
 		void UpdateLangDisplayTemps() {
 			switch (lsb_LangTTAppearenceForList.SelectedIndex) {
 				case 0:
-					Layout1Fore_temp = btn_LangTTForegroundColor.BackColor;
-					Layout1Back_temp = btn_LangTTBackgroundColor.BackColor;
-					Layout1Font_temp = btn_LangTTFont.Font;
+					Layout1Fore_temp = btn_LangTTForegroundColor.SwatchColor;
+					Layout1Back_temp = btn_LangTTBackgroundColor.SwatchColor;
+					Layout1Font_temp = btn_LangTTFont.PreviewFont;
 					Layout1X_Pos_temp = (int)nud_LangTTPositionX.Value;
 					Layout1Y_Pos_temp = (int)nud_LangTTPositionY.Value;
 					Layout1Width_temp = (int)nud_LangTTWidth.Value;
 					Layout1Height_temp = (int)nud_LangTTHeight.Value;
-					Layout1TransparentBack_temp = chk_LangTTTransparentColor.Checked;
+					Layout1TransparentBack_temp = chk_LangTTTransparentColor.IsOn;
 					Layout1TText = txt_LangTTText.Text;
 					break;
 				case 1:
-					Layout2Fore_temp = btn_LangTTForegroundColor.BackColor;
-					Layout2Back_temp = btn_LangTTBackgroundColor.BackColor;
-					Layout2Font_temp = btn_LangTTFont.Font;
+					Layout2Fore_temp = btn_LangTTForegroundColor.SwatchColor;
+					Layout2Back_temp = btn_LangTTBackgroundColor.SwatchColor;
+					Layout2Font_temp = btn_LangTTFont.PreviewFont;
 					Layout2X_Pos_temp = (int)nud_LangTTPositionX.Value;
 					Layout2Y_Pos_temp = (int)nud_LangTTPositionY.Value;
 					Layout2Width_temp = (int)nud_LangTTWidth.Value;
 					Layout2Height_temp = (int)nud_LangTTHeight.Value;
-					Layout2TransparentBack_temp = chk_LangTTTransparentColor.Checked;
+					Layout2TransparentBack_temp = chk_LangTTTransparentColor.IsOn;
 					Layout2TText = txt_LangTTText.Text;
 					break;
 				case 2:
-					LDMouseFore_temp = btn_LangTTForegroundColor.BackColor;
-					LDMouseBack_temp = btn_LangTTBackgroundColor.BackColor;
-					LDMouseFont_temp = btn_LangTTFont.Font;
+					LDMouseFore_temp = btn_LangTTForegroundColor.SwatchColor;
+					LDMouseBack_temp = btn_LangTTBackgroundColor.SwatchColor;
+					LDMouseFont_temp = btn_LangTTFont.PreviewFont;
 					LDMouseX_Pos_temp = (int)nud_LangTTPositionX.Value;
 					LDMouseY_Pos_temp = (int)nud_LangTTPositionY.Value;
 					LDMouseWidth_temp = (int)nud_LangTTWidth.Value;
 					LDMouseHeight_temp = (int)nud_LangTTHeight.Value;
-					LDMouseUseFlags_temp = chk_LangTTUseFlags.Checked;
-					mouseLTUpperArrow = chk_LangTTUpperArrow.Checked;
-					LDMouseTransparentBack_temp = chk_LangTTTransparentColor.Checked;
+					LDMouseUseFlags_temp = chk_LangTTUseFlags.IsOn;
+					mouseLTUpperArrow = chk_LangTTUpperArrow.IsOn;
+					LDMouseTransparentBack_temp = chk_LangTTTransparentColor.IsOn;
 					break;
 				case 3:
-					LDCaretFore_temp = btn_LangTTForegroundColor.BackColor;
-					LDCaretBack_temp = btn_LangTTBackgroundColor.BackColor;
-					LDCaretFont_temp = btn_LangTTFont.Font;
+					LDCaretFore_temp = btn_LangTTForegroundColor.SwatchColor;
+					LDCaretBack_temp = btn_LangTTBackgroundColor.SwatchColor;
+					LDCaretFont_temp = btn_LangTTFont.PreviewFont;
 					LDCaretX_Pos_temp = (int)nud_LangTTPositionX.Value;
 					LDCaretY_Pos_temp = (int)nud_LangTTPositionY.Value;
 					LDCaretWidth_temp = (int)nud_LangTTWidth.Value;
 					LDCaretHeight_temp = (int)nud_LangTTHeight.Value;
-					LDCaretUseFlags_temp = chk_LangTTUseFlags.Checked;
-					caretLTUpperArrow = chk_LangTTUpperArrow.Checked;
-					LDCaretTransparentBack_temp = chk_LangTTTransparentColor.Checked;
+					LDCaretUseFlags_temp = chk_LangTTUseFlags.IsOn;
+					caretLTUpperArrow = chk_LangTTUpperArrow.IsOn;
+					LDCaretTransparentBack_temp = chk_LangTTTransparentColor.IsOn;
 					break;
 				case 4:
 					MCDS_Xpos_temp = (int)nud_LangTTPositionX.Value;
@@ -4020,7 +3786,7 @@ namespace Mahou {
 		/// Calls UpdateHotkeyControls() which updates hotkey controls based on selected [layout appearence]. 
 		/// </summary>
 		void UpdateHotkeyControlsSwitch() {
-			chk_DoubleHotkey.Enabled = lsb_Hotkeys.SelectedIndex != 13;
+			chk_DoubleHotkey.IsEnabled = lsb_Hotkeys.SelectedIndex != 13;
 			ReadHotkey(lsb_Hotkeys.SelectedIndex, UpdateHotkeyControls);
 		}
 		void ReadHotkey(int index, Action<bool, bool, string, int> read) {
@@ -4090,141 +3856,148 @@ namespace Mahou {
 		/// <summary>
 		/// Updates hotkey controls.
 		/// </summary>
-		void UpdateHotkeyControls(bool enabled, bool Double, string modifiers, int key) {
-			chk_HotKeyEnabled.Checked = enabled;
-			chk_DoubleHotkey.Checked = Double;
-			txt_Hotkey.Text = HotkeyReadable(modifiers, (Keys)key, true, Double);
-			chk_WinInHotKey.Checked = modifiers.Contains("Win");
-			txt_Hotkey_tempKey = key;
-			txt_Hotkey_tempModifiers = Regex.Replace(modifiers.Replace("Win",""), @"^[ +]+", "", RegexOptions.Multiline);
-			// Debug.WriteLine(txt_Hotkey_tempModifiers);
+		bool updatingHotkeyControls;
+		void UpdateHotkeyControls(bool enabled, bool twice, string modifiers, int key) {
+			updatingHotkeyControls = true;
+			try {
+				modifiers = modifiers ?? "";
+				chk_HotKeyEnabled.IsOn = enabled;
+				chk_DoubleHotkey.IsOn = twice;
+				txt_Hotkey.Text = HotkeyReadable(modifiers, (Keys)key, true, twice);
+				chk_WinInHotKey.IsOn = modifiers.Contains("Win");
+				txt_Hotkey_tempKey = key;
+				txt_Hotkey_tempModifiers = Regex.Replace(modifiers.Replace("Win", ""), @"^[ +]+", "", RegexOptions.Multiline);
+			} finally {
+				updatingHotkeyControls = false;
+			}
 		}
 		/// <summary>
 		/// Updates Hotkey temporary variables based on selected [layout appearence]. 
 		/// </summary>
 		void UpdateHotkeyTemps() {
-			lsb_Hotkeys.Invalidate();
+			if (updatingHotkeyControls) return;
 			switch (lsb_Hotkeys.SelectedIndex) {
 				case 0:
-					Mainhk_tempEnabled = chk_HotKeyEnabled.Checked;
-					Mainhk_tempDouble = chk_DoubleHotkey.Checked;
-					Mainhk_tempMods = (chk_WinInHotKey.Checked ? "Win + " : "") + txt_Hotkey_tempModifiers;
+					Mainhk_tempEnabled = chk_HotKeyEnabled.IsOn;
+					Mainhk_tempDouble = chk_DoubleHotkey.IsOn;
+					Mainhk_tempMods = (chk_WinInHotKey.IsOn ? "Win + " : "") + txt_Hotkey_tempModifiers;
 					Mainhk_tempKey = txt_Hotkey_tempKey;
 					break;
 				case 1:
-					HKCLast_tempEnabled = chk_HotKeyEnabled.Checked;
-					HKCLast_tempDouble = chk_DoubleHotkey.Checked;
-					HKCLast_tempMods = (chk_WinInHotKey.Checked ? "Win + " : "") + txt_Hotkey_tempModifiers;
+					HKCLast_tempEnabled = chk_HotKeyEnabled.IsOn;
+					HKCLast_tempDouble = chk_DoubleHotkey.IsOn;
+					HKCLast_tempMods = (chk_WinInHotKey.IsOn ? "Win + " : "") + txt_Hotkey_tempModifiers;
 					HKCLast_tempKey = txt_Hotkey_tempKey;
 					break;
 				case 2:
-					HKCSelection_tempEnabled = chk_HotKeyEnabled.Checked;
-					HKCSelection_tempDouble = chk_DoubleHotkey.Checked;
-					HKCSelection_tempMods = (chk_WinInHotKey.Checked ? "Win + " : "") + txt_Hotkey_tempModifiers;
+					HKCSelection_tempEnabled = chk_HotKeyEnabled.IsOn;
+					HKCSelection_tempDouble = chk_DoubleHotkey.IsOn;
+					HKCSelection_tempMods = (chk_WinInHotKey.IsOn ? "Win + " : "") + txt_Hotkey_tempModifiers;
 					HKCSelection_tempKey = txt_Hotkey_tempKey;
 					break;
 				case 3:
-					HKCLine_tempEnabled = chk_HotKeyEnabled.Checked;
-					HKCLine_tempDouble = chk_DoubleHotkey.Checked;
-					HKCLine_tempMods = (chk_WinInHotKey.Checked ? "Win + " : "") + txt_Hotkey_tempModifiers;
+					HKCLine_tempEnabled = chk_HotKeyEnabled.IsOn;
+					HKCLine_tempDouble = chk_DoubleHotkey.IsOn;
+					HKCLine_tempMods = (chk_WinInHotKey.IsOn ? "Win + " : "") + txt_Hotkey_tempModifiers;
 					HKCLine_tempKey = txt_Hotkey_tempKey;
 					break;
 				case 4:
-					HKConMorWor_tempEnabled = chk_HotKeyEnabled.Checked;
-					HKConMorWor_tempDouble = chk_DoubleHotkey.Checked;
-					HKConMorWor_tempMods = (chk_WinInHotKey.Checked ? "Win + " : "") + txt_Hotkey_tempModifiers;
+					HKConMorWor_tempEnabled = chk_HotKeyEnabled.IsOn;
+					HKConMorWor_tempDouble = chk_DoubleHotkey.IsOn;
+					HKConMorWor_tempMods = (chk_WinInHotKey.IsOn ? "Win + " : "") + txt_Hotkey_tempModifiers;
 					HKConMorWor_tempKey = txt_Hotkey_tempKey;
 					break;
 				case 5:
-					HKSymIgn_tempEnabled = chk_HotKeyEnabled.Checked;
-					HKSymIgn_tempDouble = chk_DoubleHotkey.Checked;
-					HKSymIgn_tempMods = (chk_WinInHotKey.Checked ? "Win + " : "") + txt_Hotkey_tempModifiers;
+					HKSymIgn_tempEnabled = chk_HotKeyEnabled.IsOn;
+					HKSymIgn_tempDouble = chk_DoubleHotkey.IsOn;
+					HKSymIgn_tempMods = (chk_WinInHotKey.IsOn ? "Win + " : "") + txt_Hotkey_tempModifiers;
 					HKSymIgn_tempKey = txt_Hotkey_tempKey;
 					break;
 				case 6:
-					HKTitleCase_tempEnabled = chk_HotKeyEnabled.Checked;
-					HKTitleCase_tempDouble = chk_DoubleHotkey.Checked;
-					HKTitleCase_tempMods = (chk_WinInHotKey.Checked ? "Win + " : "") + txt_Hotkey_tempModifiers;
+					HKTitleCase_tempEnabled = chk_HotKeyEnabled.IsOn;
+					HKTitleCase_tempDouble = chk_DoubleHotkey.IsOn;
+					HKTitleCase_tempMods = (chk_WinInHotKey.IsOn ? "Win + " : "") + txt_Hotkey_tempModifiers;
 					HKTitleCase_tempKey = txt_Hotkey_tempKey;
 					break;
 				case 7:
-					HKRandomCase_tempEnabled = chk_HotKeyEnabled.Checked;
-					HKRandomCase_tempDouble = chk_DoubleHotkey.Checked;
-					HKRandomCase_tempMods = (chk_WinInHotKey.Checked ? "Win + " : "") + txt_Hotkey_tempModifiers;
+					HKRandomCase_tempEnabled = chk_HotKeyEnabled.IsOn;
+					HKRandomCase_tempDouble = chk_DoubleHotkey.IsOn;
+					HKRandomCase_tempMods = (chk_WinInHotKey.IsOn ? "Win + " : "") + txt_Hotkey_tempModifiers;
 					HKRandomCase_tempKey = txt_Hotkey_tempKey;
 					break;
 				case 8:
-					HKSwapCase_tempEnabled = chk_HotKeyEnabled.Checked;
-					HKSwapCase_tempDouble = chk_DoubleHotkey.Checked;
-					HKSwapCase_tempMods = (chk_WinInHotKey.Checked ? "Win + " : "") + txt_Hotkey_tempModifiers;
+					HKSwapCase_tempEnabled = chk_HotKeyEnabled.IsOn;
+					HKSwapCase_tempDouble = chk_DoubleHotkey.IsOn;
+					HKSwapCase_tempMods = (chk_WinInHotKey.IsOn ? "Win + " : "") + txt_Hotkey_tempModifiers;
 					HKSwapCase_tempKey = txt_Hotkey_tempKey;
 					break;
 				case 9:
-					HKToUpper_tempEnabled = chk_HotKeyEnabled.Checked;
-					HKToUpper_tempDouble = chk_DoubleHotkey.Checked;
-					HKToUpper_tempMods = (chk_WinInHotKey.Checked ? "Win + " : "") + txt_Hotkey_tempModifiers;
+					HKToUpper_tempEnabled = chk_HotKeyEnabled.IsOn;
+					HKToUpper_tempDouble = chk_DoubleHotkey.IsOn;
+					HKToUpper_tempMods = (chk_WinInHotKey.IsOn ? "Win + " : "") + txt_Hotkey_tempModifiers;
 					HKToUpper_tempKey = txt_Hotkey_tempKey;
 					break;
 				case 10:
-					HKToLower_tempEnabled = chk_HotKeyEnabled.Checked;
-					HKToLower_tempDouble = chk_DoubleHotkey.Checked;
-					HKToLower_tempMods = (chk_WinInHotKey.Checked ? "Win + " : "") + txt_Hotkey_tempModifiers;
+					HKToLower_tempEnabled = chk_HotKeyEnabled.IsOn;
+					HKToLower_tempDouble = chk_DoubleHotkey.IsOn;
+					HKToLower_tempMods = (chk_WinInHotKey.IsOn ? "Win + " : "") + txt_Hotkey_tempModifiers;
 					HKToLower_tempKey = txt_Hotkey_tempKey;
 					break;
 				case 11:
-					HKTransliteration_tempEnabled = chk_HotKeyEnabled.Checked;
-					HKTransliteration_tempDouble = chk_DoubleHotkey.Checked;
-					HKTransliteration_tempMods = (chk_WinInHotKey.Checked ? "Win + " : "") + txt_Hotkey_tempModifiers;
+					HKTransliteration_tempEnabled = chk_HotKeyEnabled.IsOn;
+					HKTransliteration_tempDouble = chk_DoubleHotkey.IsOn;
+					HKTransliteration_tempMods = (chk_WinInHotKey.IsOn ? "Win + " : "") + txt_Hotkey_tempModifiers;
 					HKTransliteration_tempKey = txt_Hotkey_tempKey;
 					break;
 				case 12:
-					ExitHk_tempEnabled = chk_HotKeyEnabled.Checked;
-					ExitHk_tempDouble = chk_DoubleHotkey.Checked;
-					ExitHk_tempMods = (chk_WinInHotKey.Checked ? "Win + " : "") + txt_Hotkey_tempModifiers;
+					ExitHk_tempEnabled = chk_HotKeyEnabled.IsOn;
+					ExitHk_tempDouble = chk_DoubleHotkey.IsOn;
+					ExitHk_tempMods = (chk_WinInHotKey.IsOn ? "Win + " : "") + txt_Hotkey_tempModifiers;
 					ExitHk_tempKey = txt_Hotkey_tempKey;
 					break;
 				case 13:
-					HKRestart_tempEnabled = chk_HotKeyEnabled.Checked;
-					HKRestart_tempMods = (chk_WinInHotKey.Checked ? "Win + " : "") + txt_Hotkey_tempModifiers;
+					HKRestart_tempEnabled = chk_HotKeyEnabled.IsOn;
+					HKRestart_tempMods = (chk_WinInHotKey.IsOn ? "Win + " : "") + txt_Hotkey_tempModifiers;
 					HKRestart_tempKey = txt_Hotkey_tempKey;
 					break;
 				case 14:
-					HKToggleLangPanel_tempEnabled = chk_HotKeyEnabled.Checked;
-					HKToggleLangPanel_tempDouble = chk_DoubleHotkey.Checked;
-					HKToggleLangPanel_tempMods = (chk_WinInHotKey.Checked ? "Win + " : "") + txt_Hotkey_tempModifiers;
+					HKToggleLangPanel_tempEnabled = chk_HotKeyEnabled.IsOn;
+					HKToggleLangPanel_tempDouble = chk_DoubleHotkey.IsOn;
+					HKToggleLangPanel_tempMods = (chk_WinInHotKey.IsOn ? "Win + " : "") + txt_Hotkey_tempModifiers;
 					HKToggleLangPanel_tempKey = txt_Hotkey_tempKey;
 					break;
 				case 15:
-					HKShowSelectionTranslate_tempEnabled = chk_HotKeyEnabled.Checked;
-					HKShowSelectionTranslate_tempDouble = chk_DoubleHotkey.Checked;
-					HKShowSelectionTranslate_tempMods = (chk_WinInHotKey.Checked ? "Win + " : "") + txt_Hotkey_tempModifiers;
+					HKShowSelectionTranslate_tempEnabled = chk_HotKeyEnabled.IsOn;
+					HKShowSelectionTranslate_tempDouble = chk_DoubleHotkey.IsOn;
+					HKShowSelectionTranslate_tempMods = (chk_WinInHotKey.IsOn ? "Win + " : "") + txt_Hotkey_tempModifiers;
 					HKShowSelectionTranslate_tempKey = txt_Hotkey_tempKey;
 					break;
 				case 16:
-					HKToggleMahou_tempEnabled = chk_HotKeyEnabled.Checked;
-					HKToggleMahou_tempDouble = chk_DoubleHotkey.Checked;
-					HKToggleMahou_tempMods = (chk_WinInHotKey.Checked ? "Win + " : "") + txt_Hotkey_tempModifiers;
+					HKToggleMahou_tempEnabled = chk_HotKeyEnabled.IsOn;
+					HKToggleMahou_tempDouble = chk_DoubleHotkey.IsOn;
+					HKToggleMahou_tempMods = (chk_WinInHotKey.IsOn ? "Win + " : "") + txt_Hotkey_tempModifiers;
 					HKToggleMahou_tempKey = txt_Hotkey_tempKey;
 					break;
 				case 17:
-					HKCycleCase_tempEnabled = chk_HotKeyEnabled.Checked;
-					HKCycleCase_tempDouble = chk_DoubleHotkey.Checked;
-					HKCycleCase_tempMods = (chk_WinInHotKey.Checked ? "Win + " : "") + txt_Hotkey_tempModifiers;
+					HKCycleCase_tempEnabled = chk_HotKeyEnabled.IsOn;
+					HKCycleCase_tempDouble = chk_DoubleHotkey.IsOn;
+					HKCycleCase_tempMods = (chk_WinInHotKey.IsOn ? "Win + " : "") + txt_Hotkey_tempModifiers;
 					HKCycleCase_tempKey = txt_Hotkey_tempKey;
 					break;
 				case 18:
-					HKSelCustConv_tempEnabled = chk_HotKeyEnabled.Checked;
-					HKSelCustConv_tempDouble = chk_DoubleHotkey.Checked;
-					HKSelCustConv_tempMods = (chk_WinInHotKey.Checked ? "Win + " : "") + txt_Hotkey_tempModifiers;
+					HKSelCustConv_tempEnabled = chk_HotKeyEnabled.IsOn;
+					HKSelCustConv_tempDouble = chk_DoubleHotkey.IsOn;
+					HKSelCustConv_tempMods = (chk_WinInHotKey.IsOn ? "Win + " : "") + txt_Hotkey_tempModifiers;
 					HKSelCustConv_tempKey = txt_Hotkey_tempKey;
 					break;
 				case 19:
-					HKShCMenuUM_tempEnabled = chk_HotKeyEnabled.Checked;
-					HKShCMenuUM_tempDouble = chk_DoubleHotkey.Checked;
-					HKShCMenuUM_tempMods = (chk_WinInHotKey.Checked ? "Win + " : "") + txt_Hotkey_tempModifiers;
+					HKShCMenuUM_tempEnabled = chk_HotKeyEnabled.IsOn;
+					HKShCMenuUM_tempDouble = chk_DoubleHotkey.IsOn;
+					HKShCMenuUM_tempMods = (chk_WinInHotKey.IsOn ? "Win + " : "") + txt_Hotkey_tempModifiers;
 					HKShCMenuUM_tempKey = txt_Hotkey_tempKey;
 					break;
 			}
+			RefreshShortcutBadges();
 		}
 		/// <summary>
 		/// Returns selected hotkey's Double bool.
@@ -4261,15 +4034,6 @@ namespace Mahou {
 					return false;
 			}
 			return false;
-		}
-		void UpdateSetControls(int setIndex, int keyCode, string modifiers) {
-			try {
-				var _set = pan_KeySets.Controls["set_"+setIndex];
-				_set.Controls["txt_key"+setIndex].Text = HotkeyReadable(modifiers, (Keys)keyCode, true);
-				(_set.Controls["chk_win"+setIndex] as CheckBox).Checked = modifiers.Contains("Win");
-			} catch (Exception e) {
-				Logging.Log(()=>"Error updating set controls: " + setIndex + " key: " + keyCode + " mods: " + modifiers, 1);
-			}
 		}
 		void DeleteTrash() {
 			var trash = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "trash");
@@ -4371,149 +4135,82 @@ namespace Mahou {
 			WinAPI.SetForegroundWindow(MMmenu.Handle);
 		}
 		#region Updates functions
-		string getASD_RemoteSize(bool InZip = false) {
-			try {
-				if (InZip) {
-					var data = getResponce("https://gitea.com/api/v1/repos/BladeMight/Mahou/releases/tags/latest-commit"); 
-					if (!String.IsNullOrEmpty(data)) {
-						var siz = (Int32.Parse(Regex.Match(data, "\"AS_Dict\\.zip.*?\"size\":\\s*(\\d+)").Groups[1].Value) / 1024 / 1024) + " MB";
-						Logging.Log(()=>"Remote size of AS_dict: " + siz);
-						return siz;
-					} else throw new Exception(MMain.Lang[Languages.Element.NetError]);
-				} 
-				var request = (HttpWebRequest)WebRequest.Create("https://gitea.com/BladeMight/Mahou/raw/branch/master/AS_dict.txt");
-				if (!String.IsNullOrEmpty(txt_ProxyServerPort.Text)) {
-					request.Proxy = MakeProxy();
-				}
-				request.Method = "HEAD";
-				request.AllowAutoRedirect = false;
-				using (var r = (HttpWebResponse)request.GetResponse()) {
-					var type = " B";
-					var D = Convert.ToDouble(r.ContentLength);
-					if(D /1024 != 0 && D / 1024 >= 1) {
-				        D /= 1024;
-				        type = " KB";
-				        if(D /1024 != 0 && D / 1024 >= 1) {
-			                D /= 1024;
-			                type = " MB";
-				        }
-					}
-					return D.ToString("0.00") + type;
-				}
-			} catch (Exception e) {
-				Logging.Log(()=>"Getting remote size of AS_dict failed, details: " + e.Message, 1);
-				return MMain.Lang[Languages.Element.Error]; 
-			}
+		const string AutoSwitchDictionaryUrl = "https://raw.githubusercontent.com/KirillShchetinnikov/text-switcher/main/AS_dict.txt";
+
+		HttpWebResponse OpenAutoSwitchDictionary(string method) {
+			var request = (HttpWebRequest)WebRequest.Create(AutoSwitchDictionaryUrl);
+			request.Method = method;
+			request.Timeout = 15000;
+			request.ReadWriteTimeout = 30000;
+			if (!String.IsNullOrEmpty(txt_ProxyServerPort.Text))
+				request.Proxy = MakeProxy();
+			return (HttpWebResponse)request.GetResponse();
 		}
-		string getResponce(string url) {
-			try {
-				var request = (HttpWebRequest)WebRequest.Create(url);
-				request.UserAgent = "request";
-				// For proxy
-				if (!String.IsNullOrEmpty(txt_ProxyServerPort.Text)) {
-					request.Proxy = MakeProxy();
-				}
-				request.ServicePoint.SetTcpKeepAlive(true, 5000, 1000);
-				var response = (HttpWebResponse)request.GetResponse();
-                if (response.StatusCode == HttpStatusCode.OK) {
-					var sr = new StreamReader(response.GetResponseStream(), true);
-					var data = sr.ReadToEnd();
-					sr.Dispose();
-					response.Close();
-					Logging.Log(()=>"Responce of url [" + url + "] succeded.");
-					return data;
-				}
-			    response.Close();
-			} catch(Exception e) {
-				Logging.Log(()=>"Responce of url [" + url + "] done with error, message:\r\n" + e.Message + e.StackTrace, 1);
-			}
-		    return null;
-			
-		}
+
 		void btn_UpdateAutoSwitchDictionary_Click(object sender, EventArgs e) {
-			var resp = "";
-			if (check_ASD_size) {
-				var size = getASD_RemoteSize(Dowload_ASD_InZip);
-				if (size == MMain.Lang[Languages.Element.Error]) {
-					btn_UpdateAutoSwitchDictionary.ForeColor = Color.OrangeRed;
-					btn_UpdateAutoSwitchDictionary.Text = MMain.Lang[Languages.Element.Error];
-					tmr.Tick += (o, oo) => { 
-						btn_UpdateAutoSwitchDictionary.Text = MMain.Lang[Languages.Element.AutoSwitchUpdateDictionary];
-						btn_UpdateAutoSwitchDictionary.ForeColor = Color.FromKnownColor(KnownColor.ControlText);
-						tmr.Stop(); 
-					};
-					tmr.Interval = 350;
-					tmr.Start();
+			try {
+				if (check_ASD_size) {
+					using (var response = OpenAutoSwitchDictionary("HEAD")) {
+						string size = response.ContentLength > 0
+							? String.Format(" ({0:0.##} MB)", response.ContentLength / (1024d * 1024))
+							: "";
+						SetSettingsWarning(btn_UpdateAutoSwitchDictionary, false);
+						btn_UpdateAutoSwitchDictionary.Text = "AS_dict.txt" + size + " " + MMain.Lang[Languages.Element.Download] + "?";
+					}
+					check_ASD_size = false;
 					return;
 				}
-				check_ASD_size = false;
-				var name = "AS_dict.txt";
-				if (Dowload_ASD_InZip)
-					name = "AS_dict.zip";
-				btn_UpdateAutoSwitchDictionary.Text = name + " " + size + " " + MMain.Lang[Languages.Element.Download]+ "?";
-				return;
-			}
-			check_ASD_size = true;
-			if (Dowload_ASD_InZip) {
-				var temp = MMain.IsDevelopment ? Path.Combine(nPath, "Temp") : Path.GetTempPath();
-				Directory.CreateDirectory(temp);
-				var zip = Path.Combine(temp, "AS_dict.zip");
-					using (var wc = new WebClient()) {
-						// For proxy
-						if (!String.IsNullOrEmpty(txt_ProxyServerPort.Text)) {
-							wc.Proxy = MakeProxy();
-						}
-						wc.DownloadFile(new Uri("https://gitea.com/BladeMight/Mahou/releases/download/latest-commit/AS_dict.zip"), zip);
-						var ExtractASD = @"@ECHO OFF
-chcp 65001
-ECHO With CreateObject(""Shell.Application"") > ""unzip.vbs""
-ECHO    .NameSpace(WScript.Arguments(1)).CopyHere .NameSpace(WScript.Arguments(0)).items, 16 >> ""unzip.vbs""
-ECHO End With >> ""unzip.vbs""
 
-CSCRIPT ""unzip.vbs"" """ + zip + @""" """ + temp + @"""
-DEL """ + zip + @"""
-DEL ""unzip.vbs""
-DEL ""ExtractASD.cmd""";
-						Logging.Log(()=>"Writing extract script.");
-						File.WriteAllText(Path.Combine(temp, "ExtractASD.cmd"), ExtractASD);
-						var piExtractASD = new ProcessStartInfo() { FileName = "ExtractASD.cmd", WorkingDirectory = temp, WindowStyle = ProcessWindowStyle.Hidden};
-						Logging.Log(()=>"Starting extract script.");
-						Process.Start(piExtractASD).WaitForExit();
-						resp = File.ReadAllText(Path.Combine(temp, "AS_dict.txt"));
-						File.Delete(Path.Combine(temp, "AS_dict.txt"));
-                 	}
-			} else
-				resp = getResponce("https://raw.githubusercontent.com/BladeMight/Mahou/master/AS_dict.txt");
-			btn_UpdateAutoSwitchDictionary.Text = MMain.Lang[Languages.Element.Checking];
-			var dict = Regex.Replace(resp, "\r?\n", Environment.NewLine);
-			tmr.Interval = 300;
-			if (dict != null) {
-				btn_UpdateAutoSwitchDictionary.ForeColor = Color.BlueViolet;
-				btn_UpdateAutoSwitchDictionary.Text = "OK";
-				tmr.Tick += (o, oo) => { 
-					btn_UpdateAutoSwitchDictionary.Text = MMain.Lang[Languages.Element.AutoSwitchUpdateDictionary];
-					btn_UpdateAutoSwitchDictionary.ForeColor = Color.FromKnownColor(KnownColor.ControlText);
-					tmr.Stop();
-				};
-				tmr.Interval = 350;
-				tmr.Start();
-				AutoSwitchDictionaryRaw = dict;
-				this.txt_AutoSwitchDictionary.Invoke((MethodInvoker)delegate {
-					ChangeAutoSwitchDictionaryTextBox();
-					UpdateSnippetCountLabel(AutoSwitchDictionaryRaw, lbl_AutoSwitchWordsCount, false);
-				});
-				File.WriteAllText(AS_dictfile, dict, Encoding.UTF8);
-			} else {
-				btn_UpdateAutoSwitchDictionary.ForeColor = Color.OrangeRed;
-				btn_UpdateAutoSwitchDictionary.Text = MMain.Lang[Languages.Element.Error];
-				tmr.Tick += (o, oo) => { 
-					btn_UpdateAutoSwitchDictionary.Text = MMain.Lang[Languages.Element.AutoSwitchUpdateDictionary];
-					btn_UpdateAutoSwitchDictionary.ForeColor = Color.FromKnownColor(KnownColor.ControlText);
-					tmr.Stop(); 
-				};
-				tmr.Interval = 350;
-				tmr.Start();
+				check_ASD_size = true;
+				btn_UpdateAutoSwitchDictionary.Text = MMain.Lang[Languages.Element.Checking];
+				string dictionary;
+				using (var response = OpenAutoSwitchDictionary("GET"))
+				using (var reader = new StreamReader(response.GetResponseStream(), Encoding.UTF8))
+					dictionary = reader.ReadToEnd();
+
+				if (!dictionary.Contains("====>") || !dictionary.Contains("<===="))
+					throw new InvalidDataException("The response does not contain an auto-switch dictionary.");
+				dictionary = Regex.Replace(dictionary, "\r?\n", Environment.NewLine);
+				SaveDownloadedAutoSwitchDictionary(dictionary);
+
+				AutoSwitchDictionaryRaw = dictionary;
+				AutoSwitchDictionaryTooBig = dictionary.Length > 710000;
+				ChangeAutoSwitchDictionaryTextBox();
+				UpdateSnippetCountLabel(AutoSwitchDictionaryRaw, lbl_AutoSwitchWordsCount, false);
+				ShowAutoSwitchDictionaryStatus("OK", "Accent");
+			} catch (Exception ex) {
+				check_ASD_size = true;
+				Logging.Log(() => "Updating the auto-switch dictionary from " + AutoSwitchDictionaryUrl + " failed: " + ex.Message, 1);
+				ShowAutoSwitchDictionaryStatus(MMain.Lang[Languages.Element.Error], "Warning");
 			}
+		}
+
+		static void SaveDownloadedAutoSwitchDictionary(string dictionary) {
+			var temporaryFile = AS_dictfile + "." + Guid.NewGuid().ToString("N") + ".tmp";
+			try {
+				File.WriteAllText(temporaryFile, dictionary, Encoding.UTF8);
+				if (File.Exists(AS_dictfile))
+					File.Replace(temporaryFile, AS_dictfile, null);
+				else
+					File.Move(temporaryFile, AS_dictfile);
+			} finally {
+				File.Delete(temporaryFile);
+			}
+		}
+
+		void ShowAutoSwitchDictionaryStatus(string status, string foreground) {
+			var button = btn_UpdateAutoSwitchDictionary;
+			button.Text = status;
+			button.SetResourceReference(System.Windows.Controls.Control.ForegroundProperty, foreground);
+			var statusTimer = new Timer { Interval = 350 };
+			statusTimer.Tick += delegate {
+				statusTimer.Dispose();
+				if (!IsDisposed && button.Text == status) {
+					button.Text = MMain.Lang[Languages.Element.AutoSwitchUpdateDictionary];
+					button.ClearValue(System.Windows.Controls.Control.ForegroundProperty);
+				}
+			};
+			statusTimer.Start();
 		}
 		static Regex rx = new Regex(@"\\u([a-fA-F0-9]{4})", RegexOptions.Compiled);
 		public static string UnescapeUnicode(string x) {
@@ -4539,34 +4236,34 @@ DEL ""ExtractASD.cmd""";
 				Logging.Log(()=>"Proxy is " + newUri + ", port is " + newUri.Port + ".");
 				myProxy.Address = newUri;
 			} catch {
-//				grb_ProxyConfig.Text = MMain.UI[51];
+//				grb_ProxyConfig.Header = MMain.UI[51];
 				tmr.Interval = 3000;
 				tmr.Tick += (___, ____) => {
-					grb_ProxyConfig.Text = "Proxy configuration";
+					grb_ProxyConfig.Header = "Proxy configuration";
 					tmr.Stop();
 				};
 				tmr.Start();
 			}
-			if (!String.IsNullOrEmpty(txt_ProxyLogin.Text) || !String.IsNullOrEmpty(txt_ProxyPassword.Text))
-				myProxy.Credentials = new NetworkCredential(txt_ProxyLogin.Text, txt_ProxyPassword.Text); 
+			if (!String.IsNullOrEmpty(txt_ProxyLogin.Text) || !String.IsNullOrEmpty(txt_ProxyPassword.Password))
+				myProxy.Credentials = new NetworkCredential(txt_ProxyLogin.Text, txt_ProxyPassword.Password);
 			return myProxy;
 		}
-		void UpdateSnippetCountLabel(string snippets, Label target, bool isSnip = true) {
+		void UpdateSnippetCountLabel(string snippets, WpfTextBlock target, bool isSnip = true) {
 			if (!isSnip && string.IsNullOrEmpty(snippets)) { return; }
 			var snipc = GetSnippetsCount(snippets);
 			target.Text = target.Text.Split(' ')[0] + " "  + snipc.Item1 + ((snipc.Item2 == Color.Red) ? "?" : "") + "(#" + snipc.Item3 +")";
-			var t = HelpMeUnderstand.GetToolTip(target);
+			var t = SettingsControls.GetToolTip(target);
 			if (t.StartsWith("ERR: ")) {
 				var fl = t.IndexOf('\n')+1;
 				var tn = t.Substring(fl,t.Length-fl);
 //				Debug.WriteLine("tn" + tn);
-				HelpMeUnderstand.SetToolTip(target, tn);
+				SettingsControls.SetToolTip(target, tn);
 			}
 			if (snipc.Item4 != "") {
-				t = HelpMeUnderstand.GetToolTip(target);
-				HelpMeUnderstand.SetToolTip(target, "ERR: " + snipc.Item4 + Environment.NewLine + t);
+				t = SettingsControls.GetToolTip(target);
+				SettingsControls.SetToolTip(target, "ERR: " + snipc.Item4 + Environment.NewLine + t);
 			}
-			target.ForeColor = snipc.Item2; 
+			target.SetResourceReference(WpfTextBlock.ForegroundProperty, snipc.Item2 == Color.Red ? "Warning" : "Text");
 			if (isSnip)
 				SnippetsCount = snipc.Item1;
 			else
@@ -4598,7 +4295,7 @@ DEL ""ExtractASD.cmd""";
 			chk_OneLayoutWholeWord.Text = MMain.Lang[Languages.Element.OneLayoutWholeWord];
 			chk_AutoStart.Text = MMain.Lang[Languages.Element.AutoStart];
 			cbb_AutostartType.Items.Clear();
-			cbb_AutostartType.Items.AddRange(new [] { 
+			SettingsControls.AddItems(cbb_AutostartType, new [] {
 			                                 	MMain.Lang[Languages.Element.CreateShortcut],
 			                                 	MMain.Lang[Languages.Element.CreateTask]
 			                                 });
@@ -4630,21 +4327,21 @@ DEL ""ExtractASD.cmd""";
 			chk_EmulateLS.Text = MMain.Lang[Languages.Element.EmulateLS];
 			lbl_EmuType.Text = MMain.Lang[Languages.Element.EmulateType];
 			chk_SpecificLS.Text = MMain.Lang[Languages.Element.ChangeLayoutBy1Key];
-			grb_Layouts.Text = MMain.Lang[Languages.Element.Layouts];
-			grb_Keys.Text = MMain.Lang[Languages.Element.Keys];
+			grb_Layouts.Header = MMain.Lang[Languages.Element.Layouts];
+			grb_Keys.Header = MMain.Lang[Languages.Element.Keys];
 			chk_OneLayout.Text = MMain.Lang[Languages.Element.OneLayout];
 			chk_qwertz.Text = MMain.Lang[Languages.Element.QWERTZ];
 			lbl_KeysType.Text = MMain.Lang[Languages.Element.KeysType];
 			cbb_SpecKeysType.Items.Clear();
-			cbb_SpecKeysType.Items.AddRange(new [] { MMain.Lang[Languages.Element.SelectKeyType], MMain.Lang[Languages.Element.SetHotkeyType]});
+			SettingsControls.AddItems(cbb_SpecKeysType, new [] { MMain.Lang[Languages.Element.SelectKeyType], MMain.Lang[Languages.Element.SetHotkeyType]});
 			lbl_LCTRLLALTTempLayout.Text = MMain.Lang[Languages.Element.LCTRLLALTTempLayout];
 			#endregion
 			#region Persistent Layout
 			chk_ChangeLayoutOnlyOnce.Text = MMain.Lang[Languages.Element.SwitchOnlyOnce];
 			chk_OnlyOnWindowChange.Text = MMain.Lang[Languages.Element.SwitchOnlyOnWindowChange];
 			tab_persistent.Text = MMain.Lang[Languages.Element.PersistentLayout];
-			grb_PersistentLayout1.Text = MMain.Lang[Languages.Element.Layout] + " 1";
-			grb_PersistentLayout2.Text = MMain.Lang[Languages.Element.Layout] + " 2";
+			grb_PersistentLayout1.Header = MMain.Lang[Languages.Element.Layout] + " 1";
+			grb_PersistentLayout2.Header = MMain.Lang[Languages.Element.Layout] + " 2";
 			chk_PersistentLayout1Active.Text = chk_PersistentLayout2Active.Text = MMain.Lang[Languages.Element.ActivatePLFP];
 			lbl_PersistentLayout1Interval.Text = lbl_PersistentLayout2Interval.Text = MMain.Lang[Languages.Element.CheckInterval];
 			#endregion
@@ -4655,18 +4352,18 @@ DEL ""ExtractASD.cmd""";
 			chk_LangTTCaretOnChange.Text = chk_LangTTMouseOnChange.Text = MMain.Lang[Languages.Element.LDOnlyOnChange];
 			lbl_Language.Text = MMain.Lang[Languages.Element.Language];
 			chk_LangTTDiffLayoutColors.Text = MMain.Lang[Languages.Element.LDDifferentAppearence];
-			grb_LangTTAppearence.Text = MMain.Lang[Languages.Element.LDAppearence];
+			grb_LangTTAppearence.Header = MMain.Lang[Languages.Element.LDAppearence];
 			btn_LangTTFont.Text = MMain.Lang[Languages.Element.LDFont];
 			lbl_LangTTForegroundColor.Text = MMain.Lang[Languages.Element.LDFore];
 			lbl_LangTTBackgroundColor.Text = MMain.Lang[Languages.Element.LDBack];
 			lbl_LangTTText.Text = MMain.Lang[Languages.Element.LDText];
-			grb_LangTTSize.Text = MMain.Lang[Languages.Element.LDSize];
-			grb_LangTTPositon.Text = MMain.Lang[Languages.Element.LDPosition];
+			grb_LangTTSize.Header = MMain.Lang[Languages.Element.LDSize];
+			grb_LangTTPositon.Header = MMain.Lang[Languages.Element.LDPosition];
 			lbl_LangTTHeight.Text = MMain.Lang[Languages.Element.LDHeight];
 			lbl_LangTTWidth.Text = MMain.Lang[Languages.Element.LDWidth];
 			chk_LangTTTransparentColor.Text = MMain.Lang[Languages.Element.LDTransparentBG];
 			lsb_LangTTAppearenceForList.Items.Clear();
-			lsb_LangTTAppearenceForList.Items.AddRange(new [] {
+			SettingsControls.AddItems(lsb_LangTTAppearenceForList, new [] {
 														MMain.Lang[Languages.Element.Layout] + " 1",
 														MMain.Lang[Languages.Element.Layout] + " 2",
 														MMain.Lang[Languages.Element.LDAroundMouse],
@@ -4690,8 +4387,6 @@ DEL ""ExtractASD.cmd""";
 			#endregion
 			#region Excluded
 			RefreshProgramExclusionLabels();
-			chk_Change1KeyL.Text =  MMain.Lang[Languages.Element.Change1KeyLayoutInExcluded];
-			chk_ConvSWL.Text =  MMain.Lang[Languages.Element.AllowConvertSWL];
 			#endregion
 			#region Snippets
 			chk_Snippets.Text = MMain.Lang[Languages.Element.SnippetsEnabled];
@@ -4718,15 +4413,13 @@ DEL ""ExtractASD.cmd""";
 				lbl_AutoSwitchWordsCount.Text = MMain.Lang[Languages.Element.AutoSwitchDictionaryWordsCount] + t[1];
 			} else
 				lbl_AutoSwitchWordsCount.Text = MMain.Lang[Languages.Element.AutoSwitchDictionaryWordsCount];
-			chk_DownloadASD_InZip.Text = MMain.Lang[Languages.Element.DownloadAutoSwitchDictionaryInZip];
 			chk_ASUsePaste.Text = MMain.Lang[Languages.Element.AutoSwitchUsePaste];
 			#endregion
 			#region Hotkeys
-			grb_Hotkey.Text = MMain.Lang[Languages.Element.Hotkey];
+			grb_Hotkey.Header = MMain.Lang[Languages.Element.Hotkey];
 			chk_HotKeyEnabled.Text = MMain.Lang[Languages.Element.Enabled];
 			chk_DoubleHotkey.Text = MMain.Lang[Languages.Element.DoubleHK];
-			lsb_Hotkeys.Items.Clear();
-			lsb_Hotkeys.Items.AddRange(new []{
+			SetShortcutNames(new []{
 										MMain.Lang[Languages.Element.ToggleMainWnd],
 										MMain.Lang[Languages.Element.ConvertLast],
 										MMain.Lang[Languages.Element.ConvertSelected],
@@ -4780,8 +4473,8 @@ DEL ""ExtractASD.cmd""";
 			#region Updtaes
 			btn_CheckForUpdates.Text = MMain.Lang[Languages.Element.CheckForUpdates];
 			RefreshReleaseDownloadButton();
-			grb_DownloadUpdate.Text = MMain.Lang[Languages.Element.DownloadUpdate];
-			grb_ProxyConfig.Text = MMain.Lang[Languages.Element.ProxyConfig];
+			grb_DownloadUpdate.Header = MMain.Lang[Languages.Element.DownloadUpdate];
+			grb_ProxyConfig.Header = MMain.Lang[Languages.Element.ProxyConfig];
 			lbl_ProxyServerPort.Text = MMain.Lang[Languages.Element.ProxyServer];
 			lbl_ProxyLogin.Text = MMain.Lang[Languages.Element.ProxyLogin];
 			lbl_ProxyPassword.Text = MMain.Lang[Languages.Element.ProxyPass];
@@ -4794,13 +4487,13 @@ DEL ""ExtractASD.cmd""";
 			txt_Help.Text = MMain.Lang[Languages.Element.Mahou] + "\r\n" + MMain.Lang[Languages.Element.About];
 			#endregion
 			#region Sync
-			grb_backup.Text = btn_backup.Text = MMain.Lang[Languages.Element.Backup];
-			grb_restore.Text = btn_restore.Text = MMain.Lang[Languages.Element.Restore];
+			grb_backup.Header = btn_backup.Text = MMain.Lang[Languages.Element.Backup];
+			grb_restore.Header = btn_restore.Text = MMain.Lang[Languages.Element.Restore];
 			#endregion
 			#region Sounds
 			chk_EnableSnd.Text = MMain.Lang[Languages.Element.EnableSounds];
-			grb_Sound1.Text = MMain.Lang[Languages.Element.Sound] + " #1, " + MMain.Lang[Languages.Element.PlaySoundWhen];
-			grb_Sound2.Text = MMain.Lang[Languages.Element.Sound] + " #2, " + MMain.Lang[Languages.Element.PlaySoundWhen];
+			grb_Sound1.Header = MMain.Lang[Languages.Element.Sound] + " #1, " + MMain.Lang[Languages.Element.PlaySoundWhen];
+			grb_Sound2.Header = MMain.Lang[Languages.Element.Sound] + " #2, " + MMain.Lang[Languages.Element.PlaySoundWhen];
 			chk_SndAutoSwitch2.Text = chk_SndAutoSwitch.Text = MMain.Lang[Languages.Element.SoundOnAutoSwitch];
 			chk_SndSnippets2.Text = chk_SndSnippets.Text = MMain.Lang[Languages.Element.SoundOnSnippets];
 			chk_SndLast2.Text = chk_SndLast.Text = MMain.Lang[Languages.Element.SoundOnConvertLast];
@@ -4830,28 +4523,6 @@ DEL ""ExtractASD.cmd""";
 			Logging.Log(()=>"Language changed.");
 			SetTooltips();
 		}
-		void ToggleDark(bool yes) {
-			int ix = yes ? 1 : 0;
-			System.Diagnostics.Debug.WriteLine("Enable IMMERSIVE dark" + ix);
-			WinAPI.DwmSetWindowAttribute(this.Handle, WinAPI.DWMWA_USE_IMMERSIVE_DARK_MODE, ref ix, sizeof(int));
-			WinAPI.SetWindowPos((int)this.Handle, (int)IntPtr.Zero, 0, 0, 0, 0, 
-			                    WinAPI.SWP_DRAWFRAME | 
-			                    WinAPI.SWP_NOACTIVATE | 
-			                    WinAPI.SWP_NOMOVE | 
-			                    WinAPI.SWP_NOSIZE | 
-			                    WinAPI.SWP_NOZORDER);
-			ApplySettingsColors();
-		}
-		#region Link + Different cursor
-		public class LinkLabelNew : LinkLabel {
-	        static readonly Cursor SysHandCursor = new Cursor(WinAPI.LoadCursor(IntPtr.Zero, WinAPI.IDC_HAND));
-	        protected override void OnMouseMove(MouseEventArgs e) {
-	            base.OnMouseMove(e);
-	            if(OverrideCursor == Cursors.Hand)
-	                OverrideCursor = SysHandCursor;
-	        }
-		}
-		#endregion
 		#region Textbox + Ctrl+A
 		public class TextBoxCA : TextBox {
 			protected override bool ProcessCmdKey(ref Message msg, Keys keyData) {
@@ -4883,63 +4554,58 @@ DEL ""ExtractASD.cmd""";
 		#endregion
 		#region Tooltips
 		void SetTooltips() {
-			HelpMeUnderstand.SetToolTip(chk_CSLayoutSwitching, MMain.Lang[Languages.Element.TT_ConvertSelectionSwitch]);
-			HelpMeUnderstand.SetToolTip(chk_ReSelect, MMain.Lang[Languages.Element.TT_ReSelect]);
-			HelpMeUnderstand.SetToolTip(chk_RePress, MMain.Lang[Languages.Element.TT_RePress]);
-			HelpMeUnderstand.SetToolTip(chk_AddOneSpace, MMain.Lang[Languages.Element.TT_Add1Space]);
-			HelpMeUnderstand.SetToolTip(chk_Add1NL, MMain.Lang[Languages.Element.TT_Add1NL]);
-			HelpMeUnderstand.SetToolTip(chk_CSLayoutSwitchingPlus, MMain.Lang[Languages.Element.TT_ConvertSelectionSwitchPlus]);
-			HelpMeUnderstand.SetToolTip(chk_HighlightScroll, MMain.Lang[Languages.Element.TT_ScrollTip]);
-			HelpMeUnderstand.SetToolTip(chk_Logging, MMain.Lang[Languages.Element.TT_Logging]);
-			HelpMeUnderstand.SetToolTip(chk_CapsLockDTimer, MMain.Lang[Languages.Element.TT_CapsDis]);
-			HelpMeUnderstand.SetToolTip(cbb_TrayDislpayType, MMain.Lang[Languages.Element.TT_TrayDisplayType]);
-			HelpMeUnderstand.SetToolTip(lbl_TrayDislpayType, MMain.Lang[Languages.Element.TT_TrayDisplayType]);
-			HelpMeUnderstand.SetToolTip(chk_BlockHKWithCtrl, MMain.Lang[Languages.Element.TT_BlockCtrl]);
-			HelpMeUnderstand.SetToolTip(chk_MCDS_support, MMain.Lang[Languages.Element.TT_MCDSSupport]);
-			HelpMeUnderstand.SetToolTip(chk_OneLayoutWholeWord, MMain.Lang[Languages.Element.TT_OneLayoutWholeWordCS]);
-			HelpMeUnderstand.SetToolTip(chk_SwitchBetweenLayouts, MMain.Lang[Languages.Element.TT_SwitchBetween]);
-			HelpMeUnderstand.SetToolTip(chk_EmulateLS, MMain.Lang[Languages.Element.TT_EmulateLS]);
-			HelpMeUnderstand.SetToolTip(chk_LangTooltipCaret, MMain.Lang[Languages.Element.TT_LDForCaret]);
-			HelpMeUnderstand.SetToolTip(chk_LangTooltipMouse, MMain.Lang[Languages.Element.TT_LDForMouse]);
-			HelpMeUnderstand.SetToolTip(chk_LangTTCaretOnChange, MMain.Lang[Languages.Element.TT_LDOnlyOnChange]);
-			HelpMeUnderstand.SetToolTip(chk_LangTTMouseOnChange, MMain.Lang[Languages.Element.TT_LDOnlyOnChange]);
-			HelpMeUnderstand.SetToolTip(txt_LangTTText, MMain.Lang[Languages.Element.TT_LDText]);
-			HelpMeUnderstand.SetToolTip(chk_LangTTDiffLayoutColors, MMain.Lang[Languages.Element.TT_LDDifferentAppearence]);
-			HelpMeUnderstand.SetToolTip(chk_Snippets, MMain.Lang[Languages.Element.TT_Snippets]);
-			HelpMeUnderstand.SetToolTip(excludedProgramsLabel, MMain.Lang[Languages.Element.TT_ExcludedPrograms]);
-			HelpMeUnderstand.SetToolTip(txt_PersistentLayout1Processes, MMain.Lang[Languages.Element.TT_PersistentLayout]);
-			HelpMeUnderstand.SetToolTip(txt_PersistentLayout2Processes, MMain.Lang[Languages.Element.TT_PersistentLayout]);
-			HelpMeUnderstand.SetToolTip(chk_OneLayout, MMain.Lang[Languages.Element.TT_OneLayout]);
-			HelpMeUnderstand.SetToolTip(chk_qwertz, MMain.Lang[Languages.Element.TT_QWERTZ]);
-			HelpMeUnderstand.SetToolTip(chk_Change1KeyL, MMain.Lang[Languages.Element.TT_Change1KeyLayoutInExcluded]);
-			HelpMeUnderstand.SetToolTip(chk_ConvSWL, MMain.Lang[Languages.Element.TT_AllowConvertSWL]);
-			HelpMeUnderstand.SetToolTip(chk_SnippetsSwitchToGuessLayout, MMain.Lang[Languages.Element.TT_SnippetsSwitchToGuessLayout]);
-			HelpMeUnderstand.SetToolTip(lbl_SnippetsCount, MMain.Lang[Languages.Element.TT_SnippetsCount]);
-			HelpMeUnderstand.SetToolTip(lbl_AutoSwitchWordsCount, MMain.Lang[Languages.Element.TT_SnippetsCount]);
-			HelpMeUnderstand.SetToolTip(chk_GuessKeyCodeFix, MMain.Lang[Languages.Element.TT_GuessKeyCodeFix]);
-			HelpMeUnderstand.SetToolTip(chk_AppDataConfigs, MMain.Lang[Languages.Element.TT_ConfigsInAppData]);
-			HelpMeUnderstand.SetToolTip(lbl_KeysType, MMain.Lang[Languages.Element.TT_KeysType]);
-			HelpMeUnderstand.SetToolTip(cbb_SpecKeysType, MMain.Lang[Languages.Element.TT_KeysType]);
-			HelpMeUnderstand.SetToolTip(lbl_SnippetExpandKey, MMain.Lang[Languages.Element.TT_SnippetExpandKey]);
-			HelpMeUnderstand.SetToolTip(cbb_SnippetExpandKeys, MMain.Lang[Languages.Element.TT_SnippetExpandKey]);
-			HelpMeUnderstand.SetToolTip(chk_LDMessages, MMain.Lang[Languages.Element.TT_LDUseWinMessages]);
-			HelpMeUnderstand.SetToolTip(chk_RemapCapsLockAsF18, MMain.Lang[Languages.Element.TT_RemapCapslockAsF18]);
-			HelpMeUnderstand.SetToolTip(chk_OnlyOnWindowChange, MMain.Lang[Languages.Element.TT_SwitchOnlyOnWindowChange]);
-			HelpMeUnderstand.SetToolTip(chk_ChangeLayoutOnlyOnce, MMain.Lang[Languages.Element.TT_SwitchOnlyOnce]);
-			HelpMeUnderstand.SetToolTip(chk_UseDelayAfterBackspaces, MMain.Lang[Languages.Element.TT_UseDelayAfterBackspaces]);
-			HelpMeUnderstand.SetToolTip(chk_GetLayoutFromJKL, MMain.Lang[Languages.Element.TT_UseJKL]);
-			HelpMeUnderstand.SetToolTip(chk_ReadOnlyNA, MMain.Lang[Languages.Element.TT_ReadOnlyNA]);
-			HelpMeUnderstand.SetToolTip(chk_WriteInputHistory, MMain.Lang[Languages.Element.TT_WriteInputHistory]);
-			HelpMeUnderstand.SetToolTip(lnk_OpenLogs, MMain.Lang[Languages.Element.TT_LeftRightMB]+"\n"+Logging.log);
-			HelpMeUnderstand.SetToolTip(lnk_OpenHistory, MMain.Lang[Languages.Element.TT_LeftRightMB]+"\n"+Path.Combine(nPath,"history.txt"));
-			HelpMeUnderstand.SetToolTip(lnk_OpenConfig, MMain.Lang[Languages.Element.TT_LeftRightMB]+"\n"+Configs.filePath);
-			HelpMeUnderstand.SetToolTip(chk_TrTranscription, MMain.Lang[Languages.Element.TT_Transcription_1]+
+			SettingsControls.SetToolTip(chk_CSLayoutSwitching, MMain.Lang[Languages.Element.TT_ConvertSelectionSwitch]);
+			SettingsControls.SetToolTip(chk_ReSelect, MMain.Lang[Languages.Element.TT_ReSelect]);
+			SettingsControls.SetToolTip(chk_RePress, MMain.Lang[Languages.Element.TT_RePress]);
+			SettingsControls.SetToolTip(chk_AddOneSpace, MMain.Lang[Languages.Element.TT_Add1Space]);
+			SettingsControls.SetToolTip(chk_Add1NL, MMain.Lang[Languages.Element.TT_Add1NL]);
+			SettingsControls.SetToolTip(chk_CSLayoutSwitchingPlus, MMain.Lang[Languages.Element.TT_ConvertSelectionSwitchPlus]);
+			SettingsControls.SetToolTip(chk_HighlightScroll, MMain.Lang[Languages.Element.TT_ScrollTip]);
+			SettingsControls.SetToolTip(chk_Logging, MMain.Lang[Languages.Element.TT_Logging]);
+			SettingsControls.SetToolTip(chk_CapsLockDTimer, MMain.Lang[Languages.Element.TT_CapsDis]);
+			SettingsControls.SetToolTip(cbb_TrayDislpayType, MMain.Lang[Languages.Element.TT_TrayDisplayType]);
+			SettingsControls.SetToolTip(lbl_TrayDislpayType, MMain.Lang[Languages.Element.TT_TrayDisplayType]);
+			SettingsControls.SetToolTip(chk_BlockHKWithCtrl, MMain.Lang[Languages.Element.TT_BlockCtrl]);
+			SettingsControls.SetToolTip(chk_MCDS_support, MMain.Lang[Languages.Element.TT_MCDSSupport]);
+			SettingsControls.SetToolTip(chk_OneLayoutWholeWord, MMain.Lang[Languages.Element.TT_OneLayoutWholeWordCS]);
+			SettingsControls.SetToolTip(chk_SwitchBetweenLayouts, MMain.Lang[Languages.Element.TT_SwitchBetween]);
+			SettingsControls.SetToolTip(chk_EmulateLS, MMain.Lang[Languages.Element.TT_EmulateLS]);
+			SettingsControls.SetToolTip(chk_LangTooltipCaret, MMain.Lang[Languages.Element.TT_LDForCaret]);
+			SettingsControls.SetToolTip(chk_LangTooltipMouse, MMain.Lang[Languages.Element.TT_LDForMouse]);
+			SettingsControls.SetToolTip(chk_LangTTCaretOnChange, MMain.Lang[Languages.Element.TT_LDOnlyOnChange]);
+			SettingsControls.SetToolTip(chk_LangTTMouseOnChange, MMain.Lang[Languages.Element.TT_LDOnlyOnChange]);
+			SettingsControls.SetToolTip(txt_LangTTText, MMain.Lang[Languages.Element.TT_LDText]);
+			SettingsControls.SetToolTip(chk_LangTTDiffLayoutColors, MMain.Lang[Languages.Element.TT_LDDifferentAppearence]);
+			SettingsControls.SetToolTip(chk_Snippets, MMain.Lang[Languages.Element.TT_Snippets]);
+			SettingsControls.SetToolTip(excludedProgramsLabel, MMain.Lang[Languages.Element.TT_ExcludedPrograms]);
+			SettingsControls.SetToolTip(txt_PersistentLayout1Processes, MMain.Lang[Languages.Element.TT_PersistentLayout]);
+			SettingsControls.SetToolTip(txt_PersistentLayout2Processes, MMain.Lang[Languages.Element.TT_PersistentLayout]);
+			SettingsControls.SetToolTip(chk_OneLayout, MMain.Lang[Languages.Element.TT_OneLayout]);
+			SettingsControls.SetToolTip(chk_qwertz, MMain.Lang[Languages.Element.TT_QWERTZ]);
+			SettingsControls.SetToolTip(chk_SnippetsSwitchToGuessLayout, MMain.Lang[Languages.Element.TT_SnippetsSwitchToGuessLayout]);
+			SettingsControls.SetToolTip(lbl_SnippetsCount, MMain.Lang[Languages.Element.TT_SnippetsCount]);
+			SettingsControls.SetToolTip(lbl_AutoSwitchWordsCount, MMain.Lang[Languages.Element.TT_SnippetsCount]);
+			SettingsControls.SetToolTip(chk_GuessKeyCodeFix, MMain.Lang[Languages.Element.TT_GuessKeyCodeFix]);
+			SettingsControls.SetToolTip(chk_AppDataConfigs, MMain.Lang[Languages.Element.TT_ConfigsInAppData]);
+			SettingsControls.SetToolTip(lbl_KeysType, MMain.Lang[Languages.Element.TT_KeysType]);
+			SettingsControls.SetToolTip(cbb_SpecKeysType, MMain.Lang[Languages.Element.TT_KeysType]);
+			SettingsControls.SetToolTip(lbl_SnippetExpandKey, MMain.Lang[Languages.Element.TT_SnippetExpandKey]);
+			SettingsControls.SetToolTip(cbb_SnippetExpandKeys, MMain.Lang[Languages.Element.TT_SnippetExpandKey]);
+			SettingsControls.SetToolTip(chk_LDMessages, MMain.Lang[Languages.Element.TT_LDUseWinMessages]);
+			SettingsControls.SetToolTip(chk_RemapCapsLockAsF18, MMain.Lang[Languages.Element.TT_RemapCapslockAsF18]);
+			SettingsControls.SetToolTip(chk_OnlyOnWindowChange, MMain.Lang[Languages.Element.TT_SwitchOnlyOnWindowChange]);
+			SettingsControls.SetToolTip(chk_ChangeLayoutOnlyOnce, MMain.Lang[Languages.Element.TT_SwitchOnlyOnce]);
+			SettingsControls.SetToolTip(chk_UseDelayAfterBackspaces, MMain.Lang[Languages.Element.TT_UseDelayAfterBackspaces]);
+			SettingsControls.SetToolTip(chk_GetLayoutFromJKL, MMain.Lang[Languages.Element.TT_UseJKL]);
+			SettingsControls.SetToolTip(chk_ReadOnlyNA, MMain.Lang[Languages.Element.TT_ReadOnlyNA]);
+			SettingsControls.SetToolTip(chk_WriteInputHistory, MMain.Lang[Languages.Element.TT_WriteInputHistory]);
+			SettingsControls.SetToolTip(lnk_OpenLogs, MMain.Lang[Languages.Element.TT_LeftRightMB]+"\n"+Logging.log);
+			SettingsControls.SetToolTip(lnk_OpenHistory, MMain.Lang[Languages.Element.TT_LeftRightMB]+"\n"+Path.Combine(nPath,"history.txt"));
+			SettingsControls.SetToolTip(lnk_OpenConfig, MMain.Lang[Languages.Element.TT_LeftRightMB]+"\n"+Configs.filePath);
+			SettingsControls.SetToolTip(chk_TrTranscription, MMain.Lang[Languages.Element.TT_Transcription_1]+
 			                            MMain.Lang[Languages.Element.DirectV2]+MMain.Lang[Languages.Element.TT_Transcription_2]);
-			HelpMeUnderstand.SetToolTip(txt_Snippets, MMain.Lang[Languages.Element.TT_SnippetsEditHotkeys]);
-			HelpMeUnderstand.SetToolTip(lbl_LCTRLLALTTempLayout, MMain.Lang[Languages.Element.TT_LCTRLLALTTempLayout]);
-		}
-		void HelpMeUnderstandPopup(object sender, PopupEventArgs e) {
-			HelpMeUnderstand.ToolTipTitle = e.AssociatedControl.Text;
+			SettingsControls.SetToolTip(txt_Snippets, MMain.Lang[Languages.Element.TT_SnippetsEditHotkeys]);
+			SettingsControls.SetToolTip(lbl_LCTRLLALTTempLayout, MMain.Lang[Languages.Element.TT_LCTRLLALTTempLayout]);
 		}
 		#endregion
 		#endregion
@@ -4992,8 +4658,21 @@ DEL ""ExtractASD.cmd""";
 			__lopen("https://pixeldrain.com/user/api_keys", "http", false, e.Button == MouseButtons.Right);
 		}
 		void Lnk_SnipOpenLinkClicked(object sender, LinkLabelLinkClickedEventArgs e) {
-			__lopen(snipfile, "txt");
-			reload_snip = true;
+			try {
+				if (!File.Exists(snipfile)) {
+					using (var file = new FileStream(snipfile, FileMode.CreateNew, FileAccess.Write))
+					using (var writer = new StreamWriter(file, Encoding.UTF8))
+						writer.Write(txt_Snippets.Text);
+				}
+				Process.Start(snipfile);
+				reload_snip = true;
+			} catch (Exception ex) {
+				ShowSnippetFileError(ex);
+			}
+		}
+		void ShowSnippetFileError(Exception error) {
+			MessageBox.Show(SettingsOwner, snipfile + "\r\n\r\n" + error.Message,
+				MMain.Lang[Languages.Element.Error], MessageBoxButtons.OK, MessageBoxIcon.Warning);
 		}
 		#endregion
 		#region Custom Context Menu
@@ -5533,13 +5212,13 @@ DEL ""ExtractASD.cmd""";
 		#endregion
 		#region Mahou UI controls events
 		void Txt_PDApiKeyTextChanged(object sender, EventArgs e) {
-			grb_backup.Enabled = txt_PDApiKey.Text != "";
+			grb_backup.IsEnabled = txt_PDApiKey.Password != "";
 		}
 		void Hchk_DARKCheckedChanged(object sender, EventArgs e) {
-			ToggleDark(Hchk_DARK.Checked);
+			ApplySettingsColors();
 		}
 		void Txt_LCTRLLALTTempLayoutTextChanged(object sender, EventArgs e) {
-			var txt = (sender as TextBox);
+			var txt = (sender as WpfTextBox);
 			if (Regex.IsMatch(txt.Text, @"[^0-9]")) {
 				txt.Text = Regex.Replace(txt.Text, @"[^0-9]", "");
 				if (txt.Text.Length >0) {
@@ -5551,7 +5230,7 @@ DEL ""ExtractASD.cmd""";
 			ToggleDependentControlsEnabledState();
 		}
 		void chk_EnableSnd_CheckedChanged(object sender, EventArgs e) {
-			SoundEnabled = chk_EnableSnd.Checked;
+			SoundEnabled = chk_EnableSnd.IsOn;
 			ToggleDependentControlsEnabledState();
 		}
 		void Chk_HKCheckedChanged(object sender, EventArgs e) {
@@ -5619,17 +5298,10 @@ DEL ""ExtractASD.cmd""";
 			LoadConfigs();
 		}
 		void Cbb_KeySelectedIndexChanged(object sender, EventArgs e) {
-			cbb_Layout1.Enabled = cbb_Key1.SelectedIndex != 0;
-			cbb_Layout2.Enabled = cbb_Key2.SelectedIndex != 0;
-			cbb_Layout3.Enabled = cbb_Key3.SelectedIndex != 0;
-			cbb_Layout4.Enabled = cbb_Key4.SelectedIndex != 0;
-		}
-		void MahouUIFormClosing(object sender, FormClosingEventArgs e) {
-			if (e.CloseReason == CloseReason.UserClosing) {
-				e.Cancel = true;
-				ToggleVisibility();
-				LoadConfigs();
-			}
+			cbb_Layout1.IsEnabled = cbb_Key1.SelectedIndex != 0;
+			cbb_Layout2.IsEnabled = cbb_Key2.SelectedIndex != 0;
+			cbb_Layout3.IsEnabled = cbb_Key3.SelectedIndex != 0;
+			cbb_Layout4.IsEnabled = cbb_Key4.SelectedIndex != 0;
 		}
 		void Lsb_HotkeysSelectedIndexChanged(object sender, EventArgs e) {
 			UnregisterHotkeys(1);
@@ -5690,9 +5362,9 @@ DEL ""ExtractASD.cmd""";
 			UpdateLangDisplayTemps();
 		}
 		void Btn_ColorSelectionClick(object sender, EventArgs e) {
-			var btn = sender as Button;
-			if (clrd.ShowDialog() == DialogResult.OK)
-				btn.BackColor = clrd.Color;
+			var btn = sender as SettingsButton;
+			if (clrd.ShowDialog(SettingsOwner) == DialogResult.OK)
+				btn.SwatchColor = clrd.Color;
 			UpdateLangDisplayTemps();
 		}
 		void UpdateLDTemps(object sender, EventArgs e) {
@@ -5706,20 +5378,25 @@ DEL ""ExtractASD.cmd""";
 			UpdateLangDisplayTemps();
 		}
 		void Btn_FontSelection(object sender, EventArgs e) {
-			var btn = sender as Button;
-			fntd.Font = btn.Font;
-			if (fntd.ShowDialog() == DialogResult.OK)
-				btn.Font = fntd.Font;
+			var btn = sender as SettingsButton;
+			fntd.Font = btn.PreviewFont;
+			if (fntd.ShowDialog(SettingsOwner) == DialogResult.OK)
+				btn.PreviewFont = fntd.Font;
 		}
 		void MahouUIDeactivate(object sender, EventArgs e) {
 			RegisterHotkeys();
 		}
 		void MahouUIActivated(object sender, EventArgs e) {
 			if (reload_snip) {
-				txt_Snippets.Text = File.ReadAllText(snipfile);
 				reload_snip = false;
+				try {
+					if (File.Exists(snipfile))
+						txt_Snippets.Text = File.ReadAllText(snipfile);
+				} catch (Exception ex) {
+					ShowSnippetFileError(ex);
+				}
 			}
-			if (tabs.SelectedIndex == tabs.TabPages.IndexOf(tab_hotkeys)) {
+			if (CurrentSettingsPage == tab_hotkeys) {
 				UnregisterHotkeys(1);
 				ScrlCheck.Stop();
 				capsCheck.Stop();
@@ -5727,21 +5404,21 @@ DEL ""ExtractASD.cmd""";
 				RegisterHotkeys();
 				ToggleTimers();
 			}
-			if (tabs.SelectedIndex == tabs.TabPages.IndexOf(tab_autoswitch)) {
+			if (CurrentSettingsPage == tab_autoswitch) {
 				if (!SnippetsEnabled) {
-					chk_AutoSwitchSpaceAfter.Visible = chk_AutoSwitch.Visible = chk_AutoSwitchSwitchToGuessLayout.Enabled = 
-						btn_UpdateAutoSwitchDictionary.Enabled = txt_AutoSwitchDictionary.Enabled = chk_DownloadASD_InZip.Enabled = false;
-					lbl_AutoSwitchDependsOnSnippets.Visible = true;
+					chk_AutoSwitchSpaceAfter.Visibility = chk_AutoSwitch.Visibility = WpfVisibility.Collapsed;
+					chk_AutoSwitchSwitchToGuessLayout.IsEnabled = btn_UpdateAutoSwitchDictionary.IsEnabled = txt_AutoSwitchDictionary.IsEnabled = false;
+					lbl_AutoSwitchDependsOnSnippets.Visibility = WpfVisibility.Visible;
 				} else {
-					chk_AutoSwitchSpaceAfter.Visible = chk_AutoSwitch.Visible = chk_AutoSwitchSwitchToGuessLayout.Enabled = 
-						btn_UpdateAutoSwitchDictionary.Enabled = txt_AutoSwitchDictionary.Enabled = chk_DownloadASD_InZip.Enabled = true;
-					lbl_AutoSwitchDependsOnSnippets.Visible = false;
+					chk_AutoSwitchSpaceAfter.Visibility = chk_AutoSwitch.Visibility = WpfVisibility.Visible;
+					chk_AutoSwitchSwitchToGuessLayout.IsEnabled = btn_UpdateAutoSwitchDictionary.IsEnabled = txt_AutoSwitchDictionary.IsEnabled = true;
+					lbl_AutoSwitchDependsOnSnippets.Visibility = WpfVisibility.Collapsed;
 					ToggleDependentControlsEnabledState();
 				}
 			}
 		}
 		void Txt_AutoSwitchDictionaryTextChanged(object sender, EventArgs e) {
-			if (!AutoSwitchDictionaryTooBig && !txt_AutoSwitchDictionary.ReadOnly)
+			if (!AutoSwitchDictionaryTooBig && !txt_AutoSwitchDictionary.IsReadOnly)
 				AutoSwitchDictionaryRaw = txt_AutoSwitchDictionary.Text;
 			if(!as_checking) {
 				as_checking = true;
@@ -5766,168 +5443,9 @@ DEL ""ExtractASD.cmd""";
 				tmr.Start();
 			}
 		}
-		void Chk_DownloadASD_InZipCheckedChanged(object sender, EventArgs e) {
-			Dowload_ASD_InZip = chk_DownloadASD_InZip.Checked;
-			check_ASD_size = true;
-		}
-		void Btn_NCR_AddClick(object sender, EventArgs e) {
-			var _set = new Panel();
-			_set.Width = pan_NoConvertRules.Width*95/100-2;
-			NCRSetsCount++;
-			_set.Name = "set_"+NCRSetsCount;
-			var top = 1;
-			if (NCRSetsCount > 1)
-				top = pan_NoConvertRules.Controls["set_"+(NCRSetsCount-1)].Top+25;
-			_set.Height = 27;
-			_set.Top = top;
-			_set.Left = 1;
-			var _baseLeft = (int)(pan_NoConvertRules.Width*2/100);
-			var rule = new TextBoxCA(){ Left = _baseLeft, Name = "rule"+NCRSetsCount, Width = pan_NoConvertRules.Width/3, Text = "^[A-Z]+$", Top=2 };
-			var isnip = new CheckBox(){ Left = _baseLeft+rule.Width+5, Name = "isnip"+NCRSetsCount, Width = pan_NoConvertRules.Width/5, Text = MMain.Lang[Languages.Element.tab_Snippets], Top=2};
-			var iauto = new CheckBox(){ Left = _baseLeft+rule.Width+5+isnip.Width, Name = "iauto"+NCRSetsCount, Width = pan_NoConvertRules.Width/5, Text = MMain.Lang[Languages.Element.tab_AutoSwitch], Top=2};
-			_set.Controls.Add(rule);
-			_set.Controls.Add(isnip);
-			_set.Controls.Add(iauto);
-			pan_NoConvertRules.Controls.Add(_set);
-			lbl_NCRCount.Text = "#"+NCRSetsCount;
-		}
-		void Btn_NCR_SubClick(object sender, EventArgs e) {
-			if (NCRSetsCount<1) return;
-			pan_NoConvertRules.Controls["set_"+NCRSetsCount].Dispose();
-			NCRSetsCount--;
-			lbl_NCRCount.Text = "#"+NCRSetsCount;
-		}
-		void Btn_TrAddSetClick(object sender, EventArgs e) {
-			if (TrSetCount>98) return;
-			var _set = new Panel();
-			_set.Width = (pan_TrSets.Width*98/100)-2;
-			TrSetCount++;
-			_set.Name = "set_"+TrSetCount;
-			var top = 1;
-			if (TrSetCount>1)
-				top = pan_TrSets.Controls["set_"+(TrSetCount-1)].Top+25;
-			_set.Height = 23;
-			_set.Top = top;
-			_set.Left = 1;
-			var _baseLeft = (int)(pan_TrSets.Width*2/100);
-			var lbl_width = 25;
-			var lbl_frto_width = 40;
-			var cbb_width = 160;
-			_set.Controls.Add(new Label(){Left = _baseLeft, Name="lbl_num"+TrSetCount, Width=lbl_width, Text=TrSetCount+":", Top=2});
-			var fr_lbl = new Label() {Left = _baseLeft+lbl_width, Name="lbl_fr"+TrSetCount, Width=lbl_frto_width, Text="From:", Top=2};
-			var fr_cbb = new ComboBox(){DropDownStyle = ComboBoxStyle.DropDownList, Left = _baseLeft+lbl_width+lbl_frto_width+9, Name="cbb_fr"+TrSetCount, Width=cbb_width};
-			var to_lbl = new Label() {Left = _baseLeft+lbl_width+lbl_frto_width+49+cbb_width, Name="lbl_to"+TrSetCount, Width=lbl_frto_width, Text="To:", Top=2};
-			var to_cbb = new ComboBox(){DropDownStyle = ComboBoxStyle.DropDownList, Left = _baseLeft+lbl_width+lbl_frto_width+49+cbb_width+lbl_frto_width+9, Name="cbb_to"+TrSetCount, Width=cbb_width};
-			fr_cbb.SelectedIndexChanged += new EventHandler(Cbb_FrToSelectedIndexChanged);
-			to_cbb.SelectedIndexChanged += new EventHandler(Cbb_FrToSelectedIndexChanged);
-//			cbb.Items.Add(MMain.Lang[Languages.Element.SwitchBetween]);
-			fr_cbb.Items.AddRange(TranslatePanel.GTLangs);
-			to_cbb.Items.AddRange(TranslatePanel.GTLangs);
-			fr_cbb.SelectedIndex = to_cbb.SelectedIndex = 0;
-			_set.Controls.Add(fr_lbl);
-			_set.Controls.Add(fr_cbb);
-			_set.Controls.Add(new Label(){Left = _baseLeft+lbl_width+lbl_frto_width+20+cbb_width, Name="lbl_arr"+TrSetCount, Width=lbl_width, Text="->", Top=2});
-			_set.Controls.Add(to_lbl);
-			_set.Controls.Add(to_cbb);
-//			SpecKeySetsValues["cbb_fr"+TrSetCount+"_key"] = SpecKeySetsValues["txt_key"+TrSetCount+"_mods"] = SpecKeySetsValues["cbb_typ"+TrSetCount] = "";
-			pan_TrSets.Controls.Add(_set);
-			lbl_TrSetsCount.ForeColor = Color.Black;
-			lbl_TrSetsCount.Text = "#"+TrSetCount;
-			if (TrSetCount>98) lbl_TrSetsCount.ForeColor = Color.Red;
-		}
-		void Btn_TrSubSetClick(object sender, EventArgs e) {
-			if (TrSetCount < 1) return;
-			pan_TrSets.Controls["set_"+TrSetCount].Dispose();
-			TrSetCount--;
-			lbl_TrSetsCount.ForeColor = Color.Black;
-			lbl_TrSetsCount.Text = "#"+TrSetCount;
-			if (TrSetCount < 1)
-				lbl_TrSetsCount.ForeColor = Color.LightGray;
-	
-		}
-		void Btn_AddSetClick(object sender, EventArgs e) {
-			if (SpecKeySetCount>98) return;
-			var _set = new Panel();
-			_set.Width = (pan_KeySets.Width*98/100)-2;
-			SpecKeySetCount++;
-			_set.Name = "set_"+SpecKeySetCount;
-			var top = 1;
-			if (SpecKeySetCount>1)
-				top = pan_KeySets.Controls["set_"+(SpecKeySetCount-1)].Top+25;
-			_set.Height = 23;
-			_set.Top = top;
-			_set.Left = 1;
-			var _baseLeft = (int)(pan_KeySets.Width*2/100);
-			var txt_width = 190;
-			var chk_width = 45;
-			var lbl_width = 25;
-			var cbb_width = 190;
-			_set.Controls.Add(new Label(){Left = _baseLeft, Name="lbl_num"+SpecKeySetCount, Width=lbl_width, Text=SpecKeySetCount+":", Top=2});
-			var txt = new TextBox(){Left = _baseLeft+lbl_width, Name="txt_key"+SpecKeySetCount, Width=txt_width, BackColor=SystemColors.Window, ReadOnly=true};
-			txt.KeyDown += new KeyEventHandler(Txt_SpecHotkeyDown);
-			var chk = new CheckBox(){Left = _baseLeft+lbl_width+txt_width+3, Name="chk_win"+SpecKeySetCount, Width=chk_width, Text="Win"};
-			chk.CheckedChanged += new EventHandler(Chk_SpecWinCheckedChanged);
-			var cbb = new ComboBox(){DropDownStyle = ComboBoxStyle.DropDownList, Left = _baseLeft+lbl_width+txt_width+chk_width+lbl_width+9, Name="cbb_typ"+SpecKeySetCount, Width=cbb_width};
-			cbb.SelectedIndexChanged += new EventHandler(Cbb_SpecTypeSelectedIndexChanged);
-			cbb.Items.Add(MMain.Lang[Languages.Element.SwitchBetween]);
-			cbb.Items.AddRange(MMain.lcnmid.ToArray());
-			_set.Controls.Add(txt);
-			_set.Controls.Add(chk);
-			_set.Controls.Add(new Label(){Left = _baseLeft+lbl_width+txt_width+chk_width+6, Name="lbl_arr"+SpecKeySetCount, Width=lbl_width, Text="->", Top=2});
-			_set.Controls.Add(cbb);
-			SpecKeySetsValues["txt_key"+SpecKeySetCount+"_key"] = SpecKeySetsValues["txt_key"+SpecKeySetCount+"_mods"] = SpecKeySetsValues["cbb_typ"+SpecKeySetCount] = "";
-			pan_KeySets.Controls.Add(_set);
-			lbl_SetsCount.ForeColor = Color.Black;
-			lbl_SetsCount.Text = "#"+SpecKeySetCount;
-			if (SpecKeySetCount>98) lbl_SetsCount.ForeColor = Color.Red;
-		}
-		void Btn_SubSetClick(object sender, EventArgs e) {
-			if (SpecKeySetCount < 1) return;
-			pan_KeySets.Controls["set_"+SpecKeySetCount].Dispose();
-			SpecKeySetCount--;
-			lbl_SetsCount.ForeColor = Color.Black;
-			lbl_SetsCount.Text = "#"+SpecKeySetCount;
-			if (SpecKeySetCount < 1)
-				lbl_SetsCount.ForeColor = Color.LightGray;
-	
-		}
-		void Txt_SpecHotkeyDown(object sender, KeyEventArgs e) {
-			var t = sender as TextBox;
-			if (e.KeyCode == Keys.Back && e.Modifiers == Keys.None) {
-				SpecKeySetsValues[t.Name+"_key"] = SpecKeySetsValues[t.Name+"_mods"] = t.Text = "";
-				return;
-			}
-			Debug.WriteLine(e.KeyCode +" E");
-			t.Text = HotkeyReadable(e.Modifiers.ToString(), e.KeyCode);
-			SpecKeySetsValues[t.Name+"_key"] = ((int)e.KeyCode).ToString();
-			SpecKeySetsValues[t.Name+"_mods"] = e.Modifiers.ToString().Replace(",", " +");
-		}
-		void Chk_SpecWinCheckedChanged(object sender, EventArgs e) {
-			var c = sender as CheckBox;
-			var key = SpecKeySetsValues["txt_key"+c.Name.Replace("chk_win","")+"_mods"];
-			var hasWin = key.Contains("Win");
-			if (hasWin && !c.Checked)
-				SpecKeySetsValues["txt_key"+c.Name.Replace("chk_win","")+"_mods"] = key.Replace("Win", "");
-			if (!hasWin && c.Checked)
-				SpecKeySetsValues["txt_key"+c.Name.Replace("chk_win","")+"_mods"] = key + " + Win";
-		}
-		void Cbb_SpecTypeSelectedIndexChanged(object sender, EventArgs e) {
-			var cb = sender as ComboBox;
-			SpecKeySetsValues[cb.Name] = cb.SelectedItem.ToString();
-		}
 		void Cbb_TrMethodSelectedIndexChanged(object sender, EventArgs e) {
 			TranslatePanel.useGS = (cbb_TrMethod.SelectedIndex == 1) ? true : false;
 			TranslatePanel.useNA = (cbb_TrMethod.SelectedIndex == 2) ? true : false;
-		}
-		void Cbb_FrToSelectedIndexChanged(object sender, EventArgs e) {
-			var cb = sender as ComboBox;
-			TrSetsValues[cb.Name] = TranslatePanel.GTLangsSh[cb.SelectedIndex];
-//			Debug.WriteLine(TrSetsValues[cb.Name]);
-		}
-		void Cbb_SpecKeysTypeSelectedIndexChanged(object sender, EventArgs e) {
-			var old = cbb_SpecKeysType.SelectedIndex == 0;
-			lbl_Arrow1.Visible = lbl_Arrow2.Visible = lbl_Arrow3.Visible = lbl_Arrow4.Visible = grb_Layouts.Visible = grb_Keys.Visible = old;
-			lbl_SetsCount.Visible = pan_KeySets.Visible = btn_SubSet.Visible = btn_AddSet.Visible = !old;
 		}
 		void Btn_SelectSndClick(object sender, EventArgs e) {
 			CustomSound = txt_CustomSound.Text = SelectGetWavFile().Replace(nPath, ".\\");
@@ -5938,11 +5456,11 @@ DEL ""ExtractASD.cmd""";
 			CustomSoundsCheck();
 		}
 		void Chk_UseCustomSndCheckedChanged(object sender, EventArgs e) {
-			UseCustomSound = chk_UseCustomSnd.Checked;
+			UseCustomSound = chk_UseCustomSnd.IsOn;
 			ToggleDependentControlsEnabledState();
 		}
 		void Chk_UseCustomSnd2CheckedChanged(object sender, EventArgs e) {
-			UseCustomSound2 = chk_UseCustomSnd2.Checked;
+			UseCustomSound2 = chk_UseCustomSnd2.IsOn;
 			ToggleDependentControlsEnabledState();
 		}
 		void Txt_CustomSoundTextChanged(object sender, EventArgs e) {
@@ -5971,7 +5489,7 @@ DEL ""ExtractASD.cmd""";
 				pctbkp = true;
 				var t = new Timer();
 				t.Tick += (_, ___) => {
-					pctBkpCopy.BackgroundImage = Properties.Resources.clip;
+					pctBkpCopy.SetImage(Properties.Resources.clip);
 					pctbkp = false;
 					t.Stop();
 					t.Dispose();
@@ -5979,10 +5497,10 @@ DEL ""ExtractASD.cmd""";
 				t.Interval = 1800;
 				if (!string.IsNullOrEmpty(txt_backupId.Text)) {
 					KMHook.RestoreClipBoard(txt_backupId.Text);
-					pctBkpCopy.BackgroundImage = Properties.Resources.clipok;
+					pctBkpCopy.SetImage(Properties.Resources.clipok);
 					t.Start();
 				} else {
-					pctBkpCopy.BackgroundImage = Properties.Resources.cliperr;
+					pctBkpCopy.SetImage(Properties.Resources.cliperr);
 					t.Start();
 				}
 			}
@@ -5992,7 +5510,7 @@ DEL ""ExtractASD.cmd""";
 				pctres = true;
 				var t = new Timer();
 				t.Tick += (_, ___) => {
-					pctResPaste.BackgroundImage = Properties.Resources.clip;
+					pctResPaste.SetImage(Properties.Resources.clip);
 					pctres = false;
 					t.Stop();
 					t.Dispose();
@@ -6001,120 +5519,16 @@ DEL ""ExtractASD.cmd""";
 				var stri = KMHook.GetClipboard(3);
 				if (!string.IsNullOrEmpty(stri)) {
 					txt_restoreId.Text = stri;
-					pctResPaste.BackgroundImage = Properties.Resources.clipok;
+					pctResPaste.SetImage(Properties.Resources.clipok);
 					t.Start();
 				} else {
-					pctResPaste.BackgroundImage = Properties.Resources.cliperr;
+					pctResPaste.SetImage(Properties.Resources.cliperr);
 					t.Start();
 				}
 			}
 		}
 		void Chk_ZxZCheckedChanged(object sender, EventArgs e) {
-			ZxZ = (sender as CheckBox).Checked;
-		}
-		static string HotkeyForm_hotkey = "";
-		class HotkeyForm : Form {
-			Label hk;
-			public HotkeyForm() {
-				this.FormBorderStyle = FormBorderStyle.None;
-				this.ShowInTaskbar = false;
-				this.BackColor = Color.ForestGreen;
-				this.hk = new Label();
-				this.hk.AutoSize = false;
-				this.hk.Width = 238;
-				this.hk.Font = new Font(this.hk.Font.FontFamily, 14);
-				this.hk.Height = 26;
-				this.hk.BackColor = Color.White;
-				this.hk.ForeColor = Color.Orange;
-				this.hk.Location = new Point(1,1);
-				this.Controls.Add(hk);
-				this.MinimumSize = new Size(50,10);
-				this.Width = 240;
-				this.Height = 28;
-				this.CenterToScreen();
-				this.TopMost = true;
-			}
-			bool aok; int lmsg = 0;
-			protected override void WndProc(ref Message m) {
-				if (m.Msg == (int)WinAPI.WM_KEYUP ||
-						m.Msg == (int)WinAPI.WM_SYSKEYUP ||
-						m.Msg == (int)WinAPI.WM_SYSKEYDOWN ||
-						m.Msg == (int)WinAPI.WM_KEYDOWN) {
-					var mods = KMHook.GetModsStr(KMHook.ctrl,KMHook.ctrl_r, KMHook.shift,KMHook.shift_r,KMHook.alt,KMHook.alt_r,KMHook.win,KMHook.win_r);
-					var k = (Keys)m.WParam.ToInt32();
-					var ok = false;
-					if (k != Keys.LControlKey &&
-						    k != Keys.RControlKey &&
-						    k != Keys.LShiftKey &&
-						    k != Keys.RShiftKey &&
-						    k != Keys.LMenu &&
-						    k != Keys.RMenu &&
-						    k != Keys.ShiftKey &&
-						    k != Keys.Menu &&
-						    k != Keys.ControlKey &&
-						    k != Keys.LWin &&
-						    k != Keys.RWin) {
-						mods+=k;
-						ok = true;
-					}
-					this.hk.Text = mods;
-					if (lmsg == 0) { lmsg = m.Msg; }
-					if (ok) {
-						aok = true;
-						HotkeyForm_hotkey = this.hk.Text;
-					}
-					if (aok && lmsg != m.Msg) {
-						this.Close();
-					}
-					lmsg = m.Msg;
-				}
-				base.WndProc(ref m);
-			}
-		}
-		void Cbb_SnippetExpandKeysSelectedIndexChanged(object sender, EventArgs e) {
-			if (configs_loading) return;
-			if (cbb_SnippetExpandKeys.SelectedIndex == 2) {
-				Debug.WriteLine("Other");
-				var hkf = new HotkeyForm();
-				hkf.ShowDialog();
-				SnippetsExpKeyOther = HotkeyForm_hotkey;
-				configs_loading = true;
-				cbb_SnippetExpandKeys.Items[2] = "*["+SnippetsExpKeyOther+"]";
-				configs_loading = false;
-				Debug.WriteLine("Snippets-other-hotkey" + SnippetsExpKeyOther);
-			}
-		}
-		void Htxt_RedefinesEnter(object sender, EventArgs e) {
-			var t = (TextBox)sender;
-			t.Multiline = true;
-			var i = t.SelectionStart;
-			t.Text = t.Text.Replace("|", Environment.NewLine);
-			t.SelectionStart = i;
-			if (t.Lines.Length > 1) {
-				ResizeSettingsEditor(t, SettingsPx(120));
-				t.ScrollBars = ScrollBars.Vertical;
-			}
-		}
-		void Htxt_RedefinesLeave(object sender, EventArgs e) {
-			var t = (TextBox)sender;
-			var i = t.SelectionStart;
-			t.Text = t.Text.Replace(Environment.NewLine, "|");
-			t.SelectionStart = i;
-			ResizeSettingsEditor(t, t.PreferredHeight);
-//			t.Multiline = false;
-			t.ScrollBars = ScrollBars.None;
-		}
-		void Htxt_RedefinesTextChanged(object sender, EventArgs e) {
-			var t = (TextBox)sender;
-			if (t.Focused) {
-				var i = t.SelectionStart;
-				if (t.Text.Length > 0) {
-					if (t.Text[t.Text.Length-1] == '|') i++;
-					t.Text = t.Text.Replace("|", Environment.NewLine);
-				}
-				t.SelectionStart = i;
-				t.ScrollToCaret();
-			}
+			ZxZ = chk_ZxZ.IsOn;
 		}
 		#endregion
 		#region Sync
@@ -6254,7 +5668,7 @@ DEL ""ExtractASD.cmd""";
 	            req.ContentType = "multipart/form-data; boundary=" + boundary;
 	            req.Method = "POST";
 	            req.KeepAlive = true;
-	            req.Headers["Authorization"] = "Basic " + Convert.ToBase64String(Encoding.ASCII.GetBytes(":" + txt_PDApiKey.Text));
+	            req.Headers["Authorization"] = "Basic " + Convert.ToBase64String(Encoding.ASCII.GetBytes(":" + txt_PDApiKey.Password));
 			            req.UserAgent = "TextSwitcher/" + Program.DisplayVersion;
 		        var form = Encoding.UTF8.GetBytes("\n--" + boundary + "\n" +
 	                                              "Content-Disposition: form-data; name=\"file\"; filename="+fname+"\n" +
@@ -6337,10 +5751,10 @@ DEL ""ExtractASD.cmd""";
 		void SyncBackup() {
 			string id = "";
 			var rawtext = new StringBuilder();
-			var bb = new [] { chk_Mini.Checked, chk_Stxt.Checked, chk_Htxt.Checked, chk_Ttxt.Checked, chk_Mmm.Checked };
+			var bb = new [] { chk_Mini.IsOn, chk_Stxt.IsOn, chk_Htxt.IsOn, chk_Ttxt.IsOn, chk_Mmm.IsOn };
 			var stat = new StringBuilder("OK");
 			for (int i = 0; i!= SYNC_NAMES.Length; i++) {
-				var r = ReadToBackup(SYNC_TYPES[i], SYNC_NAMES[i], bb[i], chk_andPROXY.Checked);
+				var r = ReadToBackup(SYNC_TYPES[i], SYNC_NAMES[i], bb[i], chk_andPROXY.IsOn);
 				rawtext.Append(r[0]);
 				if (r[1] != "") {
 					stat.Append(Environment.NewLine).Append(r[1]);
@@ -6355,9 +5769,9 @@ DEL ""ExtractASD.cmd""";
 			Debug.WriteLine("id:"+id);
 			txt_backupId.Text = id; //(ZxZ ? "" : (SYNC_HOST + "/")) + id;
 			MMain.MyConfs.Write("Sync", "BLast", txt_backupId.Text);
-			txt_backupId.Enabled = true;
+			txt_backupId.IsEnabled = true;
 			txt_backupStatus.Text = stat.ToString();
-			txt_backupStatus.Visible = true;
+			txt_backupStatus.Visibility = WpfVisibility.Visible;
 		}
 		void SyncRestore() {
 			var id = txt_restoreId.Text;
@@ -6398,7 +5812,7 @@ DEL ""ExtractASD.cmd""";
 				}
 				Debug.WriteLine(d);
 				if (!string.IsNullOrEmpty(d)) {
-					stat += WriteRestoreFiles(d, chk_rMini.Checked, chk_rStxt.Checked, chk_rHtxt.Checked, chk_rTtxt.Checked, chk_andPROXY2.Checked, chk_rMmm.Checked);
+					stat += WriteRestoreFiles(d, chk_rMini.IsOn, chk_rStxt.IsOn, chk_rHtxt.IsOn, chk_rTtxt.IsOn, chk_andPROXY2.IsOn, chk_rMmm.IsOn);
 					MMain.MyConfs.Write("Sync", "BLast", txt_backupId.Text);
 					MMain.MyConfs.Write("Sync", "RLast", txt_restoreId.Text);
 				}
@@ -6407,7 +5821,7 @@ DEL ""ExtractASD.cmd""";
 				stat =  MMain.Lang[Languages.Element.EnterID];
 			}
 			txt_restoreStatus.Text = stat;
-			txt_restoreStatus.Visible = true;
+			txt_restoreStatus.Visibility = WpfVisibility.Visible;
 		}
 		void SetBools(string bools, char sep, out bool mini, out bool stxt, out bool htxt, out bool ttxt, out bool ptxt, out bool mmm) {
 			var s = bools.Split(sep);
@@ -6440,39 +5854,44 @@ DEL ""ExtractASD.cmd""";
 				return 1;
 			return 0;
 		}
-		void Txt_SnippetsKeyDown(object sender, KeyEventArgs e) {
-			var t = (sender as TextBox);
-			Debug.WriteLine("C"+e.Control+" K"+e.KeyCode);
-			if (e.Control && (e.KeyCode == Keys.OemQuestion || e.KeyCode == Keys.K)) {
-				var cs = t.SelectionStart;
-				var l = t.GetLineFromCharIndex(t.SelectionStart);
-				var sl = t.SelectionLength;
-				var ll = l;
-				if (sl != 0) {
-					ll = t.GetLineFromCharIndex(t.SelectionStart+sl);
-				}
-				var tl = t.Lines;
-				Debug.WriteLine("U: Ss: " + cs + " Sl: " +sl);
-				for (int i = l; i<= ll; i++) {
-					var lv = tl.GetValue(i) as string;
-					Debug.WriteLine(i+": Cur: " +lv);
-					if (lv.StartsWith("#")) {
-						lv = lv.Substring(1, lv.Length-1);
-						if (sl > 0) sl--; else cs--;
-					} else {
-						lv = "#" + lv;
-						if (sl > 0) sl++; else cs++;
-					} 
-					tl.SetValue(lv, i);
-				}
-				t.Lines = tl;
-				if (cs < 0) {  cs = 0; }
-				Debug.WriteLine("Ss: " + cs + " Sl: " +sl);
-				t.SelectionStart = cs;
-				t.ScrollToCaret();
-				e.SuppressKeyPress = true;
-				t.Select(cs, sl);
+		void Txt_SnippetsKeyDown(object sender, System.Windows.Input.KeyEventArgs e) {
+			var key = SettingsControls.CaptureKey(e);
+			if (!key.Control || (key.KeyCode != Keys.OemQuestion && key.KeyCode != Keys.K)) return;
+			var editor = (WpfTextBox)sender;
+			int start = editor.SelectionStart, length = editor.SelectionLength;
+			string text = ToggleSnippetComments(editor.Text, ref start, ref length);
+			editor.BeginChange();
+			try {
+				editor.SelectAll();
+				editor.SelectedText = text;
+				editor.Select(start, length);
+			} finally {
+				editor.EndChange();
 			}
+			e.Handled = true;
+		}
+
+		static string ToggleSnippetComments(string text, ref int start, ref int length) {
+			// Captured separators keep the original line endings, including a final empty line.
+			var parts = Regex.Split(text, "(\\r\\n|\\r|\\n)");
+			int end = start + length;
+			int offset = 0, startDelta = 0, endDelta = 0;
+			for (int i = 0; i < parts.Length && offset <= end; i += 2) {
+				string line = parts[i];
+				int next = offset + line.Length + (i + 1 < parts.Length ? parts[i+1].Length : 1);
+				if (start < next) {
+					bool remove = line.StartsWith("#", StringComparison.Ordinal);
+					int delta = remove ? -1 : 1;
+					parts[i] = remove ? line.Substring(1) : "#" + line;
+					if (start > offset || (length == 0 && !remove)) startDelta += delta;
+					endDelta += delta;
+				}
+				offset = next;
+			}
+			string result = string.Concat(parts);
+			start = Math.Min(result.Length, Math.Max(0, start + startDelta));
+			if (length != 0) length = Math.Max(0, Math.Min(result.Length, end + endDelta) - start);
+			return result;
 		}
 		#endregion
 	}

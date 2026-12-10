@@ -94,8 +94,6 @@ namespace Mahou {
 		public static IntPtr Callback(int nCode, IntPtr wParam, IntPtr lParam) {
 			if (!MahouUI.ENABLED || MMain.mahou == null || nCode < 0)
 				return WinAPI.CallNextHookEx(_LLHook_ID, nCode, wParam, lParam);
-			if (KMHook.ExcludedProgram() && !MahouUI.ChangeLayoutInExcluded) 
-				return WinAPI.CallNextHookEx(_LLHook_ID, nCode, wParam, lParam);
 			var KK = (WinAPI.KBDLLHOOKSTRUCT)Marshal.PtrToStructure(lParam, typeof(WinAPI.KBDLLHOOKSTRUCT));
 			if (KK.ExtraInfo == KMHook.SimulationKey || KK.ExtraInfo == ReplayKey) {
 				Logging.Log(()=>"[LLHook] Ignored key due to extrainfo: " + KK.ExtraInfo.ToUInt32().ToString("X") + " Key: " + (Keys)KK.Vk + " MSG: " + wParam);
@@ -163,7 +161,7 @@ namespace Mahou {
 			}
 			#endregion
 			#region Test hold-layout
-			if (LMod(Key, wParam)) {
+			if (!KMHook.IsProgramExcluded(ExcludedFeatures.LayoutKeys) && LMod(Key, wParam)) {
 				return (IntPtr)1;
 			}
 			#endregion
@@ -258,7 +256,7 @@ namespace Mahou {
 				}
 			}
 			#endregion
-			if (MahouUI.SnippetsEnabled) {
+			if (MahouUI.SnippetsEnabled && !KMHook.IsProgramExcluded(ExcludedFeatures.Snippets)) {
 				if (KMHook.c_snip.Count > 0) {
 					var t = MMain.mahou.SnippetsExpandType == "Tab";
 					if (t && Key == Keys.Tab && !shift && !alt && !win && !ctrl && !shift_r && !alt_r && !ctrl_r && !win_r) {

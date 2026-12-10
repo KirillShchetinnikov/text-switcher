@@ -21,7 +21,7 @@ Text Switcher — переключатель раскладок для Windows. 
 - **Раскладки** — выбор раскладок для переключения и назначение клавиш.
 - **Вид → Оформление** — тёмная тема. В разделе «Вид» также настраиваются индикаторы раскладки.
 - **Исключения** — добавление программ из запущенных процессов, по файлу `.exe` или по имени.
-- **Сниппеты и автозамена** — подстановка фрагментов текста и автоматическое исправление слов по словарю. Для автозамены включите сниппеты и нажмите «Применить». Сохраните [AS_dict.txt](https://raw.githubusercontent.com/KirillShchetinnikov/text-switcher/main/AS_dict.txt) рядом с `TextSwitcher.ini`, затем включите автозамену и примените настройки.
+- **Сниппеты и автозамена** — подстановка фрагментов текста и автоматическое исправление слов по словарю. Включите сниппеты и нажмите «Применить». Затем включите автозамену, нажмите «Обновить словарь» и подтвердите скачивание. После загрузки нажмите «Применить». Для ручной установки сохраните [AS_dict.txt](https://raw.githubusercontent.com/KirillShchetinnikov/text-switcher/main/AS_dict.txt) рядом с `TextSwitcher.ini`.
 
 ### Горячие клавиши по умолчанию
 
@@ -38,7 +38,7 @@ Text Switcher — переключатель раскладок для Windows. 
 
 ## Сборка для разработки
 
-Запустите [скрипт сборки](Mahou/build-run.cmd). Он собирает и запускает `TextSwitcher.Dev.exe` из папки `Mahou/bin/Dev_AnyCPU/`. У Dev-сборки отдельный профиль в папке `Profile` рядом с exe и фиолетовый значок в трее. Её можно запускать одновременно с основной версией. Чтобы один и тот же ввод не обрабатывался дважды, приостановите одну из версий через её меню в трее.
+Запустите [скрипт сборки](text-switcher/build-run.cmd). Он собирает и запускает `TextSwitcher.Dev.exe` из папки `text-switcher/bin/Dev_AnyCPU/`. У Dev-сборки отдельный профиль в папке `Profile` рядом с exe и фиолетовый значок в трее. Её можно запускать одновременно с основной версией. Чтобы один и тот же ввод не обрабатывался дважды, приостановите одну из версий через её меню в трее.
 
 ## Проект
 
@@ -71,7 +71,7 @@ Settings are stored in `TextSwitcher.ini` beside the executable or in `%AppData%
 - **Layouts** — choose the layouts to switch between and assign keys.
 - **Appearance → Theme** — dark theme. The Appearance section also lets you configure layout indicators.
 - **Excluded** — add applications from running processes, by selecting an `.exe` file, or by entering a name.
-- **Snippets and auto switch** — expand text snippets and correct words using a dictionary. To use auto switch, enable Snippets and click Apply. Save [AS_dict.txt](https://raw.githubusercontent.com/KirillShchetinnikov/text-switcher/main/AS_dict.txt) beside `TextSwitcher.ini`, then enable Auto switch and apply your settings.
+- **Snippets and auto switch** — expand text snippets and correct words using a dictionary. Enable Snippets and click Apply. Then enable Auto switch, click Update auto-switch dictionary, and confirm the download. Click Apply after the download finishes. To install the dictionary manually, save [AS_dict.txt](https://raw.githubusercontent.com/KirillShchetinnikov/text-switcher/main/AS_dict.txt) beside `TextSwitcher.ini`.
 
 #### Default shortcuts
 
@@ -88,7 +88,7 @@ You can change these shortcuts under **Hotkeys**.
 
 ### Developer build
 
-Run the [developer build script](Mahou/build-run.cmd). It builds and launches `TextSwitcher.Dev.exe` from `Mahou/bin/Dev_AnyCPU/`. The developer build uses a separate `Profile` folder next to the executable and a purple tray icon. It can run alongside the main build. To avoid handling the same input twice, pause one of them from its tray menu.
+Run the [developer build script](text-switcher/build-run.cmd). It builds and launches `TextSwitcher.Dev.exe` from `text-switcher/bin/Dev_AnyCPU/`. The developer build uses a separate `Profile` folder next to the executable and a purple tray icon. It can run alongside the main build. To avoid handling the same input twice, pause one of them from its tray menu.
 
 ### Project
 

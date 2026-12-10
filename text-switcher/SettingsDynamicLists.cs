@@ -1,0 +1,251 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
+using Keys = System.Windows.Forms.Keys;
+
+namespace Mahou {
+	public partial class MahouUI {
+		sealed class RuleRow {
+			internal readonly TextBox Rule = new TextBox { Width = 208 };
+			internal readonly CheckBox Snippets = new CheckBox();
+			internal readonly CheckBox AutoSwitch = new CheckBox();
+		}
+
+		sealed class TranslationRow {
+			internal readonly ComboBox From = new ComboBox { Width = 170 };
+			internal readonly ComboBox To = new ComboBox { Width = 170 };
+			internal string OriginalFrom;
+			internal string OriginalTo;
+
+			internal string Source { get { return LanguageCode(From, OriginalFrom); } }
+			internal string Destination { get { return LanguageCode(To, OriginalTo); } }
+
+			static string LanguageCode(ComboBox combo, string original) {
+				return combo.SelectedIndex < 0 ? original : TranslatePanel.GTLangsSh[combo.SelectedIndex];
+			}
+		}
+
+		sealed class SpecificKey {
+			internal int Key;
+			internal string Modifiers, Layout;
+		}
+
+		sealed class SpecificKeyRow {
+			internal readonly TextBox Shortcut = new TextBox { Width = 155, IsReadOnly = true };
+			internal readonly SettingsToggle Win = new SettingsToggle { Text = "Win" };
+			internal readonly ComboBox Layout = new ComboBox { Width = 182 };
+			internal int Key;
+			internal string Modifiers, OriginalLayout;
+
+			internal string LayoutName { get { return Layout.SelectedItem as string ?? OriginalLayout; } }
+
+			internal SpecificKey Read() {
+				var modifiers = String.Join(" + ", Modifiers.Split(new[] { " + " }, StringSplitOptions.RemoveEmptyEntries)
+					.Where(mod => !String.Equals(mod.Trim(), "Win", StringComparison.OrdinalIgnoreCase)));
+				if (Win.IsOn) modifiers = modifiers.Length == 0 ? "Win" : modifiers + " + Win";
+				return new SpecificKey { Key = Key, Modifiers = modifiers, Layout = LayoutName };
+			}
+		}
+
+		readonly List<RuleRow> ruleRows = new List<RuleRow>();
+		readonly List<TranslationRow> translationRows = new List<TranslationRow>();
+		readonly List<SpecificKeyRow> specificKeyRows = new List<SpecificKeyRow>();
+		readonly List<SpecificKey> activeSpecificKeys = new List<SpecificKey>();
+
+		void SaveNCRSets() {
+			var rows = ruleRows.Select((row, index) => String.Join("\0", "set_" + (index + 1), row.Rule.Text,
+				(row.Snippets.IsChecked == true).ToString(), (row.AutoSwitch.IsChecked == true).ToString())).ToArray();
+			MMain.MyConfs.Write("Snippets", "NCRSets", rows.Length == 0 ? "set_0" : String.Join("\0", rows));
+		}
+
+		void LoadNCRSets() {
+			ruleRows.Clear();
+			pan_NoConvertRules.Children.Clear();
+			var rules = new List<KMHook.NCR>();
+			var raw = MMain.MyConfs.Read("Snippets", "NCRSets");
+			if (raw != "set_0") {
+				foreach (string item in raw.Split(new[] { "\0set_" }, StringSplitOptions.RemoveEmptyEntries)) {
+					var fields = item.Split('\0');
+					if (fields.Length != 4) continue;
+					bool snippets, autoSwitch;
+					bool.TryParse(fields[2], out snippets);
+					bool.TryParse(fields[3], out autoSwitch);
+					AddRule(fields[1], snippets, autoSwitch);
+					rules.Add(new KMHook.NCR { rule = fields[1], isnip = snippets, iauto = autoSwitch });
+				}
+			}
+			KMHook.NCRules = rules.ToArray();
+			RefreshDynamicCounts();
+		}
+
+		void AddRule(string rule, bool snippets, bool autoSwitch) {
+			var row = new RuleRow();
+			row.Rule.Text = rule;
+			row.Snippets.Content = MMain.Lang[Languages.Element.tab_Snippets];
+			row.Snippets.IsChecked = snippets;
+			row.AutoSwitch.Content = MMain.Lang[Languages.Element.tab_AutoSwitch];
+			row.AutoSwitch.IsChecked = autoSwitch;
+			AutomationProperties.SetLabeledBy(row.Rule, lbl_NCR);
+			ruleRows.Add(row);
+			pan_NoConvertRules.Children.Add(Row(row.Rule, row.Snippets, row.AutoSwitch));
+		}
+
+		void Btn_NCR_AddClick(object sender, EventArgs e) {
+			AddRule("^[A-Z]+$", false, false);
+			RefreshDynamicCounts();
+		}
+
+		void Btn_NCR_SubClick(object sender, EventArgs e) {
+			RemoveLastRow(ruleRows, pan_NoConvertRules);
+		}
+
+		static IEnumerable<string[]> ReadSettingsRows(string raw, int columns) {
+			return raw.Split(new[] { '|' }, StringSplitOptions.RemoveEmptyEntries)
+				.Select(row => row.Split('/')).Where(fields => fields.Length == columns).Take(99);
+		}
+
+		void SaveTrSets() {
+			var rows = translationRows.Select((row, index) => String.Join("/", "set_" + (index + 1), row.Source, row.Destination));
+			MMain.MyConfs.Write("TranslatePanel", "LanguageSets",
+				translationRows.Count == 0 ? "set_0" : String.Join("|", rows));
+		}
+
+		void LoadTrSetsValues() {
+			translationRows.Clear();
+			pan_TrSets.Children.Clear();
+			var applied = new Dictionary<string, string>();
+			foreach (var fields in ReadSettingsRows(MMain.MyConfs.Read("TranslatePanel", "LanguageSets"), 3)) {
+				AddTranslation(fields[1], fields[2]);
+				applied["cbb_fr" + translationRows.Count] = fields[1];
+				applied["cbb_to" + translationRows.Count] = fields[2];
+			}
+			TrSetsValues = applied;
+			RefreshDynamicCounts();
+		}
+
+		void AddTranslation(string source, string destination) {
+			bool ru = MMain.Lang == Languages.Russian;
+			var row = new TranslationRow { OriginalFrom = source, OriginalTo = destination };
+			SettingsControls.AddItems(row.From, TranslatePanel.GTLangs);
+			SettingsControls.AddItems(row.To, TranslatePanel.GTLangs);
+			row.From.SelectedIndex = Array.IndexOf(TranslatePanel.GTLangsSh, source);
+			row.To.SelectedIndex = Array.IndexOf(TranslatePanel.GTLangsSh, destination);
+			var from = new TextBlock { Text = ru ? "С языка" : "From" };
+			var to = new TextBlock { Text = ru ? "На язык" : "To" };
+			LabelFor(from, row.From);
+			LabelFor(to, row.To);
+			translationRows.Add(row);
+			pan_TrSets.Children.Add(Row(new TextBlock { Text = translationRows.Count.ToString() },
+				from, row.From, to, row.To));
+		}
+
+		void Btn_TrAddSetClick(object sender, EventArgs e) {
+			if (translationRows.Count >= 99) return;
+			AddTranslation(TranslatePanel.GTLangsSh[0], TranslatePanel.GTLangsSh[0]);
+			RefreshDynamicCounts();
+		}
+
+		void Btn_TrSubSetClick(object sender, EventArgs e) {
+			RemoveLastRow(translationRows, pan_TrSets);
+		}
+
+		void SaveSpecificKeySets() {
+			var rows = specificKeyRows.Select((row, index) => {
+				var assignment = row.Read();
+				return String.Join("/", "set_" + (index + 1), assignment.Key == 0 ? "" : assignment.Key.ToString(),
+					assignment.Modifiers, assignment.Layout);
+			});
+			MMain.MyConfs.Write("Layouts", "SpecificKeySets", specificKeyRows.Count == 0 ? "set_0" : String.Join("|", rows));
+		}
+
+		void LoadSpecKeySetsValues() {
+			specificKeyRows.Clear();
+			pan_KeySets.Children.Clear();
+			activeSpecificKeys.Clear();
+			foreach (var fields in ReadSettingsRows(MMain.MyConfs.Read("Layouts", "SpecificKeySets"), 4)) {
+				int key;
+				Int32.TryParse(fields[1], out key);
+				string layout = fields[3];
+				if (layout == Languages.English[Languages.Element.SwitchBetween] || layout == Languages.Russian[Languages.Element.SwitchBetween])
+					layout = MMain.Lang[Languages.Element.SwitchBetween];
+				var assignment = new SpecificKey { Key = key, Modifiers = fields[2], Layout = layout };
+				activeSpecificKeys.Add(assignment);
+				AddSpecificKey(assignment);
+			}
+			RefreshDynamicCounts();
+		}
+
+		void AddSpecificKey(SpecificKey assignment) {
+			var row = new SpecificKeyRow { Key = assignment.Key, Modifiers = assignment.Modifiers, OriginalLayout = assignment.Layout };
+			row.Win.IsOn = assignment.Modifiers.Contains("Win");
+			row.Shortcut.Text = HotkeyReadable(assignment.Modifiers, (Keys)assignment.Key, true);
+			row.Shortcut.PreviewKeyDown += (_, e) => {
+				if (SettingsControls.IsTabNavigation(e)) return;
+				var key = SettingsControls.CaptureKey(e);
+				if (key.KeyCode == Keys.Back && key.Modifiers == Keys.None) {
+					row.Key = 0;
+					row.Modifiers = row.Shortcut.Text = "";
+				} else {
+					row.Key = (int)key.KeyCode;
+					row.Modifiers = key.Modifiers.ToString().Replace(",", " +");
+					row.Shortcut.Text = HotkeyReadable(key.Modifiers.ToString(), key.KeyCode);
+				}
+				e.Handled = true;
+			};
+			AutomationProperties.SetLabeledBy(row.Shortcut, lbl_KeysType);
+			AutomationProperties.SetLabeledBy(row.Layout, lbl_LayoutNum1);
+			specificKeyRows.Add(row);
+			FillKeyOptions(row);
+			pan_KeySets.Children.Add(Row(new TextBlock { Text = specificKeyRows.Count.ToString() },
+				row.Shortcut, row.Win, new TextBlock { Text = "→" }, row.Layout));
+		}
+
+		void FillKeyOptions(SpecificKeyRow row) {
+			row.OriginalLayout = row.LayoutName;
+			row.Layout.Items.Clear();
+			row.Layout.Items.Add(MMain.Lang[Languages.Element.SwitchBetween]);
+			SettingsControls.AddItems(row.Layout, MMain.lcnmid);
+			row.Layout.SelectedIndex = row.Layout.Items.IndexOf(row.OriginalLayout);
+		}
+
+		void RefreshSpecificKeyOptions() {
+			foreach (var row in specificKeyRows) FillKeyOptions(row);
+		}
+
+		void Btn_AddSetClick(object sender, EventArgs e) {
+			if (specificKeyRows.Count >= 99) return;
+			AddSpecificKey(new SpecificKey { Modifiers = "", Layout = "" });
+			RefreshDynamicCounts();
+		}
+
+		void Btn_SubSetClick(object sender, EventArgs e) {
+			RemoveLastRow(specificKeyRows, pan_KeySets);
+		}
+
+		void RemoveLastRow<T>(List<T> rows, StackPanel panel) {
+			if (rows.Count == 0) return;
+			int index = rows.Count - 1;
+			rows.RemoveAt(index);
+			panel.Children.RemoveAt(index);
+			RefreshDynamicCounts();
+		}
+
+		void RefreshDynamicCounts() {
+			lbl_NCRCount.Text = "#" + ruleRows.Count;
+			lbl_TrSetsCount.Text = "#" + translationRows.Count;
+			lbl_SetsCount.Text = "#" + specificKeyRows.Count;
+		}
+
+		void Cbb_SpecKeysTypeSelectedIndexChanged(object sender, EventArgs e) {
+			bool legacy = cbb_SpecKeysType.SelectedIndex == 0;
+			var old = legacy ? Visibility.Visible : Visibility.Collapsed;
+			var modern = legacy ? Visibility.Collapsed : Visibility.Visible;
+			lbl_Arrow1.Visibility = lbl_Arrow2.Visibility = lbl_Arrow3.Visibility = lbl_Arrow4.Visibility =
+				grb_Layouts.Visibility = grb_Keys.Visibility = old;
+			lbl_SetsCount.Visibility = pan_KeySets.Visibility = btn_SubSet.Visibility = btn_AddSet.Visibility = modern;
+		}
+	}
+}

@@ -53,9 +53,9 @@ namespace Mahou {
 		/// <summary> Created for faster check if program is excluded, when checkin too many times(in hooks, timers etc.). </summary>
 		static readonly object programExclusionLock = new object();
 		static ProgramExclusions programExclusions = ProgramExclusions.Read("");
-		static readonly Dictionary<IntPtr, bool> conversionExclusions = new Dictionary<IntPtr, bool>();
-		static readonly Dictionary<IntPtr, bool> autoSwitchExclusions = new Dictionary<IntPtr, bool>();
-		static readonly Dictionary<IntPtr, bool> snippetExclusions = new Dictionary<IntPtr, bool>();
+		static IntPtr cachedExclusionWindow;
+		static uint cachedExclusionPid;
+		static ExcludedFeatures cachedExclusions;
 		public static Stopwatch pif = new Stopwatch();
 		public static List<IntPtr> ConHost_HWNDs = new List<IntPtr>();
 		public static string[] snipps = new []{ "textswitcher", "mahou", "eml" };
@@ -621,7 +621,11 @@ namespace Mahou {
 			}
 			#endregion
 			#region Snippets
-			if (MahouUI.SnippetsEnabled && !ExcludedProgram(true, hwnd)) {
+			var textExclusions = MahouUI.SnippetsEnabled ? GetProgramExclusions(hwnd) : ExcludedFeatures.None;
+			bool allowSnippets = MahouUI.SnippetsEnabled && (textExclusions & ExcludedFeatures.Snippets) == 0;
+			bool allowAutoSwitch = MahouUI.SnippetsEnabled && MahouUI.AutoSwitchEnabled &&
+				(textExclusions & ExcludedFeatures.AutoSwitch) == 0;
+			if (allowSnippets || allowAutoSwitch) {
 				if (printable && printable_mod && down) {
 					if (sym == '\0') sym = getSym(vkCode);
 					c_snip.Add(sym);
@@ -630,9 +634,9 @@ namespace Mahou {
 				}
 				var seKey = Keys.Space;
 				bool asls = false;
-				if (MMain.mahou.SnippetsExpandType == "Tab")
+				if (allowSnippets && MMain.mahou.SnippetsExpandType == "Tab")
 					seKey = Keys.F14;
-				else if (MMain.mahou.SnippetsExpandType != "Space") {
+				else if (allowSnippets && MMain.mahou.SnippetsExpandType != "Space") {
 					seKey = Keys.F20;
 				}
 				if (Key == seKey || seKey == Keys.F14 || seKey == Keys.F20)
@@ -649,7 +653,7 @@ namespace Mahou {
 					var matched = false;
 					Debug.WriteLine("Snip " + snip + ", last: " + last_snip);
 					var NCRule = CheckNCS(snip);
-					if (Key == seKey) {
+					if (allowSnippets && Key == seKey) {
 						if (NCRule.rule == "\0" || (NCRule.rule != "\0" && !NCRule.isnip)) {
 	//						if (seKeyDown == Keys.None) {
 				            	matched = CheckSnippet(snip);
@@ -674,7 +678,7 @@ namespace Mahou {
 						}
 					}
 					bool IGN = false;
-					if (MahouUI.AutoSwitchEnabled && !ExcludedProgram(false, hwnd, true)) {
+					if (allowAutoSwitch) {
 						IGN = ((AS_IGN_BACK && was_back) || (AS_IGN_DEL && was_del) || (AS_IGN_LS && was_ls));
 						if (IGN) { Logging.Log(()=>"[AS] > Ignore AutoSwitch by: B/D/LS: " + was_back + "/"+was_del+"/"+was_ls); }
 						Debug.WriteLine("Ignore AutoSwitch by: B/D/LS: " + was_back + "/"+was_del+"/"+was_ls);
@@ -721,6 +725,8 @@ namespace Mahou {
 							last_snip = snip;
 						else
 							lsnip_noset--;
+						if (!allowSnippets)
+							c_snip.Clear();
 					}
 					if (Key == Keys.Space && (seKey == Keys.F14 || seKey == Keys.F20))
 						c_snip.Clear();
@@ -803,7 +809,7 @@ namespace Mahou {
 				ClearWord(true, true, true, "Mouse click", true, AS_IGN_RULES.Contains("M"));
 			}
 			if (MMain.mahou != null) {
-				if (WinAPI.GetForegroundWindow() == MMain.mahou.Handle) {
+				if (WinAPI.GetForegroundWindow() == MMain.mahou.SettingsHandle) {
 					if (MSG == (ushort)WinAPI.RawMouseButtons.MiddleUp) {
 						try {
 							var c = WinAPI.WindowFromPoint(Cursor.Position);
@@ -1038,13 +1044,7 @@ namespace Mahou {
 						ChangeToLayout(hwnd, MahouUI.GlobalLayout);
 			       	 }, 100);
 				}
-			if (ExcludedProgram(false, hwnd)) {
-				Logging.Log(()=>"[WinCh-HK] Disabled win-hotkeys.");
-				MMain.mahou.UnregisterHotkeys(0, true);
-			} else if (MahouUI.ENABLED) {
-				Logging.Log(()=>"[WinCh-HK] Enabled win-hotkeys.");
-				MMain.mahou.RegisterHotkeys();
-			}
+			MMain.mahou.RegisterHotkeys(hwnd);
 		}
 		#endregion
 		#region Functions/Struct
@@ -2220,66 +2220,72 @@ namespace Mahou {
 				return false;
 			return false;
 		}
-		public static bool OverlayExcluded(string excluded) {
+		internal static bool OverlayExcluded() {
+			ProgramExclusions rules;
+			lock (programExclusionLock)
+				rules = programExclusions;
+			if (!rules.HasOverlay)
+				return false;
+
 			var processes = Process.GetProcesses();
-			string _checked = "";
-			foreach (var p in processes) {
-				_checked += p.ProcessName;
-				var excl = excluded.ToLower().Split('|');
-				foreach (var e in excl) {
-					if (e.Replace(".exe","") == p.ProcessName.ToLower()) {
-						Debug.WriteLine("Checked processes" + _checked);
-						return true;
+			try {
+				foreach (var process in processes) {
+					try {
+						if ((rules.ForProcess(process.ProcessName) & ExcludedFeatures.Overlay) != 0)
+							return true;
+					} catch (InvalidOperationException) {
+						// The process may exit while its name is being read.
+					} catch (System.ComponentModel.Win32Exception) {
+						// Windows may restrict information about a particular process.
 					}
 				}
+				return false;
+			} finally {
+				foreach (var process in processes)
+					process.Dispose();
 			}
-			Debug.WriteLine("Checked processes" + _checked);
-			return false;
 		}
 		internal static void ApplyProgramExclusions(ProgramExclusions programs) {
 			lock (programExclusionLock) {
 				programExclusions = programs;
-				conversionExclusions.Clear();
-				autoSwitchExclusions.Clear();
-				snippetExclusions.Clear();
+				cachedExclusionWindow = IntPtr.Zero;
 			}
 		}
 
-		public static bool ExcludedProgram(bool onlysnip = false, IntPtr hwnd = default(IntPtr), bool onlyas = false) {
-			if (MMain.mahou == null) return false;
+		internal static bool IsProgramExcluded(ExcludedFeatures feature, IntPtr hwnd = default(IntPtr)) {
+			return (GetProgramExclusions(hwnd) & feature) != 0;
+		}
+
+		internal static ExcludedFeatures GetProgramExclusions(IntPtr hwnd = default(IntPtr)) {
 			lock (programExclusionLock) {
-				var extra = onlyas ? MahouUI.onlyAutoSwitchExcluded : onlysnip ? MahouUI.onlySnippetsExcluded : "";
-				if (programExclusions.IsEmpty && String.IsNullOrEmpty(extra))
-					return false;
+				if (programExclusions.IsEmpty)
+					return ExcludedFeatures.None;
 				if (hwnd == IntPtr.Zero)
 					hwnd = WinAPI.GetForegroundWindow();
-
-				var cache = onlyas ? autoSwitchExclusions : onlysnip ? snippetExclusions : conversionExclusions;
-				bool excluded;
-				if (cache.TryGetValue(hwnd, out excluded))
-					return excluded;
 
 				uint pid;
 				WinAPI.GetWindowThreadProcessId(hwnd, out pid);
 				if (pid == 0)
-					return false;
+					return ExcludedFeatures.None;
+				if (hwnd == cachedExclusionWindow && pid == cachedExclusionPid)
+					return cachedExclusions;
+
 				try {
 					string processName;
 					using (var process = Process.GetProcessById((int)pid))
 						processName = process.ProcessName;
-					excluded = programExclusions.Matches(processName) ||
-						(!String.IsNullOrEmpty(extra) && extra.Split('|').Contains(processName.ToLower() + ".exe"));
-					cache[hwnd] = excluded;
-					return excluded;
+					cachedExclusions = programExclusions.ForProcess(processName);
+					cachedExclusionWindow = hwnd;
+					cachedExclusionPid = pid;
+					return cachedExclusions;
 				} catch (ArgumentException) {
 					// The process may exit before its name can be read.
-					return false;
 				} catch (System.ComponentModel.Win32Exception error) {
 					Logging.Log(() => "[EXCL] Cannot read process " + pid + ": " + error.Message, 1);
-					return false;
 				} catch (InvalidOperationException) {
-					return false;
+					// The process information is no longer available.
 				}
+				return ExcludedFeatures.None;
 			}
 		}
 		public static void ResetPersistentTimer() {
@@ -2336,7 +2342,7 @@ namespace Mahou {
 					skip_spec_keys = 0;
 				return;
 			}
-			if (!MahouUI.ChangeLayoutInExcluded && ExcludedProgram()) return;
+			if (IsProgramExcluded(ExcludedFeatures.LayoutKeys)) return;
 			if ((MSG != WinAPI.WM_KEYUP && MSG != WinAPI.WM_SYSKEYUP && vkCode != 240)) return;
 			for (int i = 1; i!=5; i++) {
 	       		var specificKey = (int)typeof(MahouUI).GetField("Key"+i).GetValue(MMain.mahou);
@@ -3221,7 +3227,7 @@ namespace Mahou {
 			Locales.IfLessThan2();
 			string ClipStr = "";
 			// Backup & Restore feature, now only text supported...
-			if (MMain.MahouActive() && MMain.mahou.ActiveControl is TextBox)
+			if (MMain.MahouActive() && MMain.mahou.SettingsEditorHasFocus)
 				return (MMain.mahou.ActiveControl as TextBox).SelectedText;
 			//Logging.Log(()=>"Taking backup of clipboard text if possible.");
 			if (MahouUI.ClipBackOnlyText) {

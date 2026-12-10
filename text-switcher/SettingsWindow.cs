@@ -1,166 +1,368 @@
-﻿using System;
-using System.Drawing;
-using System.Windows.Forms;
+using System;
+using System.Reflection;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Documents;
+using System.Windows.Forms.Integration;
+using System.Windows.Input;
+using System.Windows.Interop;
+using System.Windows.Media;
+using WpfWindow = System.Windows.Window;
 
 namespace Mahou {
 	public partial class MahouUI {
-		readonly Color settingsAccent = Color.FromArgb(0, 95, 184);
+		WpfWindow settingsWindow;
+		SettingsPage[] settingsPages;
 		ListBox settingsSections;
-		Label sectionTitle;
-		Panel pageViewport;
-		Font sectionIcons;
+		ContentControl settingsPageHost;
+		TextBlock sectionTitle;
+		TextBlock[] sectionLabels;
+		TextBlock[] shortcutBadges;
+		bool disposingSettingsWindow;
+		bool capturingSnippetExpansion;
+		internal IntPtr SettingsHandle { get; private set; }
+
 		readonly string[] sectionGlyphs = {
 			"\uE713", "\uE765", "\uE72E", "\uE790", "\uE823", "\uE8D0", "\uE8A5", "\uE895",
 			"\uE92E", "\uE767", "\uE8A1", "\uE774", "\uE72C", "\uE777", "\uE946"
 		};
 
-		int SettingsPx(int value) {
-			return (int)Math.Round(value * Font.Height / 15.0);
-		}
-
 		void BuildSettingsWindow() {
-			SuspendLayout();
-			int sidebar = SettingsPx(198);
-			int margin = SettingsPx(18);
-			ClientSize = new Size(sidebar + SettingsPx(646), SettingsPx(540));
-			settingsSections = new ListBox {
-				BorderStyle = BorderStyle.None, IntegralHeight = false, TabIndex = 0,
-				DrawMode = DrawMode.OwnerDrawFixed, ItemHeight = SettingsPx(29),
-				DisplayMember = "Text", AccessibleName = Text,
-				Bounds = new Rectangle(SettingsPx(8), margin, sidebar - SettingsPx(16), ClientSize.Height - SettingsPx(70))
+			var workArea = SystemParameters.WorkArea;
+			settingsWindow = new WpfWindow {
+				Title = Text, FontFamily = new FontFamily("Segoe UI"), FontSize = 13,
+				Icon = Imaging.CreateBitmapSourceFromHIcon(TrayIcon.WindowImage.Handle, Int32Rect.Empty,
+					System.Windows.Media.Imaging.BitmapSizeOptions.FromEmptyOptions()),
+				Width = Math.Min(1080, workArea.Width), Height = Math.Min(700, workArea.Height),
+				MinWidth = Math.Min(720, workArea.Width), MinHeight = Math.Min(410, workArea.Height),
+				UseLayoutRounding = true, SnapsToDevicePixels = true, WindowStartupLocation = WindowStartupLocation.CenterScreen
 			};
-			Controls.Add(settingsSections);
-			sectionIcons = new Font("Segoe MDL2 Assets", 10);
-			settingsSections.Disposed += delegate { sectionIcons.Dispose(); };
-			sectionTitle = new Label {
-				AutoEllipsis = true, Font = new Font(Font.FontFamily, 17, FontStyle.Bold),
-				Location = new Point(sidebar + margin, margin), Size = new Size(SettingsPx(555), SettingsPx(39))
+			string assembly = Assembly.GetExecutingAssembly().GetName().Name;
+			settingsWindow.Resources.MergedDictionaries.Add(new ResourceDictionary {
+				Source = new Uri("/" + assembly + ";component/SettingsStyles.xaml", UriKind.Relative)
+			});
+			settingsWindow.SetResourceReference(Control.BackgroundProperty, "Canvas");
+			settingsWindow.SetResourceReference(Control.ForegroundProperty, "Text");
+			settingsWindow.SourceInitialized += (_, __) => {
+				SettingsHandle = new WindowInteropHelper(settingsWindow).Handle;
+				ApplySettingsTitleBar();
 			};
-			Controls.Add(sectionTitle);
-			pageViewport = new Panel {
-				TabIndex = 1, Bounds = new Rectangle(sidebar + margin, SettingsPx(66), SettingsPx(610), SettingsPx(410))
+			settingsWindow.Activated += MahouUIActivated;
+			settingsWindow.Deactivated += MahouUIDeactivate;
+			settingsWindow.Closing += (_, e) => {
+				if (disposingSettingsWindow) return;
+				e.Cancel = true;
+				settingsWindow.Dispatcher.BeginInvoke(new Action(() => {
+					if (SettingsVisible) Btn_CancelClick(settingsWindow, EventArgs.Empty);
+				}));
 			};
-			Controls.Add(pageViewport);
-			pageViewport.Controls.Add(tabs);
-			// Clip the native tab strip. TabPages retain keyboard traversal and selection events.
-			Rectangle display = tabs.DisplayRectangle;
-			tabs.SetBounds(-display.Left, -display.Top, pageViewport.Width + tabs.Width - display.Width,
-				pageViewport.Height + tabs.Height - display.Height);
-			// The designer page supplies controls that BuildSettingsContent moves into other sections.
-			tabs.TabPages.Remove(tab_Hidden);
-			foreach (TabPage page in tabs.TabPages) {
-				settingsSections.Items.Add(page);
-				page.TextChanged += delegate { RefreshSectionTitle(); };
-			}
-			settingsSections.DrawItem += DrawSection;
-			settingsSections.SelectedIndexChanged += delegate {
-				if (settingsSections.SelectedIndex >= 0) tabs.SelectedIndex = settingsSections.SelectedIndex;
+			ElementHost.EnableModelessKeyboardInterop(settingsWindow);
+			SystemParameters.StaticPropertyChanged += SettingsSystemThemeChanged;
+			Disposed += (_, __) => {
+				SystemParameters.StaticPropertyChanged -= SettingsSystemThemeChanged;
+				disposingSettingsWindow = true;
+				settingsWindow.Close();
+				SettingsHandle = IntPtr.Zero;
 			};
-			tabs.SelectedIndexChanged += delegate { RefreshSectionTitle(); };
-			RefreshSectionTitle();
-			Button[] buttons = { btn_OK, btn_Cancel, btn_Apply };
-			for (int i = 0; i < buttons.Length; i++) {
-				Button button = buttons[i];
-				button.SetBounds(ClientSize.Width - margin - SettingsPx(306 - i * 104),
-					ClientSize.Height - SettingsPx(46), SettingsPx(98), SettingsPx(32));
-				button.FlatStyle = FlatStyle.Flat;
-				button.TabIndex = 2 + i;
-			}
-			lsb_Hotkeys.IntegralHeight = false;
-			lsb_Hotkeys.SetBounds(0, 0, pageViewport.Width, SettingsPx(250));
-			lsb_Hotkeys.DrawMode = DrawMode.OwnerDrawFixed;
-			lsb_Hotkeys.ItemHeight = SettingsPx(32);
-			lsb_Hotkeys.BorderStyle = BorderStyle.None;
-			lsb_Hotkeys.DrawItem += DrawShortcut;
-			grb_Hotkey.SetBounds(0, SettingsPx(256), pageViewport.Width, SettingsPx(146));
-			chk_HotKeyEnabled.Location = new Point(margin, SettingsPx(23));
-			chk_DoubleHotkey.Location = new Point(margin, SettingsPx(50));
-			chk_WinInHotKey.Location = new Point(margin, SettingsPx(88));
-			txt_Hotkey.SetBounds(SettingsPx(72), SettingsPx(86), SettingsPx(175), SettingsPx(26));
-			lbl_HotkeyHelp.SetBounds(SettingsPx(262), SettingsPx(23), SettingsPx(283), SettingsPx(114));
+
+			settingsPages = new[] { tab_functions, tab_layouts, tab_persistent, tab_appearence,
+				tab_timings, tab_excluded, tab_snippets, tab_autoswitch, tab_hotkeys, tab_sounds,
+				tab_LangPanel, tab_translator, tab_sync, tab_updates, tab_about };
 			BuildSettingsContent();
+
+			var layout = new Grid();
+			layout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(200) });
+			layout.ColumnDefinitions.Add(new ColumnDefinition());
+			layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+			layout.RowDefinitions.Add(new RowDefinition());
+			layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+			settingsSections = new ListBox {
+				Margin = new Thickness(8, 14, 8, 12), BorderThickness = new Thickness(0),
+				Background = Brushes.Transparent, ItemTemplate = null
+			};
+			AutomationProperties.SetName(settingsSections, settingsWindow.Title);
+			sectionLabels = new TextBlock[settingsPages.Length];
+			for (int index = 0; index < settingsPages.Length; index++) {
+				var glyph = new TextBlock { Text = sectionGlyphs[index], FontSize = 15,
+					FontFamily = new FontFamily("Segoe MDL2 Assets"), VerticalAlignment = VerticalAlignment.Center,
+					Margin = new Thickness(0, 0, 10, 0) };
+				DockPanel.SetDock(glyph, System.Windows.Controls.Dock.Left);
+				var title = new TextBlock { TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
+				sectionLabels[index] = title;
+				var row = new DockPanel();
+				row.Children.Add(glyph);
+				row.Children.Add(title);
+				settingsSections.Items.Add(new ListBoxItem { Content = row });
+			}
+			var sidebar = new Border { Child = settingsSections, BorderThickness = new Thickness(0, 0, 1, 0) };
+			sidebar.SetResourceReference(Border.BackgroundProperty, "Sidebar");
+			sidebar.SetResourceReference(Border.BorderBrushProperty, "Border");
+			Grid.SetRowSpan(sidebar, 3);
+			layout.Children.Add(sidebar);
+			sectionTitle = new TextBlock { FontSize = 24, FontWeight = FontWeights.SemiBold,
+				TextWrapping = TextWrapping.Wrap, Margin = new Thickness(20, 15, 20, 12) };
+			AutomationProperties.SetAutomationId(sectionTitle, "SettingsSectionTitle");
+			Grid.SetColumn(sectionTitle, 1);
+			layout.Children.Add(sectionTitle);
+			settingsPageHost = new ContentControl {
+				Margin = new Thickness(20, 0, 10, 0), IsTabStop = false,
+				HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Stretch
+			};
+			Grid.SetColumn(settingsPageHost, 1);
+			Grid.SetRow(settingsPageHost, 1);
+			layout.Children.Add(settingsPageHost);
+
+			var actions = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+			btn_OK.SetResourceReference(FrameworkElement.StyleProperty, "SettingsPrimary");
+			foreach (var button in new[] { btn_OK, btn_Cancel, btn_Apply }) {
+				button.Margin = new Thickness(8, 0, 0, 0);
+				actions.Children.Add(button);
+			}
+			var footer = new Border { Child = actions, Padding = new Thickness(16, 11, 20, 11),
+				BorderThickness = new Thickness(0, 1, 0, 0) };
+			footer.SetResourceReference(Border.BorderBrushProperty, "Border");
+			Grid.SetColumn(footer, 1);
+			Grid.SetRow(footer, 2);
+			layout.Children.Add(footer);
+			settingsWindow.Content = layout;
+
+			settingsSections.SelectionChanged += (_, e) => {
+				if (e.Source != settingsSections || settingsSections.SelectedIndex < 0) return;
+				var page = CurrentSettingsPage;
+				settingsPageHost.Content = page;
+				sectionTitle.Text = page.Text;
+				if (settingsWindow.IsActive) MahouUIActivated(settingsWindow, EventArgs.Empty);
+			};
+			settingsSections.SelectedIndex = 0;
+			RefreshContentHeadings();
 			ApplySettingsColors();
-			ResumeLayout(true);
 		}
 
-		void RefreshSectionTitle() {
-			if (tabs.SelectedTab == null) return;
-			sectionTitle.Text = tabs.SelectedTab.Text;
-			settingsSections.SelectedIndex = tabs.SelectedIndex;
-			settingsSections.Invalidate();
+		SettingsPage CurrentSettingsPage {
+			get {
+				return settingsSections == null || settingsSections.SelectedIndex < 0
+					? null : settingsPages[settingsSections.SelectedIndex];
+			}
+		}
+
+		void SelectSettingsPage(SettingsPage page) {
+			settingsSections.SelectedIndex = Array.IndexOf(settingsPages, page);
+			settingsSections.ScrollIntoView(settingsSections.SelectedItem);
+		}
+
+		void RefreshSettingsNavigation(bool russian) {
+			if (settingsPages == null) return;
+			for (int index = 0; index < settingsPages.Length; index++) {
+				var page = settingsPages[index];
+				page.Translate(russian);
+				sectionLabels[index].Text = page.Text;
+				AutomationProperties.SetName((ListBoxItem)settingsSections.Items[index], page.Text);
+			}
+			sectionTitle.Text = CurrentSettingsPage.Text;
+		}
+
+		void SetShortcutNames(string[] names) {
+			shortcutBadges = null;
+			lsb_Hotkeys.Items.Clear();
+			lsb_Hotkeys.ItemTemplate = null;
+			shortcutBadges = new TextBlock[names.Length];
+			for (int index = 0; index < names.Length; index++) {
+				var badgeText = new TextBlock { VerticalAlignment = VerticalAlignment.Center };
+				shortcutBadges[index] = badgeText;
+				var badge = new Border { Child = badgeText, Padding = new Thickness(8, 2, 8, 2),
+					Margin = new Thickness(10, 0, 0, 0), CornerRadius = new CornerRadius(5), BorderThickness = new Thickness(1) };
+				badge.SetResourceReference(Border.BackgroundProperty, "Field");
+				badge.SetResourceReference(Border.BorderBrushProperty, "Border");
+				DockPanel.SetDock(badge, System.Windows.Controls.Dock.Right);
+				var row = new DockPanel();
+				row.Children.Add(badge);
+				row.Children.Add(new TextBlock { Text = names[index], TextWrapping = TextWrapping.Wrap,
+					VerticalAlignment = VerticalAlignment.Center });
+				var item = new ListBoxItem { Content = row };
+				AutomationProperties.SetName(item, names[index]);
+				lsb_Hotkeys.Items.Add(item);
+			}
+			RefreshShortcutBadges();
+		}
+
+		void RefreshShortcutBadges() {
+			if (shortcutBadges == null) return;
+			for (int index = 0; index < shortcutBadges.Length; index++) {
+				var badge = shortcutBadges[index];
+				ReadHotkey(index, (enabled, twice, mods, key) => {
+					mods = mods ?? "";
+					string keys = HotkeyReadable(mods, (System.Windows.Forms.Keys)key, true, twice, false);
+					if (mods.Contains("Win")) keys = keys.Length == 0 ? "Win" : "Win + " + keys;
+					badge.Text = keys.Length == 0 ? "—" : keys;
+					badge.SetResourceReference(TextElement.ForegroundProperty, enabled ? "Text" : "Muted");
+					AutomationProperties.SetHelpText((ListBoxItem)lsb_Hotkeys.Items[index], badge.Text);
+				});
+			}
+		}
+
+		void SettingsSystemThemeChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e) {
+			if (e.PropertyName != "HighContrast") return;
+			settingsWindow.Dispatcher.BeginInvoke(new Action(ApplySettingsColors));
 		}
 
 		void ApplySettingsColors() {
-			if (settingsSections == null) return;
-			bool dark = Hchk_DARK.Checked;
-			Color surface = dark ? Color.FromArgb(49, 52, 56) : SystemColors.Window;
-			Color ink = dark ? Color.WhiteSmoke : SystemColors.WindowText;
-			BackColor = surface;
-			ForeColor = ink;
-			settingsSections.BackColor = dark ? Color.FromArgb(39, 42, 46) : Color.FromArgb(243, 245, 248);
-			settingsSections.ForeColor = ink;
-			foreach (TabPage page in tabs.TabPages) {
-				page.UseVisualStyleBackColor = false;
-				page.BackColor = dark ? Color.FromArgb(38, 41, 46) : Color.FromArgb(245, 247, 250);
-				page.ForeColor = ink;
-				StyleSettingsChildren(page);
-			}
-			foreach (Button button in new [] { btn_OK, btn_Cancel, btn_Apply }) {
-				button.BackColor = button == btn_OK ? settingsAccent : surface;
-				button.ForeColor = button == btn_OK ? Color.White : ink;
-				button.FlatAppearance.BorderColor = button == btn_OK ? settingsAccent : SystemColors.ControlDark;
-			}
-			Invalidate(true);
+			if (settingsWindow == null || disposingSettingsWindow) return;
+			var palette = new SettingsPalette(Hchk_DARK.IsOn);
+			var colors = settingsWindow.Resources;
+			colors["Canvas"] = SettingsControls.Brush(palette.Canvas);
+			colors["Sidebar"] = SettingsControls.Brush(palette.Sidebar);
+			colors["Surface"] = SettingsControls.Brush(palette.Surface);
+			colors["Field"] = SettingsControls.Brush(palette.Field);
+			colors["Text"] = SettingsControls.Brush(palette.Text);
+			colors["Muted"] = SettingsControls.Brush(palette.Muted);
+			colors["Border"] = SettingsControls.Brush(palette.Border);
+			colors["Outline"] = SettingsControls.Brush(palette.Outline);
+			colors["Accent"] = SettingsControls.Brush(palette.Accent);
+			colors["OnAccent"] = SettingsControls.Brush(palette.OnAccent);
+			colors["Selection"] = SettingsControls.Brush(palette.Selection);
+			colors["Hover"] = SettingsControls.Brush(palette.Hover);
+			colors["Pressed"] = SettingsControls.Brush(palette.Pressed);
+			colors["Warning"] = SettingsControls.Brush(palette.Warning);
+			colors["InteractionText"] = SettingsControls.Brush(palette.HighContrast ? palette.OnAccent : palette.Text);
+			colors["Link"] = SettingsControls.Brush(palette.HighContrast ? System.Drawing.SystemColors.HotTrack : palette.Accent);
+			colors["ScrollTrack"] = SettingsControls.Brush(palette.Canvas);
+			ApplySettingsTitleBar();
 		}
 
-		Color RowColor(bool selected, Color normal) {
-			if (!selected) return normal;
-			return Hchk_DARK.Checked ? Color.FromArgb(47, 74, 101) : Color.FromArgb(224, 238, 251);
+		void ApplySettingsTitleBar() {
+			if (SettingsHandle == IntPtr.Zero) return;
+			int dark = Hchk_DARK.IsOn && !SystemParameters.HighContrast ? 1 : 0;
+			WinAPI.DwmSetWindowAttribute(SettingsHandle, WinAPI.DWMWA_USE_IMMERSIVE_DARK_MODE, ref dark, sizeof(int));
 		}
 
-		void DrawSection(object sender, DrawItemEventArgs e) {
-			if (e.Index < 0 || e.Index >= settingsSections.Items.Count) return;
-			bool selected = e.Index == settingsSections.SelectedIndex;
-			using (var fill = new SolidBrush(RowColor(selected, settingsSections.BackColor)))
-				e.Graphics.FillRectangle(fill, e.Bounds);
-			if (selected) {
-				using (var accent = new SolidBrush(settingsAccent))
-					e.Graphics.FillRectangle(accent, e.Bounds.Left, e.Bounds.Top + SettingsPx(5), SettingsPx(3), e.Bounds.Height - SettingsPx(10));
+		bool SettingsVisible { get { return settingsWindow != null && settingsWindow.IsVisible; } }
+
+		void SetSettingsVisible(bool visible) {
+			if (settingsWindow == null || disposingSettingsWindow || visible == SettingsVisible) return;
+			Logging.Log(() => Program.DisplayName + " window visibility changed to [" + visible + "].");
+			if (visible) {
+				settingsWindow.Show();
+				if (settingsWindow.WindowState == System.Windows.WindowState.Minimized)
+					settingsWindow.WindowState = System.Windows.WindowState.Normal;
+				settingsWindow.Activate();
+				WinAPI.SetForegroundWindow(SettingsHandle);
+			} else {
+				settingsWindow.Hide();
 			}
-			var row = Rectangle.Inflate(e.Bounds, -SettingsPx(12), 0);
-			if (sectionIcons.Name == "Segoe MDL2 Assets" && e.Index < sectionGlyphs.Length) {
-				TextRenderer.DrawText(e.Graphics, sectionGlyphs[e.Index], sectionIcons, row, selected ? settingsAccent : ForeColor,
-					TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
-				row.X += SettingsPx(24);
-				row.Width -= SettingsPx(24);
-			}
-			TextRenderer.DrawText(e.Graphics, ((TabPage)settingsSections.Items[e.Index]).Text, Font, row, ForeColor,
-				TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
-			e.DrawFocusRectangle();
+			if (MMain.mahou != null && ENABLED) KMHook.ClearModifiers();
+			icon.CheckShHi(visible);
+			Memory.Flush();
 		}
 
-		void DrawShortcut(object sender, DrawItemEventArgs e) {
-			if (e.Index < 0 || e.Index >= lsb_Hotkeys.Items.Count) return;
-			var row = e.Bounds;
-			using (var fill = new SolidBrush(RowColor(e.Index == lsb_Hotkeys.SelectedIndex, lsb_Hotkeys.BackColor)))
-				e.Graphics.FillRectangle(fill, row);
-			e.Graphics.DrawLine(SystemPens.ControlLight, row.Left, row.Bottom - 1, row.Right, row.Bottom - 1);
-			var label = Rectangle.Inflate(row, -SettingsPx(8), 0);
-			label.Width -= SettingsPx(178);
-			var flags = TextFormatFlags.SingleLine | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix;
-			TextRenderer.DrawText(e.Graphics, lsb_Hotkeys.Items[e.Index].ToString(), Font, label, ForeColor, flags);
-			ReadHotkey(e.Index, delegate(bool enabled, bool twice, string mods, int key) {
-				mods = mods ?? "";
-				string keys = HotkeyReadable(mods, (Keys)key, true, twice, false);
-				if (mods.Contains("Win")) keys = keys.Length == 0 ? "Win" : "Win + " + keys;
-				if (keys.Length == 0) keys = "—";
-				int width = Math.Min(SettingsPx(170), TextRenderer.MeasureText(keys, Font).Width + SettingsPx(12));
-				var badge = new Rectangle(label.Right + SettingsPx(6), row.Top + SettingsPx(4), width, row.Height - SettingsPx(9));
-				e.Graphics.DrawRectangle(SystemPens.ControlDark, badge);
-				TextRenderer.DrawText(e.Graphics, keys, Font, badge, enabled ? ForeColor : SystemColors.GrayText,
-					flags | TextFormatFlags.HorizontalCenter);
-			});
-			e.DrawFocusRectangle();
+		internal bool SettingsEditorHasFocus {
+			get {
+				var focused = System.Windows.Input.Keyboard.FocusedElement;
+				return focused is TextBoxBase || focused is PasswordBox;
+			}
+		}
+
+		string ReadSnippetExpansionKey() {
+			string item = cbb_SnippetExpandKeys.Items.Count > 2 ? cbb_SnippetExpandKeys.Items[2] as string : null;
+			return item != null && item.StartsWith("*[", StringComparison.Ordinal) && item.EndsWith("]", StringComparison.Ordinal)
+				? item.Substring(2, item.Length - 3) : SnippetsExpKeyOther;
+		}
+
+		void Cbb_SnippetExpandKeysSelectedIndexChanged(object sender, SelectionChangedEventArgs e) {
+			if (configs_loading || capturingSnippetExpansion || cbb_SnippetExpandKeys.SelectedIndex != 2) return;
+			var previous = e.RemovedItems.Count > 0 ? e.RemovedItems[0] : null;
+			cbb_SnippetExpandKeys.IsDropDownOpen = false;
+			var shortcut = CaptureSnippetExpansionKey();
+			configs_loading = true;
+			try {
+				if (shortcut != null) {
+					cbb_SnippetExpandKeys.Items[2] = "*[" + shortcut + "]";
+					cbb_SnippetExpandKeys.SelectedIndex = 2;
+				} else {
+					cbb_SnippetExpandKeys.SelectedItem = previous;
+				}
+			} finally {
+				configs_loading = false;
+			}
+		}
+
+		string CaptureSnippetExpansionKey() {
+			bool ru = MMain.Lang == Languages.Russian;
+			var dialog = new WpfWindow {
+				Owner = settingsWindow, Title = MMain.Lang[Languages.Element.SnippetsExpandKey],
+				Width = 390, SizeToContent = SizeToContent.Height, ResizeMode = ResizeMode.NoResize,
+				WindowStartupLocation = WindowStartupLocation.CenterOwner, ShowInTaskbar = false,
+				FontFamily = settingsWindow.FontFamily, FontSize = settingsWindow.FontSize
+			};
+			dialog.Resources.MergedDictionaries.Add(settingsWindow.Resources);
+			dialog.SetResourceReference(Control.BackgroundProperty, "Canvas");
+			dialog.SetResourceReference(Control.ForegroundProperty, "Text");
+			var prompt = new TextBlock { Text = ru ? "Нажмите сочетание клавиш" : "Press a key combination",
+				Margin = new Thickness(0, 0, 0, 10), TextWrapping = TextWrapping.Wrap };
+			var chord = new TextBlock { Text = "—", FontSize = 17, TextWrapping = TextWrapping.Wrap, Focusable = true,
+				Margin = new Thickness(0, 0, 0, 12) };
+			var cancel = new Button { Content = btn_Cancel.Text, MinWidth = 98, HorizontalAlignment = HorizontalAlignment.Right };
+			cancel.Click += (_, __) => dialog.DialogResult = false;
+			var body = new StackPanel { Margin = new Thickness(16) };
+			body.Children.Add(prompt);
+			body.Children.Add(chord);
+			body.Children.Add(cancel);
+			dialog.Content = body;
+			dialog.Loaded += (_, __) => chord.Focus();
+
+			string result = null;
+			var captured = System.Windows.Forms.Keys.None;
+			dialog.PreviewKeyDown += (_, e) => {
+				if (SettingsControls.IsTabNavigation(e) || (cancel.IsKeyboardFocused && (e.Key == Key.Enter || e.Key == Key.Space))) return;
+				var key = SettingsControls.CaptureKey(e).KeyCode;
+				string mods = KMHook.GetModsStr(Keyboard.IsKeyDown(Key.LeftCtrl), Keyboard.IsKeyDown(Key.RightCtrl),
+					Keyboard.IsKeyDown(Key.LeftShift), Keyboard.IsKeyDown(Key.RightShift),
+					Keyboard.IsKeyDown(Key.LeftAlt), Keyboard.IsKeyDown(Key.RightAlt),
+					Keyboard.IsKeyDown(Key.LWin), Keyboard.IsKeyDown(Key.RWin));
+				switch (key) {
+					case System.Windows.Forms.Keys.LControlKey:
+					case System.Windows.Forms.Keys.RControlKey:
+					case System.Windows.Forms.Keys.LShiftKey:
+					case System.Windows.Forms.Keys.RShiftKey:
+					case System.Windows.Forms.Keys.LMenu:
+					case System.Windows.Forms.Keys.RMenu:
+					case System.Windows.Forms.Keys.ControlKey:
+					case System.Windows.Forms.Keys.ShiftKey:
+					case System.Windows.Forms.Keys.Menu:
+					case System.Windows.Forms.Keys.LWin:
+					case System.Windows.Forms.Keys.RWin:
+					case System.Windows.Forms.Keys.None:
+						if (result == null) chord.Text = mods;
+						break;
+					default:
+						captured = key;
+						chord.Text = result = mods + key;
+						break;
+				}
+				e.Handled = true;
+			};
+			dialog.PreviewKeyUp += (_, e) => {
+				if (result != null && SettingsControls.CaptureKey(e).KeyCode == captured) dialog.DialogResult = true;
+			};
+			capturingSnippetExpansion = true;
+			UnregisterHotkeys();
+			try {
+				return dialog.ShowDialog() == true ? result : null;
+			} finally {
+				capturingSnippetExpansion = false;
+				RegisterHotkeys();
+			}
+		}
+
+		sealed class SettingsWindowOwner : System.Windows.Forms.IWin32Window {
+			public IntPtr Handle { get; private set; }
+			internal SettingsWindowOwner(IntPtr handle) { Handle = handle; }
+		}
+
+		System.Windows.Forms.IWin32Window SettingsOwner {
+			get { return SettingsVisible ? (System.Windows.Forms.IWin32Window)new SettingsWindowOwner(SettingsHandle) : this; }
 		}
 	}
 }
