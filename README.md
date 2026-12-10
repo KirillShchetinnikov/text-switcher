@@ -10,11 +10,11 @@ Text Switcher — переключатель раскладок для Windows. 
 
 1. Скачайте [TextSwitcher.zip](https://github.com/KirillShchetinnikov/text-switcher/releases/latest/download/TextSwitcher.zip).
 2. Распакуйте весь архив в папку, где у вас есть права на запись.
-3. Запустите `TextSwitcher.exe`. В архиве версии 3.0.0 основной файл ещё называется `Mahou.exe`. Открыть настройки можно через значок в трее или сочетанием <kbd>Win</kbd>+<kbd>Alt</kbd>+<kbd>M</kbd>.
+3. Запустите `TextSwitcher.exe`. Открыть настройки можно через значок в трее или сочетанием <kbd>Win</kbd>+<kbd>Alt</kbd>+<kbd>M</kbd>.
 
-Основная версия по умолчанию проверяет обновления при запуске. Для ручной проверки откройте **Обновления → Проверить наличие обновлений**. При переходе с версии 3.0.0 или более ранней на `TextSwitcher.exe` один раз обновитесь вручную. Закройте текущую программу, распакуйте новый архив в ту же папку и запустите новый exe.
+Основная версия по умолчанию проверяет обновления при запуске. Для ручной проверки откройте **Обновления → Проверить наличие обновлений**.
 
-Настройки хранятся в `TextSwitcher.ini` рядом с программой или в `%AppData%\TextSwitcher`, если включено хранение в AppData. При первом запуске Text Switcher скопирует прежний профиль, если новый ещё не создан. Если для старого exe был включён автозапуск, отключите его в прежней версии перед переходом и включите в новой.
+Настройки хранятся в `TextSwitcher.ini` рядом с программой или в `%AppData%\TextSwitcher`, если включено хранение в AppData.
 
 ## Настройки
 
@@ -60,11 +60,11 @@ Requires Windows 10 or 11 and .NET Framework 4.8 or later.
 
 1. Download [TextSwitcher.zip](https://github.com/KirillShchetinnikov/text-switcher/releases/latest/download/TextSwitcher.zip).
 2. Extract the entire archive to a folder you can write to.
-3. Run `TextSwitcher.exe`. In the 3.0.0 archive, the executable is still called `Mahou.exe`. Open Settings from the tray icon or press <kbd>Win</kbd>+<kbd>Alt</kbd>+<kbd>M</kbd>.
+3. Run `TextSwitcher.exe`. Open Settings from the tray icon or press <kbd>Win</kbd>+<kbd>Alt</kbd>+<kbd>M</kbd>.
 
-The main build checks for updates at startup by default. To check manually, open **Updates → Check for updates**. If you are switching from 3.0.0 or earlier to `TextSwitcher.exe`, update manually once. Close the app, extract the new archive into the same folder and run the new executable.
+The main build checks for updates at startup by default. To check manually, open **Updates → Check for updates**.
 
-Settings are stored in `TextSwitcher.ini` beside the executable or in `%AppData%\TextSwitcher` when AppData storage is enabled. On first run, Text Switcher copies the previous profile if a new one does not exist. If the previous executable was configured to start with Windows, disable that setting in the old build before switching and enable it in the new build.
+Settings are stored in `TextSwitcher.ini` beside the executable or in `%AppData%\TextSwitcher` when AppData storage is enabled.
 
 ### Settings
 

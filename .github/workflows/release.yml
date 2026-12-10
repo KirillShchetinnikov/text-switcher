@@ -4,12 +4,19 @@ on:
   push:
     tags:
       - 'v[0-9]+.[0-9]+.[0-9]+.[0-9]+'
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Release tag to validate against the assembly version
+        required: true
+        type: string
 
 permissions:
   contents: read
 
 jobs:
   build-jkl:
+    if: github.event_name == 'workflow_dispatch' || !github.event.forced
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -41,13 +48,15 @@ jobs:
           path: jkl-package
       - name: Build and verify the release archive
         shell: pwsh
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
         run: |
           msbuild Mahou/Mahou.csproj /nologo /v:minimal /p:Configuration=Release /p:Platform=AnyCPU /p:DefineConstants=GITHUB_RELEASE
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $appDir = 'Mahou/bin/Release_x86_x64'
           $version = [Reflection.AssemblyName]::GetAssemblyName((Resolve-Path "$appDir/TextSwitcher.exe")).Version
-          if ($env:GITHUB_REF_NAME -cne "v$version") {
-            throw "Release tag $env:GITHUB_REF_NAME does not match assembly version $version."
+          if ($env:RELEASE_TAG -cne "v$version") {
+            throw "Release tag $env:RELEASE_TAG does not match assembly version $version."
           }
           $files = @(
             "$appDir/TextSwitcher.exe", "$appDir/TextSwitcher.exe.config",
@@ -62,6 +71,7 @@ jobs:
           if-no-files-found: error
 
   draft-release:
+    if: github.event_name == 'push'
     runs-on: ubuntu-24.04
     needs: build-app
     permissions:
