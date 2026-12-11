@@ -7,6 +7,13 @@ namespace Mahou {
 	public partial class MahouUI {
 		readonly TextBlock layoutModifierTargetLabel = new TextBlock();
 		readonly SettingsLink originalProjectLink = new SettingsLink();
+		const string TrayMenuSection = "TrayMenu";
+		readonly SettingsToggle showTrayClipboard = new SettingsToggle();
+		readonly SettingsToggle showTrayQuickToggle = new SettingsToggle();
+		readonly SettingsToggle showTrayEnable = new SettingsToggle();
+		readonly SettingsToggle showTrayLayout = new SettingsToggle();
+		readonly SettingsToggle showTrayKeepAwake = new SettingsToggle();
+		readonly SettingsToggle showTrayRestart = new SettingsToggle();
 
 		void BuildSettingsContent() {
 			lbl_AutoStartArrow.Text = "→";
@@ -14,6 +21,9 @@ namespace Mahou {
 				Row(chk_AutoStart, lbl_LinkExist, lbl_TaskExist, lbl_AutoStartArrow, cbb_AutostartType),
 				chk_TrayIcon, Field(lbl_TrayDislpayType, cbb_TrayDislpayType), chk_StartupUpdatesCheck);
 			AutomationProperties.SetLabeledBy(cbb_AutostartType, chk_AutoStart);
+			tab_functions.AddCard("Меню трея", "Tray menu",
+				showTrayClipboard, showTrayQuickToggle, showTrayEnable,
+				showTrayLayout, showTrayKeepAwake, showTrayRestart);
 			tab_functions.AddCard("Преобразование текста", "Text conversion",
 				chk_CSLayoutSwitching, chk_CSLayoutSwitchingPlus, chk_OneLayoutWholeWord, chk_ReSelect,
 				chk_RePress, chk_AddOneSpace, chk_Add1NL);
@@ -213,10 +223,42 @@ namespace Mahou {
 			return scroll;
 		}
 
+		void LoadTrayMenuSettings() {
+			showTrayClipboard.IsOn = ReadTrayMenuSetting("Clipboard");
+			showTrayQuickToggle.IsOn = ReadTrayMenuSetting("QuickToggle");
+			showTrayEnable.IsOn = ReadTrayMenuSetting("ToggleEnabled");
+			showTrayLayout.IsOn = ReadTrayMenuSetting("SwitchLayout");
+			showTrayKeepAwake.IsOn = ReadTrayMenuSetting("KeepAwake");
+			showTrayRestart.IsOn = ReadTrayMenuSetting("Restart");
+			icon.SetMenuVisibility(showTrayClipboard.IsOn, showTrayQuickToggle.IsOn, showTrayEnable.IsOn,
+				showTrayLayout.IsOn, showTrayKeepAwake.IsOn, showTrayRestart.IsOn);
+		}
+
+		static bool ReadTrayMenuSetting(string key) {
+			bool visible;
+			return !Boolean.TryParse(MMain.MyConfs.Read(TrayMenuSection, key), out visible) || visible;
+		}
+
+		void SaveTrayMenuSettings() {
+			var config = MMain.MyConfs;
+			config.Write(TrayMenuSection, "Clipboard", showTrayClipboard.IsOn.ToString());
+			config.Write(TrayMenuSection, "QuickToggle", showTrayQuickToggle.IsOn.ToString());
+			config.Write(TrayMenuSection, "ToggleEnabled", showTrayEnable.IsOn.ToString());
+			config.Write(TrayMenuSection, "SwitchLayout", showTrayLayout.IsOn.ToString());
+			config.Write(TrayMenuSection, "KeepAwake", showTrayKeepAwake.IsOn.ToString());
+			config.Write(TrayMenuSection, "Restart", showTrayRestart.IsOn.ToString());
+		}
+
 		void RefreshContentHeadings() {
 			bool ru = MMain.Lang == Languages.Russian;
 			RefreshAdvancedSettingsLabels();
 			TranslateSleepSettings(ru);
+			showTrayClipboard.Text = ru ? "Буфер обмена" : "Clipboard";
+			showTrayQuickToggle.Text = ru ? "Быстрое переключение" : "Quick toggle";
+			showTrayEnable.Text = ru ? "Включение и выключение Text Switcher" : "Enable or disable Text Switcher";
+			showTrayLayout.Text = ru ? "Переключить раскладку" : "Switch layout";
+			showTrayKeepAwake.Text = ru ? "Удержание сна" : "Keep awake";
+			showTrayRestart.Text = ru ? "Перезапустить" : "Restart";
 			originalProjectLink.Text = ru ? "Оригинальный проект — Mahou от BladeMight" : "Original project — Mahou by BladeMight";
 			SetActionLabel(pctBkpCopy, ru ? "Копировать ID" : "Copy ID");
 			SetActionLabel(pctResPaste, ru ? "Вставить ID" : "Paste ID");

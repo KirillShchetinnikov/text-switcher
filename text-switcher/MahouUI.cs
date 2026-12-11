@@ -1326,6 +1326,7 @@ namespace Mahou {
 				MMain.MyConfs.Write("Sounds", "CustomSound2", txt_CustomSound2.Text);
 				#endregion
 				SaveSleepSettings();
+				SaveTrayMenuSettings();
 				saveHidden();
 				MMain.MyConfs.WriteToDisk();
 				Logging.Log(()=>"All configurations saved.");
@@ -1575,6 +1576,7 @@ namespace Mahou {
 			#region Functions
 			MMain.MyConfs = new Configs();
 			LoadSleepSettings();
+			LoadTrayMenuSettings();
 			AutoStartAsAdmin = MMain.MyConfs.ReadBool("Functions", "AutoStartAsAdmin");
 			chk_AutoStart.IsOn = AutoStartExist(AutoStartAsAdmin);
 			lbl_TaskExist.Visibility = AutoStartExist(true) ? WpfVisibility.Visible : WpfVisibility.Collapsed;

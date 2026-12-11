@@ -129,6 +129,15 @@ namespace Mahou {
             keepAwake.Checked = enabled;
             keepAwake.Text = text;
         }
+        internal void SetMenuVisibility(bool clipboard, bool quickToggle, bool toggleEnabled,
+                                        bool switchLayout, bool showKeepAwake, bool restart) {
+            Clip.Available = clipboard;
+            QuTo.Available = quickToggle;
+            EnDis.Available = toggleEnabled;
+            ChLa.Available = switchLayout;
+            keepAwake.Available = showKeepAwake;
+            Resta.Available = restart;
+        }
         /// <summary>Toggle show tooltip around mouse event handler.</summary>
         void TooltipOnMouseToggle(object sender, EventArgs e) {
             if (TTMouse != null) TTMouse(this, null);
