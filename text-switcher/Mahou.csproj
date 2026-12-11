@@ -152,6 +152,7 @@
   <ItemGroup>
     <Compile Include="Classes\Auray.cs" />
     <Compile Include="Classes\Auri.cs" />
+    <Compile Include="Classes\AutomaticProfileBackup.cs" />
     <Compile Include="Classes\CaretPos.cs" />
     <Compile Include="Classes\DICT.cs" />
     <Compile Include="Classes\GoogleDriveSync.cs" />
@@ -201,6 +202,7 @@
     <Compile Include="GoogleDriveSettings.cs" />
     <Compile Include="SambaSettings.cs" />
     <Compile Include="ProfileArchiveSettings.cs" />
+    <Compile Include="AutomaticBackupSettings.cs" />
     <Compile Include="SettingsSyncActions.cs" />
     <Compile Include="SleepSettings.cs" />
     <Compile Include="SettingsComponents.cs" />

@@ -233,6 +233,7 @@ namespace Mahou
 				Threads.Run(KMHook.ListenKeyboardThread, TaskCreationOptions.LongRunning);
 				mahou.ScheduleStartupUpdateCheck();
 				mahou.InitializeSettingsSync();
+				mahou.InitializeAutomaticBackup();
 				if (updateStage != null) {
 					EventHandler startupComplete = null;
 					startupComplete = (_, __) => {

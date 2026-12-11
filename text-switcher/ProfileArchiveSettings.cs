@@ -19,17 +19,20 @@ namespace Mahou {
 			restoreArchive.Click += async (_, __) => await RestoreProfileArchive();
 			tab_backup.AddCard("ZIP-архив на диске", "ZIP archive on disk",
 				archiveStatus, Row(saveArchive, restoreArchive));
+			BuildAutomaticBackupCard();
 			RefreshArchiveControls();
 		}
 
 		void RefreshArchiveControls() {
 			saveArchive.Text = SyncText("Сохранить ZIP…", "Save ZIP…");
 			restoreArchive.Text = SyncText("Восстановить из ZIP…", "Restore from ZIP…");
-			saveArchive.IsEnabled = restoreArchive.IsEnabled = !profileTransferBusy;
+			saveArchive.IsEnabled = !profileTransferBusy;
+			restoreArchive.IsEnabled = !profileTransferBusy && !automaticBackupBusy;
 			archiveStatus.Text = archiveStatusRu == null ?
 				SyncText("Архив включает сохранённые настройки, сниппеты и словари.",
 					"The archive includes saved settings, snippets, and dictionaries.") :
 				SyncText(archiveStatusRu, archiveStatusEn);
+			RefreshAutomaticBackupControls();
 		}
 
 		void ReportArchiveStatus(string russian, string english) {
@@ -68,7 +71,7 @@ namespace Mahou {
 		}
 
 		async Task RestoreProfileArchive() {
-			if (profileTransferBusy || configs_loading) return;
+			if (profileTransferBusy || automaticBackupBusy || configs_loading) return;
 			SetProfileTransferBusy(true);
 			var path = Configs.filePath;
 			string recovery = null;

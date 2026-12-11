@@ -58,6 +58,8 @@ Text Switcher — переключатель раскладок для Windows. 
 
 Перед восстановлением Text Switcher проверяет целостность архива и сохраняет предыдущий профиль в `%LocalAppData%\TextSwitcher\Backups`. Восстановление заменяет файлы, которые есть в выбранном архиве.
 
+В карточке **Автобэкап на диск** нажмите **Выбрать папку…**. Приложение сохранит первую копию и будет проверять изменения после сохранения настроек, при запуске и каждые пять минут. Новый ZIP с датой в имени создаётся при изменении содержимого профиля. Эти ZIP восстанавливаются кнопкой **Восстановить из ZIP…**.
+
 ## Сборка для разработки
 
 Запустите [скрипт сборки](text-switcher/build-run.cmd). Он собирает и запускает `TextSwitcher.Dev.exe` из папки `text-switcher/bin/Dev_AnyCPU/`. У Dev-сборки отдельный профиль в папке `Profile` рядом с exe и фиолетовый значок в трее. Её можно запускать одновременно с основной версией. Чтобы один и тот же ввод не обрабатывался дважды, приостановите одну из версий через её меню в трее.
@@ -129,6 +131,8 @@ Sync covers hotkeys and text conversion settings. The stable and Dev builds use 
 Open **Settings → Sync and backups → Backups**. Select **Save ZIP…** to write the archive to a folder, or **Restore from ZIP…** to load an existing backup. The archive contains settings, snippets, dictionaries, and the custom menu. Tokens, passwords, and input history are stored outside the archive.
 
 Before restoring, Text Switcher verifies the archive and saves the previous profile under `%LocalAppData%\TextSwitcher\Backups`. Restore replaces the files included in the selected archive.
+
+Under **Automatic backups to disk**, select **Choose folder…**. The app creates the first backup and checks for changes when you save settings, at startup, and every five minutes. It writes a new dated ZIP when the profile contents change. Use **Restore from ZIP…** to restore these archives.
 
 ### Developer build
 

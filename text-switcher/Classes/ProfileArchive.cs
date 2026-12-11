@@ -46,8 +46,12 @@ namespace Mahou {
 			return files;
 		}
 
-		internal static void Write(string path, Dictionary<string, byte[]> files) {
-			var manifest = new Manifest { Version = 1, Files = files.ToDictionary(file => file.Key, file => ProfileFiles.Hash(file.Value)) };
+		internal static Dictionary<string, string> FileHashes(Dictionary<string, byte[]> files) {
+			return files.ToDictionary(file => file.Key, file => ProfileFiles.Hash(file.Value), StringComparer.Ordinal);
+		}
+
+		internal static void Write(string path, Dictionary<string, byte[]> files, Dictionary<string, string> hashes = null) {
+			var manifest = new Manifest { Version = 1, Files = hashes ?? FileHashes(files) };
 			ProfileFiles.WriteAtomic(path, stream => {
 				using (var archive = new ZipArchive(stream, ZipArchiveMode.Create, true)) {
 					WriteEntry(archive, ManifestName, Utf8.GetBytes(ProfileFiles.ToJson(manifest)));

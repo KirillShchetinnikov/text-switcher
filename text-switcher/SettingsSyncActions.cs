@@ -149,6 +149,7 @@ namespace Mahou {
 		void ReloadTransferredSettings() {
 			MMain.MyConfs = new Configs();
 			LoadConfigs();
+			ScheduleAutomaticBackup();
 		}
 
 		bool ConfirmProfileTransfer(string russian, string english) {
