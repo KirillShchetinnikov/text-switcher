@@ -246,15 +246,15 @@ namespace Mahou {
 			BuildGoogleDriveCard();
 			BuildSambaCard();
 			BuildArchiveCard();
-			tab_backup.AddCard("PixelDrain", "PixelDrain", Field(lbl_PDApiKey, txt_PDApiKey, true),
+			tab_pixeldrain.AddCard("Подключение", "Connection", Field(lbl_PDApiKey, txt_PDApiKey, true),
 				Row(lnk_PixelDrainAPIKeyHowto, lnk_PixelDrain));
 			foreach (var toggle in new[] { chk_Mini, chk_andPROXY, chk_Stxt, chk_Htxt, chk_Ttxt, chk_Mmm, chk_ZxZ,
 				chk_rMini, chk_andPROXY2, chk_rStxt, chk_rHtxt, chk_rTtxt, chk_rMmm })
 				toggle.SetResourceReference(FrameworkElement.StyleProperty, typeof(CheckBox));
-			tab_backup.AddExpandableCard("Создать резервную копию", "Create a backup", Group(grb_backup,
+			tab_pixeldrain.AddExpandableCard("Создать резервную копию", "Create a backup", Group(grb_backup,
 				Row(chk_Mini, chk_andPROXY, chk_Stxt, chk_Htxt, chk_Ttxt, chk_Mmm, chk_ZxZ),
 				Field(lbl_backupId, BrowseRow(txt_backupId, pctBkpCopy, btn_backup), true), EditorFrame(txt_backupStatus)));
-			tab_backup.AddExpandableCard("Восстановить из копии", "Restore from backup", Group(grb_restore,
+			tab_pixeldrain.AddExpandableCard("Восстановить из копии", "Restore from backup", Group(grb_restore,
 				Row(chk_rMini, chk_andPROXY2, chk_rStxt, chk_rHtxt, chk_rTtxt, chk_rMmm),
 				Field(lbl_restoreId, BrowseRow(txt_restoreId, pctResPaste, btn_restore), true), EditorFrame(txt_restoreStatus)));
 			LabelFor(lbl_backupId, txt_backupId);

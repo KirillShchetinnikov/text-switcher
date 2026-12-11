@@ -237,6 +237,7 @@ namespace Mahou {
 		private ComboBox cbb_TrayDislpayType;
 		private TextBlock lbl_TrayDislpayType;
 		private SettingsPage tab_backup;
+		private SettingsPage tab_pixeldrain;
 		private GroupBox grb_restore;
 		private SettingsButton btn_restore;
 		private TextBox txt_restoreId;
@@ -613,6 +614,7 @@ namespace Mahou {
 			cbb_TrayDislpayType = new ComboBox() { Width = 190 };
 			lbl_TrayDislpayType = new TextBlock() { Text = "Display in tray:" };
 			tab_backup = new SettingsPage("Резервные копии", "Backups");
+			tab_pixeldrain = new SettingsPage("PixelDrain", "PixelDrain");
 			grb_restore = new GroupBox() { Header = "Restore" };
 			btn_restore = new SettingsButton() { Text = "Restore" };
 			txt_restoreId = new TextBox();
