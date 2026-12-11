@@ -22,8 +22,8 @@ namespace Mahou {
 		readonly TextBox sleepProgram = new TextBox { IsReadOnly = true };
 		readonly SettingsButton pickSleepProcess = new SettingsButton();
 		readonly SettingsButton pickSleepExecutable = new SettingsButton();
+		readonly SettingsButton toggleSleep = new SettingsButton();
 		readonly TextBlock sleepStatus = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 3) };
-		readonly TextBlock sleepHint = new TextBlock { TextWrapping = TextWrapping.Wrap };
 		KeepAwake keepAwake;
 
 		bool SleepInRussian { get { return MMain.Lang == Languages.Russian; } }
@@ -46,14 +46,14 @@ namespace Mahou {
 			sleepMode.SelectedIndex = 0;
 			pickSleepProcess.Click += (_, __) => SetSleepProgram(PickRunningExecutable());
 			pickSleepExecutable.Click += (_, __) => SetSleepProgram(PickExecutable());
+			toggleSleep.Click += (_, __) => ToggleSleepPrevention(fromSettings: true);
 		}
 
 		void BuildSleepSettings() {
 			sleepProgramFields.Children.Add(Field(sleepProgramLabel, sleepProgram, true));
 			sleepProgramFields.Children.Add(Row(pickSleepProcess, pickSleepExecutable));
-			sleepHint.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
 			tab_sleep.AddCard(null, null, Field(sleepModeLabel, sleepMode, true), sleepProgramFields,
-				keepSleepDisplayOn, sleepStatus, sleepHint);
+				keepSleepDisplayOn, sleepStatus, Row(toggleSleep));
 		}
 
 		void SetSleepProgram(string executable) {
@@ -73,7 +73,11 @@ namespace Mahou {
 			SetSleepProgram(config.Read(SleepSection, "Program"));
 			bool displayOn;
 			keepSleepDisplayOn.IsOn = Boolean.TryParse(config.Read(SleepSection, "KeepDisplayOn"), out displayOn) && displayOn;
-			keepAwake.Configure(mode, sleepProgram.Text, keepSleepDisplayOn.IsOn, SleepInRussian
+			ApplySleepSettings();
+		}
+
+		void ApplySleepSettings() {
+			keepAwake.Configure(SelectedSleepMode, sleepProgram.Text, keepSleepDisplayOn.IsOn, SleepInRussian
 				? "Text Switcher — удержание сна включено пользователем" : "Text Switcher — keep awake enabled by the user");
 		}
 
@@ -96,17 +100,16 @@ namespace Mahou {
 			pickSleepProcess.Text = russian ? "Из запущенных" : "From running programs";
 			pickSleepExecutable.Text = russian ? "Выбрать файл .exe" : "Choose an .exe file";
 			keepSleepDisplayOn.Text = russian ? "Оставлять экран включённым" : "Keep the screen on";
-			sleepHint.Text = russian
-				? "Нажмите «Применить» и включите удержание сна через меню значка в трее."
-				: "Click Apply, then turn on keep awake from the tray icon menu.";
 			RefreshSleepStatus();
 		}
 
 		void RefreshSleepStatus() {
 			bool ru = SleepInRussian;
-			if (icon != null) icon.SetKeepAwake(keepAwake.Enabled, keepAwake.Enabled
+			string action = keepAwake.Enabled
 				? (ru ? "Выключить удержание сна" : "Turn keep awake off")
-				: (ru ? "Включить удержание сна" : "Turn keep awake on"));
+				: (ru ? "Включить удержание сна" : "Turn keep awake on");
+			toggleSleep.Text = action;
+			if (icon != null) icon.SetKeepAwake(keepAwake.Enabled, action);
 			if (!keepAwake.Enabled) {
 				sleepStatus.Text = ru ? "Удержание сна выключено" : "Keep awake is off";
 			} else if (!keepAwake.Holding) {
@@ -119,16 +122,31 @@ namespace Mahou {
 			}
 		}
 
-		void ToggleSleepPrevention() {
-			if (keepAwake.Enabled) keepAwake.Stop();
-			else if (keepAwake.CanEnable) keepAwake.Start();
+		void ToggleSleepPrevention(bool fromSettings = false) {
+			if (keepAwake.Enabled) {
+				keepAwake.Stop();
+				return;
+			}
+			if (fromSettings) {
+				if (SelectedSleepMode == KeepAwakeMode.WhileProgramRuns && String.IsNullOrEmpty(sleepProgram.Text)) {
+					ShowSleepNotice(SleepInRussian ? "Выберите программу." : "Choose a program.");
+					pickSleepProcess.Focus();
+					return;
+				}
+				SaveSleepSettings();
+				MMain.MyConfs.WriteToDisk();
+				ApplySleepSettings();
+			}
+			if (keepAwake.CanEnable) keepAwake.Start();
 			else ShowSleepNotice(SleepInRussian
 				? "Выберите программу в разделе «Режим сна» и нажмите «Применить»."
 				: "Choose a program in Sleep settings and click Apply.");
 		}
 
 		void ShowSleepNotice(string message) {
-			icon.trIcon.ShowBalloonTip(5000, tab_sleep.Text, message, Forms.ToolTipIcon.Warning);
+			if (SettingsVisible && CurrentSettingsPage == tab_sleep)
+				System.Windows.MessageBox.Show(settingsWindow, message, tab_sleep.Text, MessageBoxButton.OK, MessageBoxImage.Warning);
+			else icon.trIcon.ShowBalloonTip(5000, tab_sleep.Text, message, Forms.ToolTipIcon.Warning);
 		}
 	}
 }
