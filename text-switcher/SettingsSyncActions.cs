@@ -17,6 +17,7 @@ namespace Mahou {
 			if (IsDisposed) return;
 			RefreshGoogleDriveControls();
 			RefreshSambaControls();
+			RefreshArchiveControls();
 		}
 
 		sealed class SyncSelection {

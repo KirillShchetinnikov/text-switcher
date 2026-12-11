@@ -189,6 +189,7 @@ namespace Mahou {
 
 			BuildGoogleDriveCard();
 			BuildSambaCard();
+			BuildArchiveCard();
 			tab_backup.AddCard("PixelDrain", "PixelDrain", Field(lbl_PDApiKey, txt_PDApiKey, true),
 				Row(lnk_PixelDrainAPIKeyHowto, lnk_PixelDrain));
 			foreach (var toggle in new[] { chk_Mini, chk_andPROXY, chk_Stxt, chk_Htxt, chk_Ttxt, chk_Mmm, chk_ZxZ,

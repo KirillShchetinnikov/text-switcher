@@ -19,8 +19,12 @@ namespace Mahou {
 		}
 
 		internal static string Hash(string value) {
+			return Hash(Encoding.UTF8.GetBytes(value));
+		}
+
+		internal static string Hash(byte[] bytes) {
 			using (var sha = SHA256.Create())
-				return BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(value))).Replace("-", "");
+				return BitConverter.ToString(sha.ComputeHash(bytes)).Replace("-", "");
 		}
 
 		internal static string ToJson(object value) {
@@ -32,9 +36,16 @@ namespace Mahou {
 		}
 
 		internal static void WriteAtomic(string path, byte[] bytes) {
+			WriteAtomic(path, stream => stream.Write(bytes, 0, bytes.Length));
+		}
+
+		internal static void WriteAtomic(string path, Action<Stream> write) {
 			var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
 			try {
-				File.WriteAllBytes(temporary, bytes);
+				using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None)) {
+					write(stream);
+					stream.Flush(true);
+				}
 				if (File.Exists(path)) File.Replace(temporary, path, null);
 				else File.Move(temporary, path);
 			} finally { File.Delete(temporary); }

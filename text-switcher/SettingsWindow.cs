@@ -228,6 +228,7 @@ namespace Mahou {
 				sectionTitle.Text = settingsNavigation[settingsSections.SelectedIndex].Title(russian);
 			RefreshGoogleDriveControls();
 			RefreshSambaControls();
+			RefreshArchiveControls();
 		}
 
 		void SetShortcutNames(string[] names) {

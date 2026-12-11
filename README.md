@@ -52,6 +52,12 @@ Text Switcher — переключатель раскладок для Windows. 
 
 Через папку передаются горячие клавиши и параметры конвертации. Стабильная и Dev-версии используют отдельные подпапки для обмена.
 
+### Резервные копии на диске
+
+Откройте **Настройки → Синхронизация и копии → Резервные копии**. Нажмите **Сохранить ZIP…**, чтобы записать архив в выбранную папку, или **Восстановить из ZIP…**, чтобы загрузить сохранённую копию. В архив входят настройки, сниппеты, словари и пользовательское меню. Токены, пароли и история ввода хранятся отдельно от архива.
+
+Перед восстановлением Text Switcher проверяет целостность архива и сохраняет предыдущий профиль в `%LocalAppData%\TextSwitcher\Backups`. Восстановление заменяет файлы, которые есть в выбранном архиве.
+
 ## Сборка для разработки
 
 Запустите [скрипт сборки](text-switcher/build-run.cmd). Он собирает и запускает `TextSwitcher.Dev.exe` из папки `text-switcher/bin/Dev_AnyCPU/`. У Dev-сборки отдельный профиль в папке `Profile` рядом с exe и фиолетовый значок в трее. Её можно запускать одновременно с основной версией. Чтобы один и тот же ввод не обрабатывался дважды, приостановите одну из версий через её меню в трее.
@@ -117,6 +123,12 @@ Sync covers hotkeys and text conversion settings. Windows DPAPI protects the tok
 3. Select **Sync now** on each PC. Create the shared copy on the first PC and choose which settings to use on the second. If versions conflict, the app keeps both and asks which one to use.
 
 Sync covers hotkeys and text conversion settings. The stable and Dev builds use separate subfolders.
+
+#### Backups on disk
+
+Open **Settings → Sync and backups → Backups**. Select **Save ZIP…** to write the archive to a folder, or **Restore from ZIP…** to load an existing backup. The archive contains settings, snippets, dictionaries, and the custom menu. Tokens, passwords, and input history are stored outside the archive.
+
+Before restoring, Text Switcher verifies the archive and saves the previous profile under `%LocalAppData%\TextSwitcher\Backups`. Restore replaces the files included in the selected archive.
 
 ### Developer build
 
