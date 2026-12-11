@@ -209,6 +209,8 @@ namespace Mahou {
 			if (!MMain.IsDevelopment) DeleteTrash();
 			MMain.MAHOU_HANDLE = Handle;
 			InitializeSettingsFields();
+			persistentLayout1Programs = new PersistentLayoutProgramList(this, grb_PersistentLayout1);
+			persistentLayout2Programs = new PersistentLayoutProgramList(this, grb_PersistentLayout2);
 			InitializeProgramExclusionEditor();
 			InitializeSleepSettings();
 			if (MMain.C_SWITCH) {
@@ -1205,8 +1207,8 @@ namespace Mahou {
 				MMain.MyConfs.Write("PersistentLayout", "ActivateForLayout2", chk_PersistentLayout2Active.IsOn.ToString());
 				MMain.MyConfs.Write("PersistentLayout", "Layout1CheckInterval", nud_PersistentLayout1Interval.Value.ToString());
 				MMain.MyConfs.Write("PersistentLayout", "Layout2CheckInterval", nud_PersistentLayout2Interval.Value.ToString());
-				MMain.MyConfs.Write("PersistentLayout", "Layout1Processes", txt_PersistentLayout1Processes.Text.Replace(Environment.NewLine, "^cr^lf"));
-				MMain.MyConfs.Write("PersistentLayout", "Layout2Processes", txt_PersistentLayout2Processes.Text.Replace(Environment.NewLine, "^cr^lf"));
+				MMain.MyConfs.Write("PersistentLayout", "Layout1Processes", persistentLayout1Programs.Save());
+				MMain.MyConfs.Write("PersistentLayout", "Layout2Processes", persistentLayout2Programs.Save());
 				#endregion
 				#region Appearence
 				MMain.MyConfs.Write("Appearence", "DisplayLangTooltipForMouse", chk_LangTooltipMouse.IsOn.ToString());
@@ -1655,8 +1657,10 @@ namespace Mahou {
 			PersistentLayoutForLayout2 = chk_PersistentLayout2Active.IsOn = MMain.MyConfs.ReadBool("PersistentLayout", "ActivateForLayout2");
 			nud_PersistentLayout1Interval.Value = MMain.MyConfs.ReadInt("PersistentLayout", "Layout1CheckInterval");
 			nud_PersistentLayout2Interval.Value = MMain.MyConfs.ReadInt("PersistentLayout", "Layout2CheckInterval");
-			PersistentLayout1Processes = txt_PersistentLayout1Processes.Text = MMain.MyConfs.Read("PersistentLayout", "Layout1Processes").Replace("^cr^lf", Environment.NewLine);
-			PersistentLayout2Processes = txt_PersistentLayout2Processes.Text = MMain.MyConfs.Read("PersistentLayout", "Layout2Processes").Replace("^cr^lf", Environment.NewLine);
+			PersistentLayout1Processes = MMain.MyConfs.Read("PersistentLayout", "Layout1Processes").Replace("^cr^lf", Environment.NewLine);
+			PersistentLayout2Processes = MMain.MyConfs.Read("PersistentLayout", "Layout2Processes").Replace("^cr^lf", Environment.NewLine);
+			persistentLayout1Programs.Load(PersistentLayout1Processes);
+			persistentLayout2Programs.Load(PersistentLayout2Processes);
 			#endregion
 			#region Appearence
 			LDForMouseOnChange = chk_LangTTMouseOnChange.IsOn = MMain.MyConfs.ReadBool("Appearence", "DisplayLangTooltipForMouseOnChange");
@@ -2124,8 +2128,8 @@ namespace Mahou {
 			chk_ASUsePaste.IsEnabled = lbl_AutoSwitchWordsCount.IsEnabled = btn_UpdateAutoSwitchDictionary.IsEnabled = txt_AutoSwitchDictionary.IsEnabled = chk_AutoSwitchSwitchToGuessLayout.IsEnabled = chk_AutoSwitchSpaceAfter.IsEnabled = chk_AutoSwitch.IsOn;
 			// Persistent Layout tab
 			chk_ChangeLayoutOnlyOnce.IsEnabled = chk_OnlyOnWindowChange.IsOn;
-			txt_PersistentLayout1Processes.IsEnabled = chk_PersistentLayout1Active.IsOn;
-			txt_PersistentLayout2Processes.IsEnabled = chk_PersistentLayout2Active.IsOn;
+			persistentLayout1Programs.Editor.IsEnabled = chk_PersistentLayout1Active.IsOn;
+			persistentLayout2Programs.Editor.IsEnabled = chk_PersistentLayout2Active.IsOn;
 			if (chk_OnlyOnWindowChange.IsOn || !chk_PersistentLayout1Active.IsOn)
 				lbl_PersistentLayout1Interval.IsEnabled = nud_PersistentLayout1Interval.IsEnabled = false;
 			else
@@ -4339,7 +4343,8 @@ namespace Mahou {
 			grb_PersistentLayout1.Header = MMain.Lang[Languages.Element.Layout] + " 1";
 			grb_PersistentLayout2.Header = MMain.Lang[Languages.Element.Layout] + " 2";
 			chk_PersistentLayout1Active.Text = chk_PersistentLayout2Active.Text = MMain.Lang[Languages.Element.ActivatePLFP];
-			pickPersistentLayout1Process.Content = pickPersistentLayout2Process.Content = MMain.Lang[Languages.Element.ExclusionFromProcesses];
+			persistentLayout1Programs.RefreshLabels();
+			persistentLayout2Programs.RefreshLabels();
 			lbl_PersistentLayout1Interval.Text = lbl_PersistentLayout2Interval.Text = MMain.Lang[Languages.Element.CheckInterval];
 			#endregion
 			#region Appearence
@@ -4575,8 +4580,6 @@ namespace Mahou {
 			SettingsControls.SetToolTip(chk_LangTTDiffLayoutColors, MMain.Lang[Languages.Element.TT_LDDifferentAppearence]);
 			SettingsControls.SetToolTip(chk_Snippets, MMain.Lang[Languages.Element.TT_Snippets]);
 			SettingsControls.SetToolTip(excludedProgramsLabel, MMain.Lang[Languages.Element.TT_ExcludedPrograms]);
-			SettingsControls.SetToolTip(txt_PersistentLayout1Processes, MMain.Lang[Languages.Element.TT_PersistentLayout]);
-			SettingsControls.SetToolTip(txt_PersistentLayout2Processes, MMain.Lang[Languages.Element.TT_PersistentLayout]);
 			SettingsControls.SetToolTip(chk_OneLayout, MMain.Lang[Languages.Element.TT_OneLayout]);
 			SettingsControls.SetToolTip(chk_qwertz, MMain.Lang[Languages.Element.TT_QWERTZ]);
 			SettingsControls.SetToolTip(chk_SnippetsSwitchToGuessLayout, MMain.Lang[Languages.Element.TT_SnippetsSwitchToGuessLayout]);

@@ -113,12 +113,10 @@ namespace Mahou {
 		private SettingsNumber nud_PersistentLayout2Interval;
 		private TextBlock lbl_PersistentLayout2Interval;
 		private SettingsToggle chk_PersistentLayout2Active;
-		private TextBox txt_PersistentLayout2Processes;
 		private GroupBox grb_PersistentLayout1;
 		private SettingsNumber nud_PersistentLayout1Interval;
 		private TextBlock lbl_PersistentLayout1Interval;
 		private SettingsToggle chk_PersistentLayout1Active;
-		private TextBox txt_PersistentLayout1Processes;
 		private SettingsToggle chk_LangTTUseFlags;
 		private SettingsToggle chk_MouseTTAlways;
 		private SettingsToggle chk_OneLayout;
@@ -477,12 +475,10 @@ namespace Mahou {
 			nud_PersistentLayout2Interval = new SettingsNumber() { Maximum = 99999 };
 			lbl_PersistentLayout2Interval = new TextBlock() { Text = "Check interval:" };
 			chk_PersistentLayout2Active = new SettingsToggle() { Text = "Activate persistent layout for processes:" };
-			txt_PersistentLayout2Processes = new TextBox() { AcceptsReturn = true, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, TextWrapping = TextWrapping.Wrap, Height = 112 };
 			grb_PersistentLayout1 = new GroupBox() { Header = "Layout 1" };
 			nud_PersistentLayout1Interval = new SettingsNumber() { Maximum = 99999 };
 			lbl_PersistentLayout1Interval = new TextBlock() { Text = "Check interval:" };
 			chk_PersistentLayout1Active = new SettingsToggle() { Text = "Activate persistent layout for processes:" };
-			txt_PersistentLayout1Processes = new TextBox() { AcceptsReturn = true, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, TextWrapping = TextWrapping.Wrap, Height = 112 };
 			chk_LangTTUseFlags = new SettingsToggle() { Text = "Use flags" };
 			chk_MouseTTAlways = new SettingsToggle() { Text = "Always." };
 			chk_OneLayout = new SettingsToggle() { Text = "One layout for all programs" };

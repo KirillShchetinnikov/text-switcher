@@ -16,7 +16,7 @@ namespace Mahou {
 		StackPanel programExclusionEditor;
 		TextBlock excludedProgramsLabel;
 		DataGrid excludedProgramsGrid;
-		Button selectProcessButton, selectExecutableButton, enterProgramButton, removeProgramButton;
+		ProgramPickerButtons exclusionPicker;
 		readonly ObservableCollection<ExclusionRow> excludedPrograms = new ObservableCollection<ExclusionRow>();
 		readonly ExcludedFeatures[] exclusionColumns = {
 			ExcludedFeatures.Conversion, ExcludedFeatures.Hotkeys, ExcludedFeatures.LayoutKeys, ExcludedFeatures.Snippets,
@@ -53,15 +53,7 @@ namespace Mahou {
 
 		void InitializeProgramExclusionEditor() {
 			excludedProgramsLabel = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
-			excludedProgramsGrid = new DataGrid {
-				Height = 235, ItemsSource = excludedPrograms, AutoGenerateColumns = false, IsReadOnly = true,
-				CanUserAddRows = false, CanUserDeleteRows = false, CanUserResizeRows = false, CanUserReorderColumns = false,
-				CanUserSortColumns = false, HeadersVisibility = DataGridHeadersVisibility.Column, RowHeaderWidth = 0,
-				SelectionMode = DataGridSelectionMode.Single, SelectionUnit = DataGridSelectionUnit.FullRow
-			};
-			excludedProgramsGrid.Columns.Add(new DataGridTextColumn {
-				Binding = new Binding("ProgramName"), Width = new DataGridLength(1, DataGridLengthUnitType.Star), MinWidth = 122
-			});
+			excludedProgramsGrid = CreateProgramGrid(excludedPrograms, "ProgramName", 235);
 			foreach (var feature in exclusionColumns) {
 				var checkbox = new FrameworkElementFactory(typeof(CheckBox));
 				checkbox.SetValue(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Center);
@@ -82,24 +74,55 @@ namespace Mahou {
 				});
 			}
 			AutomationProperties.SetLabeledBy(excludedProgramsGrid, excludedProgramsLabel);
-			selectProcessButton = new Button();
-			selectExecutableButton = new Button();
-			enterProgramButton = new Button();
-			removeProgramButton = new Button { IsEnabled = false };
+			exclusionPicker = new ProgramPickerButtons(this, excludedProgramsGrid,
+				executable => AddProgramExclusion(ProgramExclusions.FromExecutableName(executable)), RemoveSelectedProgram);
 			programExclusionEditor = new StackPanel();
 			programExclusionEditor.Children.Add(excludedProgramsLabel);
 			programExclusionEditor.Children.Add(excludedProgramsGrid);
-			programExclusionEditor.Children.Add(Row(selectProcessButton, selectExecutableButton, enterProgramButton, removeProgramButton));
-			selectProcessButton.Click += (_, __) => ChooseRunningProgram();
-			selectExecutableButton.Click += (_, __) => ChooseExecutable();
-			enterProgramButton.Click += (_, __) => EnterProgramName();
-			removeProgramButton.Click += (_, __) => RemoveSelectedProgram();
-			excludedProgramsGrid.SelectionChanged += (_, __) => removeProgramButton.IsEnabled = excludedProgramsGrid.SelectedItem != null;
-			excludedProgramsGrid.PreviewKeyDown += (_, e) => {
-				if (e.Key != Key.Delete) return;
-				RemoveSelectedProgram();
-				e.Handled = true;
+			programExclusionEditor.Children.Add(exclusionPicker.Panel);
+		}
+
+		static DataGrid CreateProgramGrid(System.Collections.IEnumerable programs, string nameBinding, double height) {
+			var grid = new DataGrid {
+				Height = height, ItemsSource = programs, AutoGenerateColumns = false, IsReadOnly = true,
+				CanUserAddRows = false, CanUserDeleteRows = false, CanUserResizeRows = false, CanUserReorderColumns = false,
+				CanUserSortColumns = false, HeadersVisibility = DataGridHeadersVisibility.Column, RowHeaderWidth = 0,
+				SelectionMode = DataGridSelectionMode.Single, SelectionUnit = DataGridSelectionUnit.FullRow
 			};
+			grid.Columns.Add(new DataGridTextColumn {
+				Binding = new Binding(nameBinding), Width = new DataGridLength(1, DataGridLengthUnitType.Star), MinWidth = 122
+			});
+			return grid;
+		}
+
+		sealed class ProgramPickerButtons {
+			readonly Button fromProcesses = new Button();
+			readonly Button fromFile = new Button();
+			readonly Button manual = new Button();
+			readonly Button remove = new Button { IsEnabled = false };
+			internal readonly WrapPanel Panel;
+
+			internal ProgramPickerButtons(MahouUI ui, DataGrid grid, Action<string> addProgram, Action removeProgram) {
+				Panel = Row(fromProcesses, fromFile, manual, remove);
+				fromProcesses.Click += (_, __) => addProgram(ui.PickRunningExecutable());
+				fromFile.Click += (_, __) => addProgram(ui.PickExecutable());
+				manual.Click += (_, __) => addProgram(ui.PickManualExecutable());
+				remove.Click += (_, __) => removeProgram();
+				grid.SelectionChanged += (_, __) => remove.IsEnabled = grid.SelectedItem != null;
+				grid.PreviewKeyDown += (_, e) => {
+					if (e.Key != Key.Delete) return;
+					removeProgram();
+					e.Handled = true;
+				};
+			}
+
+			internal void RefreshLabels() {
+				var lang = MMain.Lang;
+				fromProcesses.Content = lang[Languages.Element.ExclusionFromProcesses];
+				fromFile.Content = lang[Languages.Element.ExclusionFromFile];
+				manual.Content = lang[Languages.Element.ExclusionManual];
+				remove.Content = lang[Languages.Element.ExclusionRemove];
+			}
 		}
 
 		void SelectExclusionCheckBox(object sender, MouseButtonEventArgs e) {
@@ -124,10 +147,7 @@ namespace Mahou {
 			ExclusionHeaderHint(3, Languages.Element.TT_Change1KeyLayoutInExcluded);
 			ExclusionHeaderHint(6, Languages.Element.TT_ExclusionCaret);
 			ExclusionHeaderHint(7, Languages.Element.TT_ExclusionOverlay);
-			selectProcessButton.Content = lang[Languages.Element.ExclusionFromProcesses];
-			selectExecutableButton.Content = lang[Languages.Element.ExclusionFromFile];
-			enterProgramButton.Content = lang[Languages.Element.ExclusionManual];
-			removeProgramButton.Content = lang[Languages.Element.ExclusionRemove];
+			exclusionPicker.RefreshLabels();
 		}
 
 		void ExclusionHeaderHint(int column, Languages.Element hint) {
@@ -217,11 +237,6 @@ namespace Mahou {
 			excludedProgramsGrid.Focus();
 		}
 
-		void ChooseExecutable() {
-			var executable = PickExecutable();
-			if (executable != null) AddProgramExclusion(ProgramExclusions.FromExecutableName(executable));
-		}
-
 		string PickExecutable() {
 			var lang = MMain.Lang;
 			var chooser = new Microsoft.Win32.OpenFileDialog {
@@ -264,11 +279,6 @@ namespace Mahou {
 			}
 			return entries.OrderBy(entry => entry.Name, StringComparer.CurrentCultureIgnoreCase)
 				.ThenBy(entry => entry.Id).ToArray();
-		}
-
-		void ChooseRunningProgram() {
-			var executable = PickRunningExecutable();
-			if (executable != null) AddProgramExclusion(ProgramExclusions.FromExecutableName(executable));
 		}
 
 		string PickRunningExecutable() {
@@ -326,7 +336,7 @@ namespace Mahou {
 				? ((RunningProgram)list.SelectedItem).ExecutableName : null;
 		}
 
-		void EnterProgramName() {
+		string PickManualExecutable() {
 			var lang = MMain.Lang;
 			var label = new TextBlock { Text = lang[Languages.Element.ExclusionProgramName] };
 			var name = new TextBox { Margin = new Thickness(0, 5, 0, 0) };
@@ -338,10 +348,10 @@ namespace Mahou {
 			var dialog = CreateExclusionDialog(lang[Languages.Element.ExclusionManualTitle], 445, 178, fields, out add);
 			add.IsEnabled = false;
 			name.TextChanged += (_, __) => add.IsEnabled = !String.IsNullOrWhiteSpace(name.Text);
-			ProgramExclusions.Entry entry = null;
+			string processName = null;
 			add.Click += (_, __) => {
-				entry = ProgramExclusions.FromExecutableName(name.Text);
-				if (entry != null) dialog.DialogResult = true;
+				processName = ProgramExclusions.GetProcessName(name.Text);
+				if (processName != null) dialog.DialogResult = true;
 				else {
 					System.Windows.MessageBox.Show(dialog, lang[Languages.Element.ExclusionInvalidName], dialog.Title,
 						MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -349,7 +359,7 @@ namespace Mahou {
 				}
 			};
 			dialog.Loaded += (_, __) => name.Focus();
-			if (dialog.ShowDialog() == true) AddProgramExclusion(entry);
+			return dialog.ShowDialog() == true ? processName + ".exe" : null;
 		}
 
 		Window CreateExclusionDialog(string title, double width, double height, UIElement content, out Button add) {

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows;
 using System.Windows.Automation;
@@ -13,8 +14,7 @@ namespace Mahou {
 		readonly SettingsLink autoSwitchSnippetsLink = new SettingsLink();
 		readonly SettingsLink autoSwitchRulesLink = new SettingsLink();
 		readonly SettingsLink originalProjectLink = new SettingsLink();
-		readonly Button pickPersistentLayout1Process = new Button();
-		readonly Button pickPersistentLayout2Process = new Button();
+		PersistentLayoutProgramList persistentLayout1Programs, persistentLayout2Programs;
 		const string TrayMenuSection = "TrayMenu";
 		readonly SettingsToggle showTrayClipboard = new SettingsToggle();
 		readonly SettingsToggle showTrayQuickToggle = new SettingsToggle();
@@ -23,20 +23,59 @@ namespace Mahou {
 		readonly SettingsToggle showTrayKeepAwake = new SettingsToggle();
 		readonly SettingsToggle showTrayRestart = new SettingsToggle();
 
-		WrapPanel PersistentLayoutProcessPicker(Button button, TextBox processes) {
-			button.SetBinding(UIElement.IsEnabledProperty, new Binding("IsEnabled") { Source = processes });
-			button.Click += (_, __) => {
-				var executable = PickRunningExecutable();
+		sealed class PersistentLayoutProgramList {
+			readonly ObservableCollection<string> programs = new ObservableCollection<string>();
+			readonly DataGrid grid;
+			readonly ProgramPickerButtons buttons;
+			internal readonly StackPanel Editor = new StackPanel();
+
+			internal PersistentLayoutProgramList(MahouUI ui, GroupBox layout) {
+				grid = CreateProgramGrid(programs, ".", 160);
+				AutomationProperties.SetLabeledBy(grid, layout);
+				buttons = new ProgramPickerButtons(ui, grid, AddProgram, RemoveProgram);
+				Editor.Children.Add(grid);
+				Editor.Children.Add(buttons.Panel);
+			}
+
+			internal void RefreshLabels() {
+				grid.Columns[0].Header = MMain.Lang[Languages.Element.ExclusionProgramColumn];
+				buttons.RefreshLabels();
+			}
+
+			internal void Load(string text) {
+				var selected = grid.SelectedItem;
+				programs.Clear();
+				foreach (var program in text.Split(new[] { ' ', '\r', '\n', '\t' }, StringSplitOptions.RemoveEmptyEntries)
+					.Distinct(StringComparer.OrdinalIgnoreCase))
+					programs.Add(program);
+				grid.SelectedItem = selected;
+			}
+
+			internal string Save() {
+				return String.Join("^cr^lf", programs);
+			}
+
+			void AddProgram(string executable) {
 				if (executable == null) return;
-				var processName = executable.Replace(' ', '_');
-				var existing = processes.Text.Split(new[] { ' ', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
-				if (existing.Contains(processName, StringComparer.OrdinalIgnoreCase)) return;
-				if (processes.Text.Length > 0 && !processes.Text.EndsWith("\n", StringComparison.Ordinal))
-					processName = Environment.NewLine + processName;
-				processes.AppendText(processName);
-				processes.ScrollToEnd();
-			};
-			return Row(button);
+				// The persistent-layout matcher expects spaces in executable names to be written as underscores.
+				var name = executable.Replace(' ', '_');
+				var row = programs.FirstOrDefault(program => String.Equals(program, name, StringComparison.OrdinalIgnoreCase));
+				if (row == null) {
+					row = name;
+					programs.Add(row);
+				}
+				grid.SelectedItem = row;
+				grid.ScrollIntoView(row);
+				grid.Focus();
+			}
+
+			void RemoveProgram() {
+				int index = grid.SelectedIndex;
+				if (index < 0) return;
+				programs.RemoveAt(index);
+				grid.SelectedIndex = Math.Min(index, programs.Count - 1);
+				grid.Focus();
+			}
 		}
 
 		void BuildSettingsContent() {
@@ -138,13 +177,9 @@ namespace Mahou {
 			tab_persistent.AddCard("Условия переключения", "Switching conditions",
 				chk_OnlyOnWindowChange, chk_ChangeLayoutOnlyOnce);
 			tab_persistent.AddCard(null, null, Group(grb_PersistentLayout1, chk_PersistentLayout1Active,
-				EditorFrame(txt_PersistentLayout1Processes), PersistentLayoutProcessPicker(pickPersistentLayout1Process, txt_PersistentLayout1Processes),
-				Field(lbl_PersistentLayout1Interval, nud_PersistentLayout1Interval)));
+				persistentLayout1Programs.Editor, Field(lbl_PersistentLayout1Interval, nud_PersistentLayout1Interval)));
 			tab_persistent.AddCard(null, null, Group(grb_PersistentLayout2, chk_PersistentLayout2Active,
-				EditorFrame(txt_PersistentLayout2Processes), PersistentLayoutProcessPicker(pickPersistentLayout2Process, txt_PersistentLayout2Processes),
-				Field(lbl_PersistentLayout2Interval, nud_PersistentLayout2Interval)));
-			AutomationProperties.SetLabeledBy(txt_PersistentLayout1Processes, grb_PersistentLayout1);
-			AutomationProperties.SetLabeledBy(txt_PersistentLayout2Processes, grb_PersistentLayout2);
+				persistentLayout2Programs.Editor, Field(lbl_PersistentLayout2Interval, nud_PersistentLayout2Interval)));
 
 			tab_indicators.AddCard("Индикатор раскладки", "Layout indicator", chk_LangTooltipMouse, chk_LangTooltipCaret);
 			tab_indicators.AddCard("Языковая панель", "Language panel", chk_DisplayLangPanel);
