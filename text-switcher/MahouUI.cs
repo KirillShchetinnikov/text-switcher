@@ -4339,6 +4339,7 @@ namespace Mahou {
 			grb_PersistentLayout1.Header = MMain.Lang[Languages.Element.Layout] + " 1";
 			grb_PersistentLayout2.Header = MMain.Lang[Languages.Element.Layout] + " 2";
 			chk_PersistentLayout1Active.Text = chk_PersistentLayout2Active.Text = MMain.Lang[Languages.Element.ActivatePLFP];
+			pickPersistentLayout1Process.Content = pickPersistentLayout2Process.Content = MMain.Lang[Languages.Element.ExclusionFromProcesses];
 			lbl_PersistentLayout1Interval.Text = lbl_PersistentLayout2Interval.Text = MMain.Lang[Languages.Element.CheckInterval];
 			#endregion
 			#region Appearence
