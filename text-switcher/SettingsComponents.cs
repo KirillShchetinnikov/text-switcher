@@ -4,7 +4,7 @@ using System.Windows.Forms;
 
 namespace Mahou {
 	public partial class MahouUI {
-		sealed class SettingsPalette {
+		internal sealed class SettingsPalette {
 			public readonly bool HighContrast = SystemInformation.HighContrast;
 			public readonly Color Canvas, Sidebar, Surface, Field, Border, Outline, Text, Muted;
 			public readonly Color Accent, OnAccent, Selection, Hover, Pressed, Warning;

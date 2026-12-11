@@ -64,6 +64,7 @@ namespace Mahou {
        		TTMouse, TTCaret, EnableSound;
         public NotifyIcon trIcon;
         ContextMenuStrip cMenu;
+        readonly Font menuFont = new Font("Segoe UI", Math.Max(10f, SystemFonts.MenuFont.SizeInPoints));
         ToolStripMenuItem Exi, ShHi, EnDis, Resta, ChLa, QuTo, keepAwake;
         internal event EventHandler KeepAwakeToggled;
         // Switch Between Layouts, Tooltip on mouse
@@ -102,10 +103,9 @@ namespace Mahou {
             cMenu.Items.Add(EnDis);
             cMenu.Items.Add(ChLa);
             cMenu.Items.Add(keepAwake);
+            cMenu.Items.Add(new ToolStripSeparator());
             cMenu.Items.Add(Resta);
             cMenu.Items.Add(Exi);
-            cMenu.BackColor = System.Drawing.SystemColors.Control;
-            cMenu.RenderMode = ToolStripRenderMode.System;
             trIcon.Text = Program.DisplayName;
             trIcon.ContextMenuStrip = cMenu;
             trIcon.MouseClick += (_,__) => { if (__.Button == MouseButtons.Left) MLBAction(_,__); };
@@ -114,6 +114,7 @@ namespace Mahou {
         public void Dispose() {
             trIcon.Dispose();
             cMenu.Dispose();
+            menuFont.Dispose();
             if (layoutImage != null) {
                 layoutImage.Dispose();
                 layoutImage = null;
@@ -137,6 +138,22 @@ namespace Mahou {
             ChLa.Available = switchLayout;
             keepAwake.Available = showKeepAwake;
             Resta.Available = restart;
+        }
+        internal void SetMenuTheme(MahouUI.SettingsPalette palette) {
+            var renderer = palette.HighContrast ? null : new TrayMenuRenderer(palette);
+            foreach (var menu in new ToolStripDropDown[] { cMenu, Clip.DropDown, QuTo.DropDown }) {
+                if (palette.HighContrast) {
+                    menu.RenderMode = ToolStripRenderMode.System;
+                    menu.ResetBackColor();
+                    menu.ResetForeColor();
+                    menu.ResetFont();
+                } else {
+                    menu.Renderer = renderer;
+                    menu.BackColor = palette.Surface;
+                    menu.ForeColor = palette.Text;
+                    menu.Font = menuFont;
+                }
+            }
         }
         /// <summary>Toggle show tooltip around mouse event handler.</summary>
         void TooltipOnMouseToggle(object sender, EventArgs e) {

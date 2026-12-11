@@ -212,6 +212,7 @@ namespace Mahou {
 		void ApplySettingsColors() {
 			if (settingsWindow == null || disposingSettingsWindow) return;
 			var palette = new SettingsPalette(Hchk_DARK.IsOn);
+			if (icon != null) icon.SetMenuTheme(palette);
 			var colors = settingsWindow.Resources;
 			colors["Canvas"] = SettingsControls.Brush(palette.Canvas);
 			colors["Sidebar"] = SettingsControls.Brush(palette.Sidebar);

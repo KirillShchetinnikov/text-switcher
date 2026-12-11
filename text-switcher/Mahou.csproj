@@ -172,6 +172,7 @@
     <Compile Include="Classes\ProfileFiles.cs" />
     <Compile Include="Classes\Threads.cs" />
     <Compile Include="Classes\TrayIcon.cs" />
+    <Compile Include="Classes\TrayMenuRenderer.cs" />
     <Compile Include="Classes\KeepAwake.cs" />
     <Compile Include="Classes\Configs.cs" />
     <Compile Include="Classes\WinAPI.cs" />

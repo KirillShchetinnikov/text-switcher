@@ -2535,6 +2535,7 @@ namespace Mahou {
 		void InitializeTrayIcon() {
 			if (icon == null) {
 				icon = new TrayIcon(TrayIconVisible);
+				icon.SetMenuTheme(new SettingsPalette(Hchk_DARK.IsOn));
 				Disposed += (_, __) => icon.Dispose();
 				icon.Exit += (_, __) => ExitProgram();
 				icon.ShowHide += (_, __) => ToggleVisibility();
