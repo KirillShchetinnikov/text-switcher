@@ -9,15 +9,14 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using System.Web;
-using System.Web.Script.Serialization;
 
 namespace Mahou {
-	internal sealed class GoogleDriveSync {
+	internal sealed class GoogleDriveSync : SettingsSyncStore {
 		const string DriveFiles = "https://www.googleapis.com/drive/v3/files";
 		const string TokenUrl = "https://oauth2.googleapis.com/token";
 		const string Scope = "https://www.googleapis.com/auth/drive.appdata";
 		const string CallbackPath = "/oauth2/callback";
-		const int ResponseLimit = 1024 * 1024;
+		const int ResponseLimit = ProfileFiles.SyncJsonLimit;
 		readonly string fileName;
 		readonly string sessionFile;
 		readonly IWebProxy proxy;
@@ -46,32 +45,29 @@ namespace Mahou {
 			public string error { get; set; }
 		}
 
-		internal sealed class Revision {
-			public string id { get; set; }
-			public string description { get; set; }
-			public string modifiedTime { get; set; }
-		}
-
 		sealed class RevisionPage {
-			public Revision[] files { get; set; }
+			public SettingsRevision[] files { get; set; }
 			public string nextPageToken { get; set; }
 			public bool incompleteSearch { get; set; }
 		}
 
-		internal readonly string DirectoryPath;
+		readonly string directoryPath;
+		internal override string BackupDirectory { get { return directoryPath; } }
+		internal override string BaselineId { get { return Current.BaselineId; } }
+		internal override string BaselineHash { get { return Current.BaselineHash; } }
 		internal Session Current { get; private set; }
 		internal bool SessionInvalid { get; private set; }
 
 		internal GoogleDriveSync(string configPath, bool development, IWebProxy proxy) {
 			this.proxy = proxy;
 			fileName = development ? "text-switcher-dev-settings-v1.json" : "text-switcher-settings-v1.json";
-			DirectoryPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-				"TextSwitcher", "GoogleDrive", Hash(fileName + "|" + Path.GetFullPath(configPath).ToUpperInvariant()));
-			sessionFile = Path.Combine(DirectoryPath, "session.dat");
+			directoryPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+				"TextSwitcher", "GoogleDrive", ProfileFiles.Hash(fileName + "|" + Path.GetFullPath(configPath).ToUpperInvariant()));
+			sessionFile = Path.Combine(directoryPath, "session.dat");
 			if (File.Exists(sessionFile)) {
 				try {
 					byte[] data = ProtectedData.Unprotect(File.ReadAllBytes(sessionFile), null, DataProtectionScope.CurrentUser);
-					Current = Parse<Session>(Encoding.UTF8.GetString(data));
+					Current = ProfileFiles.ParseJson<Session>(Encoding.UTF8.GetString(data));
 					SessionInvalid = Current == null || String.IsNullOrEmpty(Current.refresh_token) || String.IsNullOrEmpty(Current.client_id);
 				} catch (CryptographicException) { SessionInvalid = true; }
 				catch (ArgumentException) { SessionInvalid = true; }
@@ -80,16 +76,11 @@ namespace Mahou {
 			}
 		}
 
-		internal static string Hash(string value) {
-			using (var sha = SHA256.Create())
-				return BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(value))).Replace("-", "");
-		}
-
 		internal void Connect(string clientFile, CancellationToken cancellation) {
 			var credentials = Current;
 			if (clientFile != null) {
 				if (new FileInfo(clientFile).Length > 16384) throw new InvalidDataException();
-				var document = Parse<ClientFile>(File.ReadAllText(clientFile));
+				var document = ProfileFiles.ParseJson<ClientFile>(File.ReadAllText(clientFile));
 				credentials = document == null ? null : document.installed;
 			}
 			if (credentials == null || String.IsNullOrEmpty(credentials.client_id) ||
@@ -200,7 +191,7 @@ namespace Mahou {
 			if (!String.IsNullOrEmpty(session.client_secret)) form.Add("client_secret", session.client_secret);
 			var request = CreateRequest(TokenUrl, "POST");
 			try {
-				var token = Parse<OAuthResponse>(Send(request, "application/x-www-form-urlencoded", EncodeForm(form)));
+				var token = ProfileFiles.ParseJson<OAuthResponse>(Send(request, "application/x-www-form-urlencoded", EncodeForm(form)));
 				if (token == null || String.IsNullOrEmpty(token.access_token) || token.expires_in <= 0)
 					throw new InvalidDataException();
 				return token;
@@ -208,7 +199,7 @@ namespace Mahou {
 				using (var response = error.Response as HttpWebResponse) {
 					if (response != null && (response.StatusCode == HttpStatusCode.BadRequest ||
 						response.StatusCode == HttpStatusCode.Unauthorized)) {
-						var token = Parse<OAuthResponse>(ReadResponse(response));
+						var token = ProfileFiles.ParseJson<OAuthResponse>(ReadResponse(response));
 						if (token != null && (token.error == "invalid_grant" || token.error == "invalid_client"))
 							throw new AuthorizationRequired();
 					}
@@ -227,22 +218,22 @@ namespace Mahou {
 				{ "grant_type", "refresh_token" }, { "refresh_token", Current.refresh_token }
 			});
 			if (!String.IsNullOrEmpty(token.refresh_token) && token.refresh_token != Current.refresh_token) {
-				var updated = Parse<Session>(ToJson(Current));
+				var updated = ProfileFiles.ParseJson<Session>(ProfileFiles.ToJson(Current));
 				updated.refresh_token = token.refresh_token;
 				Save(updated);
 			}
 			RememberAccessToken(token);
 		}
 
-		internal Revision[] ListRevisions() {
-			var revisions = new Dictionary<string, Revision>(StringComparer.Ordinal);
+		internal override SettingsRevision[] ListRevisions() {
+			var revisions = new Dictionary<string, SettingsRevision>(StringComparer.Ordinal);
 			var url = DriveFiles + "?spaces=appDataFolder&pageSize=1000&fields=nextPageToken,incompleteSearch,files(id,description,modifiedTime)&q=" +
 				Uri.EscapeDataString("name = '" + fileName + "'");
 			string next = "";
 			var visited = new HashSet<string>();
 			do {
 				if (!visited.Add(next)) throw new InvalidDataException();
-				var page = Parse<RevisionPage>(CallDrive(url + (next == "" ? "" : "&pageToken=" + Uri.EscapeDataString(next))));
+				var page = ProfileFiles.ParseJson<RevisionPage>(CallDrive(url + (next == "" ? "" : "&pageToken=" + Uri.EscapeDataString(next))));
 				if (page == null || page.files == null || page.incompleteSearch) throw new InvalidDataException();
 				foreach (var revision in page.files) {
 					if (revision == null || String.IsNullOrEmpty(revision.id)) throw new InvalidDataException();
@@ -253,47 +244,19 @@ namespace Mahou {
 			return revisions.Values.ToArray();
 		}
 
-		internal static Revision[] Heads(Revision[] revisions) {
-			var parents = new HashSet<string>(revisions.SelectMany(Parents), StringComparer.Ordinal);
-			var heads = revisions.Where(revision => !parents.Contains(revision.id))
-				.OrderByDescending(revision => revision.modifiedTime, StringComparer.Ordinal)
-				.ThenBy(revision => revision.id, StringComparer.Ordinal).ToArray();
-			if (revisions.Length != 0 && heads.Length == 0) throw new InvalidDataException();
-			return heads;
-		}
-
-		internal static bool DescendsFrom(Revision revision, string ancestor, Revision[] revisions) {
-			var byId = revisions.ToDictionary(item => item.id, StringComparer.Ordinal);
-			var seen = new HashSet<string>(StringComparer.Ordinal);
-			var remaining = new Stack<string>();
-			remaining.Push(revision.id);
-			while (remaining.Count != 0) {
-				var id = remaining.Pop();
-				if (id == ancestor) return true;
-				Revision item;
-				if (!seen.Add(id) || !byId.TryGetValue(id, out item)) continue;
-				foreach (var parent in Parents(item)) remaining.Push(parent);
-			}
-			return false;
-		}
-
-		static string[] Parents(Revision revision) {
-			return (revision.description ?? "").Split(new[] {' '}, StringSplitOptions.RemoveEmptyEntries);
-		}
-
-		internal string Download(Revision revision) {
+		internal override string Download(SettingsRevision revision) {
 			return CallDrive(DriveFiles + "/" + Uri.EscapeDataString(revision.id) + "?alt=media");
 		}
 
-		internal string Publish(string snapshot, IEnumerable<Revision> parents) {
-			var metadata = ToJson(new {
+		internal override string Publish(string snapshot, IEnumerable<SettingsRevision> parents) {
+			var metadata = ProfileFiles.ToJson(new {
 				name = fileName, parents = new[] { "appDataFolder" },
 				description = String.Join(" ", parents.Select(parent => parent.id))
 			});
 			var boundary = Guid.NewGuid().ToString("N");
 			var part = "--" + boundary + "\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n";
 			var body = part + metadata + "\r\n" + part + snapshot + "\r\n--" + boundary + "--\r\n";
-			var result = Parse<Revision>(CallDrive("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id",
+			var result = ProfileFiles.ParseJson<SettingsRevision>(CallDrive("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id",
 				"POST", "multipart/related; boundary=" + boundary, body));
 			if (result == null || String.IsNullOrEmpty(result.id)) throw new InvalidDataException();
 			return result.id;
@@ -353,23 +316,23 @@ namespace Mahou {
 		}
 
 		internal void SetAutomatic(bool enabled) {
-			var updated = Parse<Session>(ToJson(Current));
+			var updated = ProfileFiles.ParseJson<Session>(ProfileFiles.ToJson(Current));
 			updated.Automatic = enabled;
 			Save(updated);
 		}
 
-		internal void SetBaseline(string id, string hash) {
+		internal override void SetBaseline(string id, string hash) {
 			if (Current.BaselineId == id && Current.BaselineHash == hash) return;
-			var updated = Parse<Session>(ToJson(Current));
+			var updated = ProfileFiles.ParseJson<Session>(ProfileFiles.ToJson(Current));
 			updated.BaselineId = id;
 			updated.BaselineHash = hash;
 			Save(updated);
 		}
 
 		void Save(Session session) {
-			var data = ProtectedData.Protect(Encoding.UTF8.GetBytes(ToJson(session)), null, DataProtectionScope.CurrentUser);
-			Directory.CreateDirectory(DirectoryPath);
-			WriteAtomic(sessionFile, data);
+			var data = ProtectedData.Protect(Encoding.UTF8.GetBytes(ProfileFiles.ToJson(session)), null, DataProtectionScope.CurrentUser);
+			Directory.CreateDirectory(directoryPath);
+			ProfileFiles.WriteAtomic(sessionFile, data);
 			Current = session;
 			SessionInvalid = false;
 		}
@@ -381,21 +344,5 @@ namespace Mahou {
 			SessionInvalid = false;
 		}
 
-		internal static void WriteAtomic(string path, byte[] bytes) {
-			var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
-			try {
-				File.WriteAllBytes(temporary, bytes);
-				if (File.Exists(path)) File.Replace(temporary, path, null);
-				else File.Move(temporary, path);
-			} finally { File.Delete(temporary); }
-		}
-
-		internal static string ToJson(object value) {
-			return new JavaScriptSerializer { MaxJsonLength = ResponseLimit }.Serialize(value);
-		}
-
-		internal static T Parse<T>(string value) {
-			return new JavaScriptSerializer { MaxJsonLength = ResponseLimit }.Deserialize<T>(value);
-		}
 	}
 }

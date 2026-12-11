@@ -1,10 +1,14 @@
 using System;
 using System.IO;
+using System.Security.Cryptography;
+using System.Text;
+using System.Web.Script.Serialization;
 
 namespace Mahou {
 	internal static class ProfileFiles {
 		internal const string SettingsName = "TextSwitcher.ini";
 		internal const string MenuName = "TextSwitcher.mm";
+		internal const int SyncJsonLimit = 1024 * 1024;
 		const string LegacySettingsName = "Mahou.ini";
 		const string LegacyMenuName = "Mahou.mm";
 		internal static readonly string AppDataDirectory = Path.Combine(
@@ -12,6 +16,28 @@ namespace Mahou {
 
 		internal static string SettingsPath(string directory) {
 			return Path.Combine(directory, SettingsName);
+		}
+
+		internal static string Hash(string value) {
+			using (var sha = SHA256.Create())
+				return BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(value))).Replace("-", "");
+		}
+
+		internal static string ToJson(object value) {
+			return new JavaScriptSerializer { MaxJsonLength = SyncJsonLimit }.Serialize(value);
+		}
+
+		internal static T ParseJson<T>(string value) {
+			return new JavaScriptSerializer { MaxJsonLength = SyncJsonLimit }.Deserialize<T>(value);
+		}
+
+		internal static void WriteAtomic(string path, byte[] bytes) {
+			var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+			try {
+				File.WriteAllBytes(temporary, bytes);
+				if (File.Exists(path)) File.Replace(temporary, path, null);
+				else File.Move(temporary, path);
+			} finally { File.Delete(temporary); }
 		}
 
 		internal static string ReadSettingsPath(string directory) {

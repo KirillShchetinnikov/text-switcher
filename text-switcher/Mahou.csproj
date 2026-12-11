@@ -154,8 +154,10 @@
     <Compile Include="Classes\Auri.cs" />
     <Compile Include="Classes\CaretPos.cs" />
     <Compile Include="Classes\DICT.cs" />
-    <Compile Include="Classes\GoogleDriveProfile.cs" />
     <Compile Include="Classes\GoogleDriveSync.cs" />
+    <Compile Include="Classes\PortableSettings.cs" />
+    <Compile Include="Classes\SambaSettingsStore.cs" />
+    <Compile Include="Classes\SettingsSyncStore.cs" />
     <Compile Include="Classes\Hotkey.cs" />
     <Compile Include="Classes\ICheckings.cs" />
     <Compile Include="Classes\jklXHidServ.cs" />
@@ -196,6 +198,8 @@
     <Compile Include="SettingsWindow.cs" />
     <Compile Include="SettingsContent.cs" />
     <Compile Include="GoogleDriveSettings.cs" />
+    <Compile Include="SambaSettings.cs" />
+    <Compile Include="SettingsSyncActions.cs" />
     <Compile Include="SleepSettings.cs" />
     <Compile Include="SettingsComponents.cs" />
     <Compile Include="SettingsWpf.cs" />

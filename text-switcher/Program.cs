@@ -232,7 +232,7 @@ namespace Mahou
 				Logging.Log(()=>"Starting dedicated keyboard events processing thread...");
 				Threads.Run(KMHook.ListenKeyboardThread, TaskCreationOptions.LongRunning);
 				mahou.ScheduleStartupUpdateCheck();
-				mahou.InitializeGoogleDriveSync();
+				mahou.InitializeSettingsSync();
 				if (updateStage != null) {
 					EventHandler startupComplete = null;
 					startupComplete = (_, __) => {

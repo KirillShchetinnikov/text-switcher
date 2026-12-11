@@ -92,7 +92,7 @@ namespace Mahou {
 				new SettingsSection("Индикаторы и звук", "Indicators and sound", "\uE767", tab_indicators, tab_tray, tab_sounds),
 				new SettingsSection("Режим сна", "Sleep", "\uE7E8", tab_sleep),
 				new SettingsSection("Приложение", "Application", "\uE713", tab_general, tab_updates),
-				new SettingsSection("Синхронизация и копии", "Sync and backups", "\uE895", tab_drive, tab_backup)
+				new SettingsSection("Синхронизация и копии", "Sync and backups", "\uE895", tab_drive, tab_samba, tab_backup)
 			};
 			BuildSettingsContent();
 
@@ -227,6 +227,7 @@ namespace Mahou {
 			if (settingsSections.SelectedIndex >= 0)
 				sectionTitle.Text = settingsNavigation[settingsSections.SelectedIndex].Title(russian);
 			RefreshGoogleDriveControls();
+			RefreshSambaControls();
 		}
 
 		void SetShortcutNames(string[] names) {
@@ -317,7 +318,7 @@ namespace Mahou {
 				WinAPI.SetForegroundWindow(SettingsHandle);
 			} else {
 				settingsWindow.Hide();
-				ScheduleGoogleDriveSync();
+				ScheduleSettingsSync();
 			}
 			if (MMain.mahou != null && ENABLED) KMHook.ClearModifiers();
 			icon.CheckShHi(visible);

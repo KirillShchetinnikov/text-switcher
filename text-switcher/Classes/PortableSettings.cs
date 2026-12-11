@@ -4,7 +4,7 @@ using System.Globalization;
 using System.IO;
 
 namespace Mahou {
-	internal static class GoogleDriveProfile {
+	internal static class PortableSettings {
 		static readonly string[] Hotkeys = {
 			"ConvertLastWord", "ConvertSelectedText", "ConvertLastLine", "ConvertLastWords",
 			"SelectedTextToTitleCase", "SelectedTextToRandomCase", "SelectedTextToSwapCase",
@@ -22,7 +22,7 @@ namespace Mahou {
 		}
 
 		internal static string Normalize(string snapshot) {
-			var settings = GoogleDriveSync.Parse<Dictionary<string, string>>(snapshot);
+			var settings = ProfileFiles.ParseJson<Dictionary<string, string>>(snapshot);
 			if (settings == null) throw new InvalidDataException();
 			return ReadSettings((section, key) => {
 				string value;
@@ -33,7 +33,7 @@ namespace Mahou {
 
 		internal static string Merge(string original, string normalizedSnapshot) {
 			var settings = new INI(original);
-			var incoming = GoogleDriveSync.Parse<SortedDictionary<string, string>>(normalizedSnapshot);
+			var incoming = ProfileFiles.ParseJson<SortedDictionary<string, string>>(normalizedSnapshot);
 			foreach (var pair in incoming) {
 				var path = pair.Key.Split('/');
 				settings.SetValue(path[0], path[1], pair.Value);
@@ -59,7 +59,7 @@ namespace Mahou {
 			}
 			foreach (var flag in ConversionFlags) AddFlag(portable, read, "Functions", flag);
 			AddFlag(portable, read, "Timings", "UsePasteInCS");
-			return GoogleDriveSync.ToJson(portable);
+			return ProfileFiles.ToJson(portable);
 		}
 
 		static void AddFlag(IDictionary<string, string> settings, Func<string, string, string> read, string section, string key) {

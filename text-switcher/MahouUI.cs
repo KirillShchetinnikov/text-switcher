@@ -1332,7 +1332,7 @@ namespace Mahou {
 				Logging.Log(()=>"All configurations saved.");
 			}
 			LoadConfigs();
-			ScheduleGoogleDriveSync();
+			ScheduleSettingsSync();
 		}
 		object DoInMainConfigs(Func<object> act) {
 			if (Configs.forceAppData || MMain.C_SWITCH) return (object)true;
