@@ -90,7 +90,8 @@ namespace Mahou {
 					tab_manual, tab_autoswitch, tab_snippets, tab_translator),
 				new SettingsSection("Правила для программ", "Rules for programs", "\uE7F4", tab_excluded, tab_persistent),
 				new SettingsSection("Индикаторы и звук", "Indicators and sound", "\uE767", tab_indicators, tab_tray, tab_sounds),
-				new SettingsSection("Приложение", "Application", "\uE713", tab_general, tab_sleep, tab_updates),
+				new SettingsSection("Режим сна", "Sleep", "\uE7E8", tab_sleep),
+				new SettingsSection("Приложение", "Application", "\uE713", tab_general, tab_updates),
 				new SettingsSection("Синхронизация и копии", "Sync and backups", "\uE895", tab_drive, tab_backup)
 			};
 			BuildSettingsContent();
@@ -166,6 +167,7 @@ namespace Mahou {
 				if (e.Source != settingsSections || settingsSections.SelectedIndex < 0) return;
 				var section = settingsNavigation[settingsSections.SelectedIndex];
 				sectionTitle.Text = section.Title(MMain.Lang == Languages.Russian);
+				settingsSubsections.Visibility = section.Pages.Length > 1 ? Visibility.Visible : Visibility.Collapsed;
 				settingsSubsections.Items.Clear();
 				foreach (var page in section.Pages) {
 					var item = new ListBoxItem { Tag = page, Content = page.Text };

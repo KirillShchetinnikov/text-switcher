@@ -138,8 +138,8 @@ namespace Mahou {
 			}
 			if (keepAwake.CanEnable) keepAwake.Start();
 			else ShowSleepNotice(SleepInRussian
-				? "Выберите программу в разделе «Приложение → Режим сна» и нажмите «Применить»."
-				: "Choose a program in Application → Sleep and click Apply.");
+				? "Выберите программу в разделе «Режим сна» и нажмите «Применить»."
+				: "Choose a program in Sleep settings and click Apply.");
 		}
 
 		void ShowSleepNotice(string message) {
