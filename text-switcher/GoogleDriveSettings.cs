@@ -12,6 +12,7 @@ using Forms = System.Windows.Forms;
 
 namespace Mahou {
 	public partial class MahouUI {
+		readonly SettingsPage tab_drive = new SettingsPage("Google Диск", "Google Drive");
 		readonly SettingsButton driveConnect = new SettingsButton();
 		readonly SettingsButton driveSync = new SettingsButton();
 		readonly SettingsButton driveDisconnect = new SettingsButton();
@@ -49,7 +50,7 @@ namespace Mahou {
 			driveSync.Click += async (_, __) => await RunGoogleDriveSync(true);
 			driveAutomatic.Checked += (_, __) => ChangeGoogleDriveAutomatic();
 			driveAutomatic.Unchecked += (_, __) => ChangeGoogleDriveAutomatic();
-			tab_sync.AddCard("Google Диск", "Google Drive", driveStatus, driveAutomatic, driveVersions,
+			tab_drive.AddCard("Синхронизация настроек", "Settings sync", driveStatus, driveAutomatic, driveVersions,
 				Row(driveConnect, driveSync, driveDisconnect));
 			RefreshGoogleDriveControls();
 		}

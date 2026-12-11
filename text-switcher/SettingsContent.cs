@@ -2,10 +2,15 @@ using System;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Data;
+using System.Windows.Threading;
 
 namespace Mahou {
 	public partial class MahouUI {
 		readonly TextBlock layoutModifierTargetLabel = new TextBlock();
+		readonly SettingsLink autoSwitchSnippetsLink = new SettingsLink();
+		readonly SettingsLink autoSwitchRulesLink = new SettingsLink();
 		readonly SettingsLink originalProjectLink = new SettingsLink();
 		const string TrayMenuSection = "TrayMenu";
 		readonly SettingsToggle showTrayClipboard = new SettingsToggle();
@@ -16,43 +21,100 @@ namespace Mahou {
 		readonly SettingsToggle showTrayRestart = new SettingsToggle();
 
 		void BuildSettingsContent() {
-			lbl_AutoStartArrow.Text = "→";
-			tab_functions.AddCard("Запуск и значок в трее", "Startup and tray",
-				Row(chk_AutoStart, lbl_LinkExist, lbl_TaskExist, lbl_AutoStartArrow, cbb_AutostartType),
-				chk_TrayIcon, Field(lbl_TrayDislpayType, cbb_TrayDislpayType), chk_StartupUpdatesCheck);
-			AutomationProperties.SetLabeledBy(cbb_AutostartType, chk_AutoStart);
-			tab_functions.AddCard("Меню трея", "Tray menu",
-				showTrayClipboard, showTrayQuickToggle, showTrayEnable,
-				showTrayLayout, showTrayKeepAwake, showTrayRestart);
-			tab_functions.AddCard("Преобразование текста", "Text conversion",
-				chk_CSLayoutSwitching, chk_CSLayoutSwitchingPlus, chk_OneLayoutWholeWord, chk_ReSelect,
-				chk_RePress, chk_AddOneSpace, chk_Add1NL);
-			tab_functions.AddCard("Клавиатура и раскладка", "Keyboard and layout",
-				chk_BlockHKWithCtrl, chk_CapsLockDTimer, chk_RemapCapsLockAsF18, chk_HighlightScroll,
-				chk_GuessKeyCodeFix, chk_GetLayoutFromJKL, Row(chk_MCDS_support, lnk_plugin));
-			tab_functions.AddCard("Файлы и история", "Files and history",
-				Row(chk_AppDataConfigs, lnk_OpenConfig), chk_ReadOnlyNA, Row(chk_WriteInputHistory, lnk_OpenHistory),
-				Field(lbl_BackSpaceType, cbb_BackSpaceType), Row(chk_Logging, lnk_OpenLogs));
-			tab_functions.AddCard("Действия значка в трее", "Tray icon actions",
-				Hchk_LMBTrayToggleEnabled, Hchk_LMBTrayLayoutChange, Hchk_LMBTrayLayoutChangeDC,
-				Field(Hlbl_TrayHoverMM, Hnud_TrayHoverMM));
-			tab_functions.AddCard("Совместимость и обслуживание", "Compatibility and maintenance",
-				Hchk_DontToggleMWexe, Hchk_cmdbackfix, Hchk_DisableMemFlush, Field(Hlbl_AutoRestartMins, Hnud_AutoRestartMins));
-			tab_functions.AddCard("Границы текста", "Text boundaries", Field(Hlbl_SymbolClear, Htxt_SymbolClear));
-
-			tab_layouts.AddCard("Переключение раскладок", "Layout switching",
-				chk_SwitchBetweenLayouts, chk_OneLayout, Field(lbl_LayoutNum1, cbb_MainLayout1),
-				Field(lbl_LayoutNum2, cbb_MainLayout2), chk_EmulateLS, Field(lbl_EmuType, cbb_EmulateType),
-				chk_qwertz, Field(lbl_LCTRLLALTTempLayout, txt_LCTRLLALTTempLayout));
-			tab_layouts.AddCard("Назначение клавиш", "Key assignments", chk_SpecificLS,
+			tab_layouts.AddCard("Основные раскладки", "Main layouts",
+				chk_SwitchBetweenLayouts, Field(lbl_LayoutNum1, cbb_MainLayout1),
+				Field(lbl_LayoutNum2, cbb_MainLayout2), chk_OneLayout);
+			tab_layouts.AddExpandableCard("Клавиши для выбора раскладки", "Keys for choosing a layout", chk_SpecificLS,
 				Field(lbl_KeysType, cbb_SpecKeysType), BuildLegacyLayoutKeys(),
 				Row(btn_AddSet, btn_SubSet, lbl_SetsCount), DynamicList(pan_KeySets));
-			tab_layouts.AddCard("Раскладка при удержании клавиши", "Layout while holding a key",
+			tab_layouts.AddExpandableCard("Раскладка при удержании клавиши", "Layout while holding a key",
 				Field(Hlbl_LayoutModifier_1, Htxt_LayoutModifier_1), Field(Hlbl_LayoutModifier_2, Htxt_LayoutModifier_2),
 				Field(Hlbl_LayoutModifier_D, Htxt_LayoutModifier_D), Field(Hlbl_LayoutModifier_S, Htxt_LayoutModifier_S),
-				Field(layoutModifierTargetLabel, Htxt_LayoutModifier_S_LAYOUT));
-			tab_layouts.AddCard("Переназначение клавиш", "Key remapping", Hlbl_Redefines, EditorFrame(Htxt_Redefines));
+				Field(layoutModifierTargetLabel, Htxt_LayoutModifier_S_LAYOUT),
+				Field(lbl_LCTRLLALTTempLayout, txt_LCTRLLALTTempLayout));
+			tab_layouts.AddExpandableCard("Переназначение клавиш", "Key remapping", chk_RemapCapsLockAsF18,
+				Hlbl_Redefines, EditorFrame(Htxt_Redefines));
 			LabelFor(Hlbl_Redefines, Htxt_Redefines);
+			tab_layouts.AddExpandableCard("Caps Lock и Scroll Lock", "Caps Lock and Scroll Lock",
+				chk_CapsLockDTimer, Field(lbl_CapsLockRefreshRate, nud_CapsLockRefreshRate),
+				chk_HighlightScroll, Field(lbl_ScrollLockRefreshRate, nud_ScrollLockRefreshRate));
+			tab_layouts.AddExpandableCard("Совместимость раскладок", "Layout compatibility",
+				chk_EmulateLS, Field(lbl_EmuType, cbb_EmulateType), chk_qwertz, chk_GetLayoutFromJKL,
+				Row(chk_MCDS_support, lnk_plugin));
+
+			tab_hotkeys.AddCard(null, null, lsb_Hotkeys);
+			tab_hotkeys.AddCard(null, null, Group(grb_Hotkey, chk_HotKeyEnabled, chk_DoubleHotkey, Row(chk_WinInHotKey, txt_Hotkey),
+				Row(lbl_HotkeyHelp)));
+			AutomationProperties.SetLabeledBy(txt_Hotkey, grb_Hotkey);
+			tab_hotkeys.AddExpandableCard("Двойное нажатие и модификаторы", "Double press and modifiers",
+				Field(lbl_DoubleHK2ndPressWaitTime, nud_DoubleHK2ndPressWaitTime), chk_BlockHKWithCtrl, chk_RePress);
+
+			tab_manual.AddCard("Выделенный текст", "Selected text",
+				chk_CSLayoutSwitching, chk_CSLayoutSwitchingPlus, chk_OneLayoutWholeWord, chk_ReSelect);
+			tab_manual.AddCard("Последнее слово и строка", "Last word and line", chk_AddOneSpace, chk_Add1NL);
+			tab_manual.AddExpandableCard("Смена регистра и повторное выделение", "Change case and reselect",
+				Field(Hlbl_CycleCaseOrder, Htxt_CycleCaseOrder), Hchk_SaveBase, Hchk_CycleCaseReset,
+				Field(Hlbl_ReselectCustoms, Htxt_ReselectCustoms));
+			tab_manual.AddExpandableCard("Вставка и совместимость", "Paste and compatibility",
+				Field(Hlbl_SymbolClear, Htxt_SymbolClear), ToggleField(chk_SelectedTextGetMoreTries, nud_SelectedTextGetTriesCount),
+				ToggleField(chk_UseDelayAfterBackspaces, nud_DelayAfterBackspaces), chk_CSUsePaste,
+				Hchk_ClipBackOnlyText, Hchk_LibrePasteFixCASV, chk_GuessKeyCodeFix, Hchk_cmdbackfix);
+
+			var autoSwitchSnippetsAction = Row(autoSwitchSnippetsLink);
+			autoSwitchSnippetsAction.SetBinding(UIElement.VisibilityProperty,
+				new Binding("Visibility") { Source = lbl_AutoSwitchDependsOnSnippets });
+			autoSwitchSnippetsLink.LinkClicked += (_, __) => {
+				SelectSettingsPage(tab_snippets);
+				settingsWindow.Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() => chk_Snippets.Focus()));
+			};
+			tab_autoswitch.AddCard("Автоисправление по словарю", "Dictionary-based correction",
+				lbl_AutoSwitchDependsOnSnippets, autoSwitchSnippetsAction,
+				chk_AutoSwitch, chk_AutoSwitchSpaceAfter, chk_AutoSwitchSwitchToGuessLayout, chk_ASUsePaste);
+			FormatLabel(lbl_AutoSwitchDependsOnSnippets);
+			tab_autoswitch.AddCard("Словарь", "Dictionary", Row(btn_UpdateAutoSwitchDictionary, lbl_AutoSwitchWordsCount),
+				EditorFrame(txt_AutoSwitchDictionary));
+			AutomationProperties.SetLabeledBy(txt_AutoSwitchDictionary, chk_AutoSwitch);
+			tab_autoswitch.AddExpandableCard("Паузы и условия срабатывания", "Pauses and activation rules",
+				Field(Hlbl_ASEndSymbols, Htxt_ASEndSymbols), Field(Hlbl_AutoSwitchHotkey, Htxt_AutoSwitchHotkeyStr),
+				Hchk_ASIgnoreBack, Hchk_ASIgnoreDel, Hchk_ASIgnoreLS, Field(Hlbl_AutoSwitchIngoreRules, Htxt_AutoSwitchIngoreRules),
+				Field(Hlbl_ASIgnoreTimeout, Hnud_ASIgnoreTimeout));
+
+			tab_snippets.AddCard("Подстановка текста", "Text expansion", chk_Snippets, chk_SnippetsSpaceAfter,
+				chk_SnippetsSwitchToGuessLayout, Field(lbl_SnippetExpandKey, cbb_SnippetExpandKeys));
+			tab_snippets.AddCard("Редактор сниппетов", "Snippet editor", Row(lnk_SnipOpen, lbl_SnippetsCount),
+				EditorFrame(txt_Snippets));
+			var snippetRules = tab_snippets.AddExpandableCard("Правила для сниппетов и автоисправления", "Snippet and correction rules",
+				Row(lbl_NCR, btn_NCRAdd, btn_NCR_Sub, lbl_NCRCount), DynamicList(pan_NoConvertRules));
+			autoSwitchRulesLink.LinkClicked += (_, __) => {
+				SelectSettingsPage(tab_snippets);
+				snippetRules.IsExpanded = true;
+				settingsWindow.Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() => {
+					snippetRules.ApplyTemplate();
+					var header = snippetRules.Template.FindName("HeaderSite", snippetRules) as ToggleButton;
+					if (header != null) header.Focus();
+					snippetRules.BringIntoView();
+				}));
+			};
+			tab_autoswitch.AddCard(null, null, Row(autoSwitchRulesLink));
+			tab_snippets.AddExpandableCard("Команды сниппетов", "Snippet commands",
+				Hchk___selection, Hchk___selection_nomouse, Hchk___setlayoutForce, Hchk___setlayoutOnlyWM,
+				Field(Hlbl___pasteKeyPressDelay, Hnud___pasteKeyPressDelay), Field(Hlbl___pasteRestoreDelay, Hnud___pasteRestoreDelay));
+			AutomationProperties.SetLabeledBy(txt_Snippets, chk_Snippets);
+
+			tab_translator.AddCard("Переводчик", "Translator", chk_TrEnable, Field(lbl_TrMethod, cbb_TrMethod),
+				Group(grb_TrConfs, chk_TrOnDoubleClick,
+					Row(lbl_TrLanguages, btn_TrAddSet, btn_TrSubSet, lbl_TrSetsCount), DynamicList(pan_TrSets)));
+			tab_translator.AddCard("Копирование перевода", "Copy translation", Field(Hlbl_AutoCopyTranslation, Htxt_AutoCopyTranslation));
+			var translationAppearance = tab_translator.AddExpandableCard("Окно перевода", "Translation window",
+				chk_TrUseAccent, Field(lbl_TrBorderC, btn_TrBorderC), Field(lbl_TrTransparency, nud_TrTransparency),
+				Field(lbl_TrFG, btn_TrFG), Field(lbl_TrBG, btn_TrBG), chk_TrTranscription, chk_TrSrc,
+				Field(lbl_TrTextFont, btn_TrTextFont), Field(lbl_TrTitleFont, btn_TrTitleFont));
+			((FrameworkElement)translationAppearance.Content).SetBinding(UIElement.IsEnabledProperty,
+				new Binding("IsEnabled") { Source = grb_TrConfs });
+
+			tab_excluded.AddCard(null, null, programExclusionEditor);
+			tab_excluded.AddExpandableCard("Пауза для оверлеев", "Pause for overlays",
+				Field(Hlbl_OverlayExcludedInterval, Hnud_OverlayExcludedInterval));
 
 			tab_persistent.AddCard("Условия переключения", "Switching conditions",
 				chk_OnlyOnWindowChange, chk_ChangeLayoutOnlyOnce);
@@ -63,111 +125,82 @@ namespace Mahou {
 			AutomationProperties.SetLabeledBy(txt_PersistentLayout1Processes, grb_PersistentLayout1);
 			AutomationProperties.SetLabeledBy(txt_PersistentLayout2Processes, grb_PersistentLayout2);
 
-			tab_appearence.AddCard("Оформление", "Theme", Hchk_DARK);
-			tab_appearence.AddCard("Индикаторы и язык", "Indicators and language",
-				chk_LangTooltipMouse, chk_LangTTMouseOnChange, chk_MouseTTAlways,
-				chk_LangTooltipCaret, chk_LangTTCaretOnChange, chk_LangTTDiffLayoutColors, chk_LDMessages,
-				Field(lbl_Language, cbb_Language));
-			tab_appearence.AddCard(null, null, Group(grb_LangTTAppearence, lsb_LangTTAppearenceForList,
+			tab_indicators.AddCard("Индикатор раскладки", "Layout indicator", chk_LangTooltipMouse, chk_LangTooltipCaret);
+			tab_indicators.AddCard("Языковая панель", "Language panel", chk_DisplayLangPanel);
+			tab_indicators.AddExpandableCard("Показ и частота обновления", "Visibility and refresh rate",
+				chk_LangTTMouseOnChange, chk_MouseTTAlways, chk_LangTTCaretOnChange, chk_LangTTDiffLayoutColors, chk_LDMessages,
+				Field(lbl_LangTTMouseRefreshRate, nud_LangTTMouseRefreshRate), Field(lbl_LangTTCaretRefreshRate, nud_LangTTCaretRefreshRate));
+			tab_indicators.AddExpandableCard("Оформление индикаторов", "Indicator appearance", Group(grb_LangTTAppearence, lsb_LangTTAppearenceForList,
 				Field(lbl_LangTTForegroundColor, btn_LangTTForegroundColor), Field(lbl_LangTTBackgroundColor, btn_LangTTBackgroundColor),
 				chk_LangTTTransparentColor, Row(btn_LangTTFont), Field(lbl_LangTTText, txt_LangTTText),
 				chk_LangTTUpperArrow, chk_LangTTUseFlags,
 				Group(grb_LangTTSize, Field(lbl_LangTTHeight, nud_LangTTHeight), Field(lbl_LangTTWidth, nud_LangTTWidth)),
 				Group(grb_LangTTPositon, Field(lbl_LangTTPositionX, nud_LangTTPositionX), Field(lbl_LangTTPositionY, nud_LangTTPositionY))));
-			tab_appearence.AddCard("Индикаторы в трее", "Tray indicators", Hchk_NCStray, Field(Hlbl_NCS, Htxt_NCS));
-
-			tab_timings.AddCard("Интервалы обновления", "Refresh intervals",
-				Field(lbl_LangTTMouseRefreshRate, nud_LangTTMouseRefreshRate), Field(lbl_LangTTCaretRefreshRate, nud_LangTTCaretRefreshRate),
-				Field(lbl_DoubleHK2ndPressWaitTime, nud_DoubleHK2ndPressWaitTime), Field(lbl_FlagTrayRefreshRate, nud_TrayFlagRefreshRate),
-				Field(lbl_ScrollLockRefreshRate, nud_ScrollLockRefreshRate), Field(lbl_CapsLockRefreshRate, nud_CapsLockRefreshRate));
-			tab_timings.AddCard("Выделение и вставка", "Selection and paste",
-				ToggleField(chk_SelectedTextGetMoreTries, nud_SelectedTextGetTriesCount),
-				ToggleField(chk_UseDelayAfterBackspaces, nud_DelayAfterBackspaces), chk_CSUsePaste);
-			tab_timings.AddCard("Буфер обмена и задержки вставки", "Clipboard and paste delays",
-				Hchk_ClipBackOnlyText, Hchk_LibrePasteFixCASV, Field(Hlbl___pasteKeyPressDelay, Hnud___pasteKeyPressDelay),
-				Field(Hlbl___pasteRestoreDelay, Hnud___pasteRestoreDelay));
-
-			tab_excluded.AddCard(null, null, programExclusionEditor);
-			tab_excluded.AddCard("Оверлеи", "Overlays", Field(Hlbl_OverlayExcludedInterval, Hnud_OverlayExcludedInterval));
-
-			tab_snippets.AddCard("Подстановка текста", "Text expansion", chk_Snippets, chk_SnippetsSpaceAfter,
-				chk_SnippetsSwitchToGuessLayout, Field(lbl_SnippetExpandKey, cbb_SnippetExpandKeys));
-			tab_snippets.AddCard("Редактор сниппетов", "Snippet editor", Row(lnk_SnipOpen, lbl_SnippetsCount),
-				EditorFrame(txt_Snippets));
-			tab_snippets.AddCard(null, null, Row(lbl_NCR, btn_NCRAdd, btn_NCR_Sub, lbl_NCRCount), DynamicList(pan_NoConvertRules));
-			tab_snippets.AddCard("Команды сниппетов", "Snippet commands",
-				Hchk___selection, Hchk___selection_nomouse, Hchk___setlayoutForce, Hchk___setlayoutOnlyWM);
-			AutomationProperties.SetLabeledBy(txt_Snippets, chk_Snippets);
-
-			tab_autoswitch.AddCard("Параметры замены", "Replacement options", lbl_AutoSwitchDependsOnSnippets,
-				chk_AutoSwitch, chk_AutoSwitchSpaceAfter, chk_AutoSwitchSwitchToGuessLayout, chk_ASUsePaste);
-			FormatLabel(lbl_AutoSwitchDependsOnSnippets);
-			tab_autoswitch.AddCard("Словарь", "Dictionary", Row(btn_UpdateAutoSwitchDictionary, lbl_AutoSwitchWordsCount),
-				EditorFrame(txt_AutoSwitchDictionary));
-			AutomationProperties.SetLabeledBy(txt_AutoSwitchDictionary, chk_AutoSwitch);
-			tab_autoswitch.AddCard("Дополнительные правила", "Advanced rules",
-				Field(Hlbl_ASEndSymbols, Htxt_ASEndSymbols), Field(Hlbl_AutoSwitchHotkey, Htxt_AutoSwitchHotkeyStr),
-				Hchk_ASIgnoreBack, Hchk_ASIgnoreDel, Hchk_ASIgnoreLS, Field(Hlbl_AutoSwitchIngoreRules, Htxt_AutoSwitchIngoreRules),
-				Field(Hlbl_ASIgnoreTimeout, Hnud_ASIgnoreTimeout));
-
-			tab_hotkeys.AddCard(null, null, lsb_Hotkeys);
-			tab_hotkeys.AddCard(null, null, Group(grb_Hotkey, chk_HotKeyEnabled, chk_DoubleHotkey, Row(chk_WinInHotKey, txt_Hotkey),
-				Row(lbl_HotkeyHelp)));
-			AutomationProperties.SetLabeledBy(txt_Hotkey, grb_Hotkey);
-			tab_hotkeys.AddCard("Смена регистра", "Cycle case", Field(Hlbl_CycleCaseOrder, Htxt_CycleCaseOrder),
-				Hchk_SaveBase, Hchk_CycleCaseReset);
-			tab_hotkeys.AddCard("Повторное выделение", "Reselect converted text", Field(Hlbl_ReselectCustoms, Htxt_ReselectCustoms));
-
-			tab_sounds.AddCard(null, null, chk_EnableSnd);
-			tab_sounds.AddCard(null, null, Group(grb_Sound1, chk_SndAutoSwitch, chk_SndLast, chk_SndSnippets, chk_SndLayoutSwitch,
-				chk_UseCustomSnd, BrowseRow(txt_CustomSound, btn_SelectSnd, btn_SoundTest)));
-			tab_sounds.AddCard(null, null, Group(grb_Sound2, chk_SndAutoSwitch2, chk_SndLast2, chk_SndSnippets2, chk_SndLayoutSwitch2,
-				chk_UseCustomSnd2, BrowseRow(txt_CustomSound2, btn_SelectSnd2, btn_Sound2Test)));
-			AutomationProperties.SetLabeledBy(txt_CustomSound, chk_UseCustomSnd);
-			AutomationProperties.SetLabeledBy(txt_CustomSound2, chk_UseCustomSnd2);
-
-			tab_LangPanel.AddCard(null, null, chk_DisplayLangPanel);
-			tab_LangPanel.AddCard(null, null, Group(grb_LPConfig,
+			tab_indicators.AddExpandableCard("Оформление языковой панели", "Language panel appearance", Group(grb_LPConfig,
 				Field(lbl_LPRefreshRate, nud_LPRefreshRate), Field(lbl_LPTrasparency, nud_LPTransparency),
 				Field(lbl_LPFore, btn_LPFore), Field(lbl_LPBack, btn_LPBack), chk_LPTransparentBG,
 				Field(lbl_LPBorderColor, btn_LPBorderColor), chk_LPAeroColor, chk_LPDisableBorder,
 				Field(lbl_LPBGPadding, nud_LPBGPadding), Field(lbl_LPFont, btn_LPFont),
 				chk_LPUpperArrow, chk_LPDisplayFlag, chk_LPDisplayLayoutText));
 
-			tab_translator.AddCard(null, null, chk_TrEnable, Field(lbl_TrMethod, cbb_TrMethod));
-			tab_translator.AddCard(null, null, Group(grb_TrConfs, chk_TrOnDoubleClick, chk_TrUseAccent,
-				Field(lbl_TrBorderC, btn_TrBorderC), Field(lbl_TrTransparency, nud_TrTransparency),
-				Field(lbl_TrFG, btn_TrFG), Field(lbl_TrBG, btn_TrBG), chk_TrTranscription, chk_TrSrc,
-				Field(lbl_TrTextFont, btn_TrTextFont), Field(lbl_TrTitleFont, btn_TrTitleFont),
-				Row(lbl_TrLanguages, btn_TrAddSet, btn_TrSubSet, lbl_TrSetsCount), DynamicList(pan_TrSets)));
-			tab_translator.AddCard("Копирование перевода", "Copy translation", Field(Hlbl_AutoCopyTranslation, Htxt_AutoCopyTranslation));
+			tab_tray.AddCard("Значок в трее", "Tray icon",
+				chk_TrayIcon, Field(lbl_TrayDislpayType, cbb_TrayDislpayType));
+			tab_tray.AddExpandableCard("Индикация в трее", "Tray indicators",
+				Hchk_NCStray, Field(Hlbl_NCS, Htxt_NCS), Field(lbl_FlagTrayRefreshRate, nud_TrayFlagRefreshRate));
+			tab_tray.AddExpandableCard("Действия значка", "Tray icon actions",
+				Hchk_LMBTrayToggleEnabled, Hchk_LMBTrayLayoutChange, Hchk_LMBTrayLayoutChangeDC,
+				Field(Hlbl_TrayHoverMM, Hnud_TrayHoverMM));
+			tab_tray.AddExpandableCard("Пункты меню трея", "Tray menu items",
+				showTrayClipboard, showTrayQuickToggle, showTrayEnable,
+				showTrayLayout, showTrayKeepAwake, showTrayRestart);
+
+			tab_sounds.AddCard("Звуковые сигналы", "Sound notifications", chk_EnableSnd);
+			tab_sounds.AddExpandableCard("Звук 1", "Sound 1", Group(grb_Sound1, chk_SndAutoSwitch, chk_SndLast, chk_SndSnippets, chk_SndLayoutSwitch,
+				chk_UseCustomSnd, BrowseRow(txt_CustomSound, btn_SelectSnd, btn_SoundTest)));
+			tab_sounds.AddExpandableCard("Звук 2", "Sound 2", Group(grb_Sound2, chk_SndAutoSwitch2, chk_SndLast2, chk_SndSnippets2, chk_SndLayoutSwitch2,
+				chk_UseCustomSnd2, BrowseRow(txt_CustomSound2, btn_SelectSnd2, btn_Sound2Test)));
+			AutomationProperties.SetLabeledBy(txt_CustomSound, chk_UseCustomSnd);
+			AutomationProperties.SetLabeledBy(txt_CustomSound2, chk_UseCustomSnd2);
+
+			lbl_AutoStartArrow.Text = "→";
+			tab_general.AddCard("Запуск", "Startup",
+				Row(chk_AutoStart, lbl_LinkExist, lbl_TaskExist, lbl_AutoStartArrow, cbb_AutostartType));
+			AutomationProperties.SetLabeledBy(cbb_AutostartType, chk_AutoStart);
+			tab_general.AddCard("Интерфейс", "Interface", Field(lbl_Language, cbb_Language), Hchk_DARK);
+			tab_general.AddExpandableCard("Файлы и история ввода", "Files and input history",
+				Row(chk_AppDataConfigs, lnk_OpenConfig), chk_ReadOnlyNA, Row(chk_WriteInputHistory, lnk_OpenHistory),
+				Field(lbl_BackSpaceType, cbb_BackSpaceType));
+			tab_general.AddExpandableCard("Диагностика и обслуживание", "Diagnostics and maintenance",
+				Row(chk_Logging, lnk_OpenLogs), Row(btn_DebugInfo),
+				Hchk_DontToggleMWexe, Hchk_DisableMemFlush, Field(Hlbl_AutoRestartMins, Hnud_AutoRestartMins));
+
+			BuildSleepSettings();
+
+			tab_updates.AddCard("Обновления", "Updates", chk_StartupUpdatesCheck, Row(btn_CheckForUpdates),
+				Group(grb_MahouReleaseTitle, EditorFrame(txt_UpdateDetails)),
+				Group(grb_DownloadUpdate, Row(btn_DownloadUpdate), prb_UpdateDownloadProgress));
+			tab_updates.AddExpandableCard("Прокси", "Proxy", Group(grb_ProxyConfig, Field(lbl_ProxyServerPort, txt_ProxyServerPort),
+				Field(lbl_ProxyLogin, txt_ProxyLogin), Field(lbl_ProxyPassword, txt_ProxyPassword)));
+
+			originalProjectLink.LinkClicked += (_, e) =>
+				__lopen("https://gitea.com/BladeMight/Mahou", "http", false, e.Button == System.Windows.Forms.MouseButtons.Right);
+			tab_updates.AddExpandableCard("О программе", "About", EditorFrame(txt_Help), Row(originalProjectLink),
+				Row(lnk_Repository, lnk_Readme, lnk_License, lnk_Releases, lnk_Issues));
 
 			BuildGoogleDriveCard();
-			tab_sync.AddCard("PixelDrain", "PixelDrain", Field(lbl_PDApiKey, txt_PDApiKey, true),
+			tab_backup.AddCard("PixelDrain", "PixelDrain", Field(lbl_PDApiKey, txt_PDApiKey, true),
 				Row(lnk_PixelDrainAPIKeyHowto, lnk_PixelDrain));
 			foreach (var toggle in new[] { chk_Mini, chk_andPROXY, chk_Stxt, chk_Htxt, chk_Ttxt, chk_Mmm, chk_ZxZ,
 				chk_rMini, chk_andPROXY2, chk_rStxt, chk_rHtxt, chk_rTtxt, chk_rMmm })
 				toggle.SetResourceReference(FrameworkElement.StyleProperty, typeof(CheckBox));
-			tab_sync.AddCard(null, null, Group(grb_backup, Row(chk_Mini, chk_andPROXY, chk_Stxt, chk_Htxt, chk_Ttxt, chk_Mmm, chk_ZxZ),
+			tab_backup.AddExpandableCard("Создать резервную копию", "Create a backup", Group(grb_backup,
+				Row(chk_Mini, chk_andPROXY, chk_Stxt, chk_Htxt, chk_Ttxt, chk_Mmm, chk_ZxZ),
 				Field(lbl_backupId, BrowseRow(txt_backupId, pctBkpCopy, btn_backup), true), EditorFrame(txt_backupStatus)));
-			tab_sync.AddCard(null, null, Group(grb_restore, Row(chk_rMini, chk_andPROXY2, chk_rStxt, chk_rHtxt, chk_rTtxt, chk_rMmm),
+			tab_backup.AddExpandableCard("Восстановить из копии", "Restore from backup", Group(grb_restore,
+				Row(chk_rMini, chk_andPROXY2, chk_rStxt, chk_rHtxt, chk_rTtxt, chk_rMmm),
 				Field(lbl_restoreId, BrowseRow(txt_restoreId, pctResPaste, btn_restore), true), EditorFrame(txt_restoreStatus)));
 			LabelFor(lbl_backupId, txt_backupId);
 			LabelFor(lbl_restoreId, txt_restoreId);
-
-			tab_updates.AddCard(null, null, Row(btn_CheckForUpdates));
-			tab_updates.AddCard(null, null, Group(grb_MahouReleaseTitle, EditorFrame(txt_UpdateDetails)));
-			tab_updates.AddCard(null, null, Group(grb_DownloadUpdate, Row(btn_DownloadUpdate), prb_UpdateDownloadProgress));
-			tab_updates.AddCard(null, null, Group(grb_ProxyConfig, Field(lbl_ProxyServerPort, txt_ProxyServerPort),
-				Field(lbl_ProxyLogin, txt_ProxyLogin), Field(lbl_ProxyPassword, txt_ProxyPassword)));
-
-			BuildSleepSettings();
-
-			originalProjectLink.LinkClicked += (_, e) =>
-				__lopen("https://gitea.com/BladeMight/Mahou", "http", false, e.Button == System.Windows.Forms.MouseButtons.Right);
-			tab_about.AddCard(null, null, EditorFrame(txt_Help), Row(originalProjectLink));
-			tab_about.AddCard("Ссылки и диагностика", "Links and diagnostics",
-				Row(lnk_Repository, lnk_Readme, lnk_License, lnk_Releases, lnk_Issues), Row(btn_DebugInfo));
 		}
 
 		Grid BuildLegacyLayoutKeys() {
@@ -259,6 +292,8 @@ namespace Mahou {
 			showTrayLayout.Text = ru ? "Переключить раскладку" : "Switch layout";
 			showTrayKeepAwake.Text = ru ? "Удержание сна" : "Keep awake";
 			showTrayRestart.Text = ru ? "Перезапустить" : "Restart";
+			autoSwitchSnippetsLink.Text = ru ? "Открыть настройки сниппетов" : "Open snippet settings";
+			autoSwitchRulesLink.Text = ru ? "Правила для сниппетов и автоисправления" : "Snippet and correction rules";
 			originalProjectLink.Text = ru ? "Оригинальный проект — Mahou от BladeMight" : "Original project — Mahou by BladeMight";
 			SetActionLabel(pctBkpCopy, ru ? "Копировать ID" : "Copy ID");
 			SetActionLabel(pctResPaste, ru ? "Вставить ID" : "Paste ID");

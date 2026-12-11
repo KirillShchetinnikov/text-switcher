@@ -83,16 +83,16 @@
                     <Border Background="Transparent" Padding="1,3">
                         <Grid>
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <Border x:Name="Track" Width="36" Height="20" VerticalAlignment="Center"
-                                    Margin="0,0,9,0" CornerRadius="10" BorderThickness="1"
+                            <Border x:Name="Track" Grid.Column="1" Width="36" Height="20" VerticalAlignment="Center"
+                                    Margin="9,0,0,0" CornerRadius="10" BorderThickness="1"
                                     Background="{DynamicResource Field}" BorderBrush="{DynamicResource Outline}">
                                 <Ellipse x:Name="Knob" Width="12" Height="12" Margin="3,0"
                                          HorizontalAlignment="Left" Fill="{DynamicResource Muted}" />
                             </Border>
-                            <ContentPresenter Grid.Column="1" VerticalAlignment="Center" />
+                            <ContentPresenter VerticalAlignment="Center" />
                         </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
@@ -378,6 +378,49 @@
             </Setter.Value>
         </Setter>
     </Style>
+    <Style x:Key="SettingsSubsection" TargetType="ListBoxItem">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource SettingsFocus}" />
+        <Setter Property="Foreground" Value="{DynamicResource Text}" />
+        <Setter Property="Padding" Value="10,6" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ListBoxItem">
+                    <Border x:Name="Tab" Margin="2,2,2,0" Padding="{TemplateBinding Padding}"
+                            Background="Transparent" BorderBrush="Transparent" BorderThickness="0,0,0,3">
+                        <ContentPresenter VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Tab" Property="Background" Value="{DynamicResource Hover}" />
+                            <Setter Property="Foreground" Value="{DynamicResource InteractionText}" />
+                        </Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="Tab" Property="BorderBrush" Value="{DynamicResource Accent}" />
+                            <Setter Property="FontWeight" Value="SemiBold" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="SettingsSubsections" TargetType="ListBox">
+        <Setter Property="ItemContainerStyle" Value="{StaticResource SettingsSubsection}" />
+        <Setter Property="KeyboardNavigation.TabNavigation" Value="Once" />
+        <Setter Property="ItemsPanel">
+            <Setter.Value>
+                <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+            </Setter.Value>
+        </Setter>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ListBox">
+                    <Border BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1">
+                        <ItemsPresenter />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
     <Style TargetType="DataGrid" BasedOn="{StaticResource SettingsField}">
         <Setter Property="Padding" Value="0" />
         <Setter Property="Background" Value="{DynamicResource Surface}" />
@@ -446,6 +489,39 @@
         <Setter Property="CornerRadius" Value="9" />
         <Setter Property="Margin" Value="0,0,0,10" />
         <Setter Property="Padding" Value="14,10" />
+    </Style>
+    <Style x:Key="SettingsExpander" TargetType="Expander">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Foreground" Value="{DynamicResource Text}" />
+        <Setter Property="HeaderTemplate" Value="{StaticResource WrappedText}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Expander">
+                    <StackPanel>
+                        <ToggleButton x:Name="HeaderSite" Style="{StaticResource SettingsAction}"
+                                      HorizontalContentAlignment="Stretch" Background="Transparent"
+                                      Padding="4,3" BorderThickness="0" FontWeight="SemiBold"
+                                      IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
+                            <DockPanel>
+                                <Path x:Name="Arrow" DockPanel.Dock="Left" VerticalAlignment="Center"
+                                      Margin="0,0,10,0" Width="9" Height="9"
+                                      Data="M 2,0 L 7,4.5 L 2,9"
+                                      Stroke="{Binding Path=(TextElement.Foreground), RelativeSource={RelativeSource AncestorType=ContentPresenter}}"
+                                      StrokeThickness="1.5" />
+                                <ContentPresenter ContentSource="Header" />
+                            </DockPanel>
+                        </ToggleButton>
+                        <ContentPresenter x:Name="ExpandSite" Visibility="Collapsed" />
+                    </StackPanel>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsExpanded" Value="True">
+                            <Setter TargetName="ExpandSite" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="Arrow" Property="Data" Value="M 0,2 L 4.5,7 L 9,2" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
     <Style TargetType="GroupBox">
         <Setter Property="Foreground" Value="{DynamicResource Text}" />

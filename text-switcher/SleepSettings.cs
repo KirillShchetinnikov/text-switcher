@@ -6,7 +6,7 @@ using Forms = System.Windows.Forms;
 namespace Mahou {
 	public partial class MahouUI {
 		const string SleepSection = "Sleep";
-		readonly SettingsPage tab_sleep = new SettingsPage();
+		readonly SettingsPage tab_sleep = new SettingsPage("Режим сна", "Sleep");
 		readonly TextBlock sleepModeLabel = new TextBlock();
 		readonly ComboBox sleepMode = new ComboBox();
 		readonly ComboBoxItem[] sleepModes = {
@@ -89,7 +89,6 @@ namespace Mahou {
 		}
 
 		void TranslateSleepSettings(bool russian) {
-			tab_sleep.Text = russian ? "Режим сна" : "Sleep";
 			sleepModeLabel.Text = russian ? "Удерживать ПК в рабочем состоянии" : "Keep the PC awake";
 			sleepModes[0].Content = russian ? "Пока не выключу режим" : "Until I turn it off";
 			sleepModes[1].Content = russian ? "30 минут" : "30 minutes";
@@ -139,8 +138,8 @@ namespace Mahou {
 			}
 			if (keepAwake.CanEnable) keepAwake.Start();
 			else ShowSleepNotice(SleepInRussian
-				? "Выберите программу в разделе «Режим сна» и нажмите «Применить»."
-				: "Choose a program in Sleep settings and click Apply.");
+				? "Выберите программу в разделе «Приложение → Режим сна» и нажмите «Применить»."
+				: "Choose a program in Application → Sleep and click Apply.");
 		}
 
 		void ShowSleepNotice(string message) {

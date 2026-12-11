@@ -376,7 +376,7 @@ public class Languages
 		{ Element.TextLayout, "Text of layout" }, 
 		{ Element.BlockCtrlHKs, "Block Text Switcher hotkeys with Ctrl." },
 		{ Element.MCDSSupport, "Enable MCDS support." }, 
-		{ Element.OneLayoutWholeWord, "Use layout for whole word in CS." }, 
+		{ Element.OneLayoutWholeWord, "Use one layout per word when correcting a selection." },
 		{ Element.GuessKeyCodeFix, "Use guess key code fix." }, 
 		{ Element.ConfigsInAppData, "Configs in AppData." }, 
 		{ Element.RemapCapslockAsF18, "Remap Caps Lock as F18." }, 
@@ -476,13 +476,13 @@ public class Languages
 		{ Element.SnippetsNCRules, "Disable snippets/autoswitch rules (Regex)" }, 
 		#endregion
 		#region AutoSwitch
-		{ Element.AutoSwitchEnabled, "Enable auto-switch." }, 
+		{ Element.AutoSwitchEnabled, "Correct the layout of typed words automatically." },
 		{ Element.AutoSwitchSpaceAfter, "Add 1 space after auto-switch." }, 
 		{ Element.AutoSwitchSwitchToGuessLayout, "Switch to guess layout after auto-switch." }, 
 		{ Element.AutoSwitchUpdateDictionary, "Update auto-switch dictionary." }, 
-		{ Element.AutoSwitchDependsOnSnippets, "To use this feature enable Snippets feature!" },
+		{ Element.AutoSwitchDependsOnSnippets, "Enable snippets to use dictionary-based correction." },
 		{ Element.AutoSwitchDictionaryWordsCount, "Words: " }, 
-		{ Element.AutoSwitchDictionaryTooBigToDisplay, "Too big dictionary, it will take a lot time to display, dictionary display disabled.\r\nDictionary WON'T be updated every time you press [Apply] button, it will be updated once only after restart or after disabling=>Apply=>enabling=>Apply AutoSwitch feature or by using the shortcut under Auto switch → Advanced rules." },
+		{ Element.AutoSwitchDictionaryTooBigToDisplay, "The dictionary is too large to display.\r\nTo reload it, restart Text Switcher, toggle automatic correction off and back on using Apply each time, or use the shortcut under Text tools → Automatic → Pauses and activation rules." },
 		{ Element.AutoSwitchUsePaste, "Use clipboard to paste text instead of typing through SendInput." },		
 		#endregion
 		#region Hotkeys
@@ -555,13 +555,13 @@ public class Languages
 		{ Element.SourceLicense, "License" },
 		{ Element.ReportIssue, "Report an issue" },
 		{ Element.Releases, "Releases" }, 
-		{ Element.About, "Hotkeys: you can see them in Hotkeys tab.\r\n\r\n"+
+		{ Element.About, "Hotkeys: open Layouts and keys → Hotkeys.\r\n\r\n"+
             "*Note that if your typing layout is not selected in settings,"+
 			" conversion will switch typed text to Language 1 (Ignored if Switch between layouts is OFF).\r\n\r\n"+
             "**If you have problems with symbols conversion (selection) try enabling function [Use layout for whole word in CS], "+
 			" or [switching languages (1=>2 & 2=>1)]"+
 			" or [Convert selection layout switching] or Plus option." +
-			"***If you have problems with selection conversion try increasing tries to get selected text in Timings tab." +
+			"***If you have problems with selection conversion try increasing tries to get selected text under Text tools → Manual → Paste and compatibility." +
 			"\r\nThe links below lead to the license, issue tracker and releases." },
 		#endregion
 		#region Sync
@@ -627,13 +627,13 @@ public class Languages
 		                                  "If there is a program in which [Convert word], [Convert line] or [Convert selection with \"CS-Switch\" enabled] don't work,try with this option enabled.\nThere is also possible now to enable this function with Emulate layout switching, that will fix problems with apps like MSOffice2016.\nThis function is not working in console apps without getconkbl.dll." },
 		{ Element.TT_ConvertSelectionSwitch, "This function can add layout switching to convert selection,\nnow it can be used together with [Use layout for whole word in CS],\nin that case it will cause layout switching before conversion.\nConversion mode will be used from [Use layout for whole word in CS] function.\n+ Mode can't be enabled while function [Use layout for whole word in CS] enabled.\n\nCan cause bugs!!\r\nIf enabled, Convert selection will use layout switching.\nAll symbols will be written as the must(if layout before switching was the one where they are written it).\nThere also a plus version of that function." }, 
 		{ Element.TT_BlockCtrl, "Blocks hotkeys that use Control,\nwhen [Switch layout by key] is set to Left/Right Ctrl." }, 
-		{ Element.TT_CapsDis, "If enabled, timer which disables CapsLock(led) will work.\r\nDelay can be configured in [Timings] tab." }, 
+		{ Element.TT_CapsDis, "If enabled, timer which disables CapsLock(led) will work.\r\nSet the interval here, under Caps Lock and Scroll Lock." },
 		{ Element.TT_EmulateLS, "If enabled, layout switching will emulate press of keys selected on right.\nFor example, this allows saving layout in different windows of Explorer process.\n(Win7 or if enabled in system to allow different layout for each window)\nAlso allows to avoid \"hang-up\" of certain programs due to WM_INPUTLANGCHANGEREQUEST.\nNow it is possible to enable this function with [Switch between layouts] function." }, 
 		{ Element.TT_RePress, "If enabled, modifiers(Ctrl/Alt/Shift/Win) will be pressed again conversion.\nWorks with all hotkeys except single Alt+KEY" },
 		{ Element.TT_Add1Space, "If enabled, space will be adding to last word." },
 		{ Element.TT_Add1NL, "If enabled, ONE Enter(line break) will be adding to last word,\r\n\r\nso the convert last word will work if you accidentally press Enter after the word." }, 
-		{ Element.TT_ReSelect, "If enabled, text will be selected again after conversion.\nTo choose the shortcuts that use this feature, open Hotkeys → Reselect converted text." },
-		{ Element.TT_ScrollTip, "Highlight Scroll Lock when active language 1, selected in Layouts tab.\nUnnesesary to keep enabled [Switch between layouts] function enabled for this function to work, just select layout #1 below it and then disable it if you need to." }, 
+		{ Element.TT_ReSelect, "If enabled, text will be selected again after conversion.\nTo choose the shortcuts that use this feature, open Text tools → Manual → Change case and reselect." },
+		{ Element.TT_ScrollTip, "Highlight Scroll Lock when active language 1, selected under Layouts and keys → Layouts.\nUnnesesary to keep enabled [Switch between layouts] function enabled for this function to work, just select layout #1 below it and then disable it if you need to." },
 		{ Element.TT_LDOnlyOnChange, "Display language tooltip only on layout change.\nDisplay time - 2×[Refresh rate for mouse + for caret]." }, 
 		{ Element.TT_ConvertSelectionSwitchPlus, "Can cause bugs!!\r\nCombines some abilities of Convert selection with enabled [Convert selection layout switching] and when it's disabled." +
 										"\nIt can:"+
@@ -646,7 +646,7 @@ public class Languages
 		{ Element.TT_Snippets, "If enabled, pressing SPACE will expand small (which starts with \"->\") word, to big (which is between \"====>\" and \"<====\") word/text fragment." }, 
 		{ Element.TT_Logging, "Designed ONLY to search for errors, BIG PERFORMANCE IMPACT, logs are saved in Text Switcher's folder, in folder Logs." },
 		{ Element.TT_LDDifferentAppearence, "If enabled, you can select different appearance for main layouts(1&2), for others will be used from [around mouse] or [around caret]." }, 
-		{ Element.TT_TrayDisplayType, "Allows to choose what to display in tray icon.\nIf [Layout text] is selected, its appearance will be same as in Appearance tab's [Layout 1] and [Layout 2] appearance, and [around caret]/[around mouse] for any other layout.\nAlso it is possible to use flags for any other layout, just enable [Use flags] in [around caret]/[around mouse]." }, 
+		{ Element.TT_TrayDisplayType, "Allows to choose what to display in tray icon.\nIf [Layout text] is selected, its appearance will be same as under Indicators and sound → On screen → Indicator appearance, using [Layout 1] and [Layout 2], and [around caret]/[around mouse] for any other layout.\nAlso it is possible to use flags for any other layout, just enable [Use flags] in [around caret]/[around mouse]." },
 		{ Element.TT_SymbolIgnore, "If enabled, symbols []{};':\"./<>? will be ignored.\nWorks in Convert last word, line, selection.\n" +
 										"WON'T WORK IF YOU HAVE MORE THAN 2 LAYOUTS AND FUNCTION \"Switch between layouts\" disabled!" }, 
 		{ Element.TT_ConvertWords, "Allow to convert specific last word count by pressing hotkey and then 0-9 (0 = 10) on keyboard." }, 
@@ -654,7 +654,7 @@ public class Languages
 		{ Element.TT_ExclusionHotkeys, "Disable other Text Switcher hotkeys, including case changes and transliteration." },
 		{ Element.TT_ExclusionCaret, "Hide the keyboard layout indicator at the text caret in this program." },
 		{ Element.TT_ExclusionOverlay, "Pause Text Switcher while this process is running, even in the background." },
-		{ Element.TT_MCDSSupport, "Add the ability to display language tooltip around caret in Sublime Text 3.\nFor it to work you need to install a plugin, link on right.\nSettings available in appearance tab:\nTop: Your ST3 titlebar + tab bar height,\nBottom: Your y pixels to ST3 console edit box(ctrl+`).\nFor different windows/themes settings will be different!" }, 
+		{ Element.TT_MCDSSupport, "Add the ability to display language tooltip around caret in Sublime Text 3.\nFor it to work you need to install a plugin, link on right.\nOpen Indicators and sound → On screen → Indicator appearance and choose the Sublime Text 3 indicator.\nTop: Your ST3 titlebar + tab bar height,\nBottom: Your y pixels to ST3 console edit box(ctrl+`).\nFor different windows/themes settings will be different!" },
 		{ Element.TT_LDText, "Leave empty for auto-detect.\r\nEnter Alt+255(Numpad) to disable displaying of this layout, when display flags feature active." }, 
 		{ Element.TT_OneLayoutWholeWordCS, "Use one layout for whole word in Convert Selection,\r\n"+
 				"this feature uses quantity of rightly recognized chars IN ALL layouts to indicate layout of whole word,"+
@@ -664,7 +664,7 @@ public class Languages
 		{ Element.TT_SwitchOnlyOnce, "If enabled switching layout will be only once per window,\r\ne.g. it will switch window's layout on activation if its process name matches selected only once.\r\nList of windows for which layout already been changed clears when clicked on Apply or OK."},
 		{ Element.TT_OneLayout, "Allows to store global layout in Text Switcher, instead of layout per window/program.\r\n(if You have Windows 8 or greater this feature is built in Windows, so you don't need to use enable it in Text Switcher)"},
 		{ Element.TT_QWERTZ, "Makes right substitutes in QWERTZ keyboards for chars: ß, ä, ö, ü, Ä, Ö, Ü, Y, Z in Convert Selection\r\n(!! but convert selection layout switching(or +) not supported)." },
-		{ Element.TT_Change1KeyLayoutInExcluded, "Function is in Layouts tab -> [Change to specific layout by keys]." },
+		{ Element.TT_Change1KeyLayoutInExcluded, "Open Layouts and keys → Layouts → Keys for choosing a layout." },
 		{ Element.TT_AllowConvertSWL, "Hotkeys affected: -> \r\n[Convert Selection]\r\n[Convert Last Word]\r\n[Convert Last Line]." },
 		{ Element.TT_SnippetsSwitchToGuessLayout, "Switches to *guessed* layout after snippet expanded.\r\nGuess works like in whole [One Layout for whole word in Convert Selection] function."},
 		{ Element.TT_SnippetsCount,	"If ORANGE snippets are OK.\r\nIf RED snippets has errors, maybe its unfinished etc.\r\nIn brackets are displayed count of commented lines(they are ignored by Text Switcher),\r\nvalid comment characters: # and // and only at start of line." },
@@ -672,13 +672,13 @@ public class Languages
 		{ Element.TT_ConfigsInAppData, "If enabled Text Switcher will copy current configs to AppData, and will use them.\r\nAlso logs and snippets will be stored in %AppData%\\TextSwitcher.\r\nAfter this checkbox state changed other checkboxes/datas configurations from user interface will not be saved, because they will be loaded from another configs(if switched, from the application directory or from %AppData%\\TextSwitcher).\r\nUseful if you need to run Text Switcher from Program Files directory by multiple users, and while some of them have no write access to it,\r\nalso it makes possible to have different configurations for each user." },
 		{ Element.TT_KeysType, "Select which keys type to display in Text Switcher user interface, they are both working at same time,\r\nso try not to set same keys/hotkeys to avoid double layout switching."},
 		{ Element.TT_SnippetExpandKey, "Select custom snippet expand key,\r\nworks only for snippets, auto-switch will still expand only on space." },
-		{ Element.TT_LDUseWinMessages, "If enabled, timers will not be used to update language tooltips,\r\ninstead they will be updated on appropriate Windows Messages.\r\nLess CPU hungry than timers.\r\nMost CPU hungry is mouse tooltip with always enabled,\r\nconsumes CPU only on mouse move/clicks,\r\nto decrease its CPU usage, there will be 1 new config in Timings tab.\r\nSkip x Windows Messages(mouse movement) before updating tooltip." },
+		{ Element.TT_LDUseWinMessages, "When enabled, Windows messages update the layout indicators. In Always mode, the mouse indicator updates on movement or a click." },
 		{ Element.TT_RemapCapslockAsF18, "Remaps Caps Lock as F18, after this CapsLock will be disabled.\r\nTo toggle its state use Ctrl/Alt/Shift/Win + Caps Lock key.\r\n! Text Switcher window excluded from remap!\r\nIn Text Switcher you should set hotkeys as Caps Lock key, in other programs they will be remapped as F18.\r\nAfter changing hotkey don't forget to press Apply or OK." },
 		{ Element.TT_UseJKL, "Allows Text Switcher to retrieve layout from jkl.exe.\r\nAllows always to get right keyboard layout.(Highly recommended)\r\n" },
 		{ Element.TT_ReadOnlyNA, "Switches to read-only mode when no write access to TextSwitcher.ini.\r\nUseful for Administrators." },
 		{ Element.TT_WriteInputHistory, "Writes input to history.txt(in the application folder or in AppData, depends on configuration),\nwith support of <Backspace> key!, though it may be slow if history too big." },
 		{ Element.TT_UseDelayAfterBackspaces, "If enabled Text Switcher will wait some time after deleting old word and before inputting converted word.\r\nUseful if in some apps Text Switcher's function to convert last word doesn't work properly." },
-		{ Element.TT_ShowSelectionTranslationHotkey, "Enable the translator in [Translator] tab in order this hotkey to work." },
+		{ Element.TT_ShowSelectionTranslationHotkey, "Enable the translator under Text tools → Translation to use this hotkey." },
 		{ Element.TT_LeftRightMB, "Left button - open file.\nRight button - open directory." },
 		{ Element.TT_CycleCase, "Cycle the selected text words case by:\r\nTitle => UPPER => lower => RanDoM => sWAP => Title => ..." },
 		{ Element.TT_CustomConversion, "Converts selected text according to rules in CustomConversion.txt" },
@@ -737,7 +737,7 @@ Specify layout code 0 to disable this feature." },
 		{ Element.TextLayout, "Текст раскладки" }, 
 		{ Element.BlockCtrlHKs, "Блокировать горячие клавиши, содержащие Ctrl." }, 
 		{ Element.MCDSSupport, "Включить поддержку MCDS." }, 
-		{ Element.OneLayoutWholeWord, "Считать раскладку для всего слова в КВ." }, 
+		{ Element.OneLayoutWholeWord, "Определять одну раскладку для каждого слова в выделении." },
 		{ Element.GuessKeyCodeFix, "Исправление кодов клавиш." }, 
 		{ Element.ConfigsInAppData, "Конфигурация в AppData." }, 
 		{ Element.RemapCapslockAsF18, "Переопределить Caps Lock как F18." }, 
@@ -836,13 +836,13 @@ Specify layout code 0 to disable this feature." },
 		{ Element.SnippetsExpKeyOther, "Другая" }, 
 		{ Element.SnippetsNCRules, "Правила отмены сниппетов/автозамены (Regex)" }, 
 		#region AutoSwitch
-		{ Element.AutoSwitchEnabled, "Включить автозамену." }, 
+		{ Element.AutoSwitchEnabled, "Исправлять раскладку введённых слов автоматически." },
 		{ Element.AutoSwitchSpaceAfter, "Добавлять 1 пробел после автозамены." }, 
 		{ Element.AutoSwitchSwitchToGuessLayout, "Переключать на предполагаемую раскладку автозамены." }, 
 		{ Element.AutoSwitchUpdateDictionary, "Обновить словарь." }, 
-		{ Element.AutoSwitchDependsOnSnippets, "Чтобы использовать эту функцию, включите функцию Сниппетов!" },
+		{ Element.AutoSwitchDependsOnSnippets, "Для автоисправления по словарю нужно включить сниппеты." },
 		{ Element.AutoSwitchDictionaryWordsCount, "Слов: " }, 
-		{ Element.AutoSwitchDictionaryTooBigToDisplay, "Словарь слишком большой, уйдет много времени на его отображение, поэтому оно отключено.\r\nСловарь НЕ будет обновляться каждый раз по нажатию кнопки «Применить», только один раз при запуске, после отключения и повторного включения автозамены через «Применить» или через горячую клавишу в разделе «Автозамена → Дополнительные правила»." },
+		{ Element.AutoSwitchDictionaryTooBigToDisplay, "Словарь слишком большой для отображения.\r\nЧтобы загрузить его заново, перезапустите Text Switcher, выключите и снова включите автоисправление с нажатием «Применить» после каждого действия или воспользуйтесь горячей клавишей из раздела «Работа с текстом → Автоматически → Паузы и условия срабатывания»." },
 		{ Element.AutoSwitchUsePaste, "Вставлять текст через буфер обмена вместо ввода через SendInput." },
 		#endregion
 		#endregion
@@ -917,10 +917,10 @@ Specify layout code 0 to disable this feature." },
 		{ Element.SourceLicense, "Лицензия" },
 		{ Element.ReportIssue, "Сообщить о проблеме" },
 		{ Element.Releases, "Релизы" }, 
-		{ Element.About, "Горячие клавиши: Вы можете посмотреть их во вкладке горячие клавиши.\r\n"+
+		{ Element.About, "Горячие клавиши: откройте «Раскладки и клавиши → Горячие клавиши».\r\n"+
 			"\r\n*Заметьте: если вы вводите текст не из выбранных раскладок в настройках, Конвертация конвертирует текст в Язык 1 (Неактуально, если включён Циклич. режим).\r\n\r\n"+
             "**Если у вас проблемы с символами при Конвертации выделения, включите функцию «Считать раскладку для всего слова в КВ» (рекомендуется), еще можете попробовать переключить языки местами (1=>2 и 2=>1) или включить «Смена раскладки в конвертации выделения/+».\r\n"+
-			"***Если у вас проблемы при Конвертации выделения, попробуйте увеличить количество попыток взятия текста во вкладке «Тайминги»." +
+			"***Если у вас проблемы при Конвертации выделения, попробуйте увеличить количество попыток взятия текста в разделе «Работа с текстом → Вручную → Вставка и совместимость»." +
 			"\r\nНиже — ссылки на лицензию, список проблем и релизы." },
 		#endregion
 		#region Sync
@@ -985,13 +985,13 @@ Specify layout code 0 to disable this feature." },
 		                                  "Если есть программа, с которой «Конвертация слова», «Конвертация линии» или «Конвертация выделения с включённой „Смена раскладки в Конвертации выделения“» не работают, то попробуйте включить эту функцию.\nТакже теперь можно включать эту функцию *вместе* с эмуляцией переключения раскладки,\nэто решает проблемы в программах типа MS Office 2016, функция не работает в консольных приложениях без getconbl.dll." }, 
 		{ Element.TT_ConvertSelectionSwitch, "Эту функцию можно включать, чтобы происходила смена раскладки при Конвертации выделения.\nТеперь можно включать вместе с функцией «Считать раскладку для всего слова в КВ»,\nв этом случае будет производиться смена раскладки перед конвертацией.\nСам режим конвертации будет использоваться из «Считать раскладку для всего слова в КВ».\n+Режим невозможно включить, если активна функция «Считать раскладку для всего слова в КВ»\n\nМожет вызвать проблемы, если используется без «Считать раскладку для всего слова в КВ»!!\r\nЕсли включена, Конвертация выделения будет менять раскладку после конвертации.\nВсе символы будут напечатаны с Text Switcher правильно, если перед переключением стояла раскладка, в которой они были написаны пользователем.\nТакже есть улучшение функции – «Смена раскладки в Конвертации выделения+»." },
 		{ Element.TT_BlockCtrl, "Блокирует горячие клавиши, содержащие Control,\nможет пригодиться, если «Переключать язык клавишей» установлен на левую/правую клавишу Ctrl." }, 
-		{ Element.TT_CapsDis, "Если включено, то будет работать таймер, который выключает индикатор Caps Lock (светодиод).\r\nЗадержку можно настроить во вкладке «Тайминги»." }, 
+		{ Element.TT_CapsDis, "Если включено, то будет работать таймер, который выключает индикатор Caps Lock (светодиод).\r\nИнтервал задаётся здесь же, в группе «Caps Lock и Scroll Lock»." },
 		{ Element.TT_EmulateLS, "Если включено, Text Switcher будет эмулировать выбранные клавиши (в списке «Тип эмуляции» справа) для смены раскладки.\nДля примера, данная опция позволит сохранять в разных окнах Проводника собственную раскладку.\n(Win7 или если включена опция различных раскладок для разных окон в системе)\nТакже позволяет обходить \"зависание\" некоторых приложений на WM_INPUTLANGCHANGEREQUEST.\nСледует выбирать то сочетание клавиш, которое используется в системе для смены языка ввода.\nЭту функцию теперь можно включать вместе с функцией «Переключаться между раскладками»." },
 		{ Element.TT_RePress, "Если включено, то модификаторы (Ctrl/Alt/Shift/Win) будут нажаты заново после действия горячей клавиши.\nРаботает со всеми гор. клавишами кроме Alt+Клавиша" },
 		{ Element.TT_Add1Space, "Если включено, то ОДИН пробел будет добавляться в последнее слово." },
 		{ Element.TT_Add1NL, "Если включено, то к последнему введенному слову будет добавляться ОДИН перевод строки,\r\nблагодаря чему конвертация последнего слова будет работать, если вы случайно нажали Enter после слова." }, 
-		{ Element.TT_ReSelect, "Если включено, текст будет выделяться заново после преобразования.\nВыбрать горячие клавиши для этой функции можно в разделе «Горячие клавиши → Повторное выделение»." },
-		{ Element.TT_ScrollTip, "Подсвечивать лампочку Scroll Lock, когда активна раскладка #1, выбранная во вкладке «Раскладки».\nНеобязательно оставлять включенным функцию «Переключаться между раскладками», достаточно просто выбрать раскладку #1 ниже неё." }, 
+		{ Element.TT_ReSelect, "Если включено, текст будет выделяться заново после преобразования.\nВыбрать горячие клавиши для этой функции можно в разделе «Работа с текстом → Вручную → Смена регистра и повторное выделение»." },
+		{ Element.TT_ScrollTip, "Подсвечивать лампочку Scroll Lock, когда активна раскладка #1, выбранная в разделе «Раскладки и клавиши → Раскладки».\nНеобязательно оставлять включенным функцию «Переключаться между раскладками», достаточно просто выбрать раскладку #1 ниже неё." },
 		{ Element.TT_LDOnlyOnChange, "Отображать подсказку языка только при смене раскладки.\nВремя отображения - 2×[Скорость обновления возле каретки + возле мыши]." }, 
 		{ Element.TT_ConvertSelectionSwitchPlus, "Может вызвать проблемы!!\r\nСовмещает способности Конвертация выделения с включенным «Смена раскладки в Конвертации выделения» и когда она выключена." +
 										"\nВозможности:"+
@@ -1004,7 +1004,7 @@ Specify layout code 0 to disable this feature." },
 		{ Element.TT_Snippets, "Если включено, нажатие ПРОБЕЛА увеличит маленькое слово (которое имеет суффикс «->») в большой кусок текста (который между «====>» и «<====»)." }, 
 		{ Element.TT_Logging, "Предназначено ТОЛЬКО для поиска ошибок, оказывает БОЛЬШОЕ ВЛИЯНИЕ НА СКОРОСТЬ РАБОТЫ, журналы сохраняются в папке [Logs] рядом с TextSwitcher.exe." },
 		{ Element.TT_LDDifferentAppearence, "Если включено, то вы сможете выбрать разный вид для двух раскладок (1&2), для других будут использоваться стандартные из „возле мыши“ или „возле каретки“." }, 
-		{ Element.TT_TrayDisplayType, "Позволяет выбирать, что отображать в значке трея (в области уведомлений).\nЕсли выбран «Текст раскладки», его вид будет разным для каждой из двух раскладок: „Раскладка 1“ и „Раскладка 2“ во вкладке Вид, для других раскладок будет использоваться вид из „возле каретки“ или „возле мыши“.\nТакже можно настроить использование *флагов* для остальных раскладок, если включить «Использовать флаги» во вкладке Вид -> „возле каретки“/„возле мыши“." },
+		{ Element.TT_TrayDisplayType, "Позволяет выбирать, что отображать в значке трея (в области уведомлений).\nЕсли выбран «Текст раскладки», его вид будет разным для каждой из двух раскладок: „Раскладка 1“ и „Раскладка 2“ в разделе «Индикаторы и звук → На экране → Оформление индикаторов», для других раскладок будет использоваться вид из „возле каретки“ или „возле мыши“.\nТакже можно настроить использование *флагов* для остальных раскладок, если включить «Использовать флаги» в той же группе для «Возле каретки» или «Возле мыши»." },
 		{ Element.TT_SymbolIgnore, "Если включено, символы []{};':\"./<>? будут проигнорированы.\nРаботает в Конвертации слова, линии, выделения.\n" +
 										"НЕ БУДЕТ РАБОТАТЬ, если у вас больше 2 раскладок и функция «Переключаться между раскладками» выключена!" }, 
 		{ Element.TT_ConvertWords, "Дает возможность конвертировать специфическое количество последних слов, после горячей клавиши нажмите 0-9(0 = 10) на клавиатуре." }, 
@@ -1012,7 +1012,7 @@ Specify layout code 0 to disable this feature." },
 		{ Element.TT_ExclusionHotkeys, "Отключить другие горячие клавиши Text Switcher, в том числе смену регистра и транслитерацию." },
 		{ Element.TT_ExclusionCaret, "Скрыть подсказку раскладки у текстовой каретки в этой программе." },
 		{ Element.TT_ExclusionOverlay, "Приостановить Text Switcher на всё время работы этого процесса, даже в фоне." },
-		{ Element.TT_MCDSSupport, "Дает возможность отображения подсказки текущего языка возле каретки в Sublime Text 3.\nДля его работы нужно установить плагин, ссылка справа.\nНастройки во вкладке Вид.\nСверху: Высота заголовка окна + высота панели вкладок ST3,\nСнизу: Ваши Y пиксели от конца окна до формы ввода консоли ST3(ctrl+`).\nДля разных Windows/тем потребуются разные настройки!" }, 
+		{ Element.TT_MCDSSupport, "Дает возможность отображения подсказки текущего языка возле каретки в Sublime Text 3.\nДля его работы нужно установить плагин, ссылка справа.\nОткройте «Индикаторы и звук → На экране → Оформление индикаторов» и выберите индикатор для Sublime Text 3.\nСверху: Высота заголовка окна + высота панели вкладок ST3,\nСнизу: Ваши Y пиксели от конца окна до формы ввода консоли ST3(ctrl+`).\nДля разных Windows/тем потребуются разные настройки!" },
 		{ Element.TT_LDText, "Оставьте пустым для автоопределения.\r\nВведите Alt+255 (на цифровом блоке) для отключения показа подсказки в этой раскладке при активной функции отображении флагов." }, 
 		{ Element.TT_OneLayoutWholeWordCS, "Определять и использовать одну раскладку для всех символов каждого целого слова (пробел разделяет) в Конвертации выделения,\r\n"+
 				"эта функция анализирует количество правильно распознанных букв ВО ВСЕХ раскладках, чтобы определить раскладку слова,\r\n"+
@@ -1022,7 +1022,7 @@ Specify layout code 0 to disable this feature." },
 		{ Element.TT_SwitchOnlyOnce, "Если включено, смена раскладки будет происходить только ОДИН раз для каждого окна выбранных процессов.\r\nСписок окон, для которых раскладка уже менялась, очищается при нажатии на «Применить» или «ОК»."},
 		{ Element.TT_OneLayout, "Позволяет хранить раскладку в Text Switcher вместо раскладки для каждого окна/программы.\r\n(если у вас Windows 8 и выше, то там данная функция уже стоит по умолчанию, нет необходимости включать ее ещё и в Text Switcher)"},
 		{ Element.TT_QWERTZ, "Делает правильные замены на немецких (QWERTZ) клавиатурах для букв: ß, ä, ö, ü, Ä, Ö, Ü, Y, Z в Конвертации выделения\r\n(!! но не совместимо со «Сменой раскладки в Конвертации выделения/+»)." },
-		{ Element.TT_Change1KeyLayoutInExcluded, "Функция находится во вкладке Раскладки -> «Переключать раскладки по клавишам»." },
+		{ Element.TT_Change1KeyLayoutInExcluded, "Откройте «Раскладки и клавиши → Раскладки → Клавиши для выбора раскладки»." },
 		{ Element.TT_AllowConvertSWL, "Влияет на горячие клавиши: -> \r\n«Конвертация выделенного текста»\r\n«Конвертация последнего слова»\r\n«Конвертация последней линии»." },
 		{ Element.TT_SnippetsSwitchToGuessLayout, "Меняет раскладку на *угаданную* после того, как сниппет сконвертировался.\r\nУгадывание работает так же, как в функции «Одна раскладка для целого слова в Конвертации выделения»."},
 		{ Element.TT_SnippetsCount,	"Если цвет ОРАНЖЕВЫЙ, то со сниппетами всё ОК.\r\nЕсли КРАСНЫЙ, то в сниппетах есть ошибка, они могут не сработать и т.д.\r\nВ скобках отображается количество закомментированных линий (они игнорируются Text Switcher),\r\nдопустимые символы для комментирования линий: # или // – и только в начале строки." },
@@ -1030,13 +1030,13 @@ Specify layout code 0 to disable this feature." },
 		{ Element.TT_ConfigsInAppData, "Если включено, Text Switcher скопирует текущую конфигурацию (TextSwitcher.ini) в AppData, и будет использовать оттуда.\r\nТакже логи и сниппеты будут храниться в %AppData%\\TextSwitcher.\r\nКогда состояние этой галочки изменено, все другие галочки/данные конфигурации, измененные в пользовательском интерфейсе, не будут сохранены,\r\nт.к. произойдет смена конфигурации и загрузка выбранной (из папки программы или из %AppData%\\TextSwitcher).\r\nПолезно, если нужно запускать Text Switcher в папке Program Files, а прав на запись у всех пользователей - нет,\r\nи еще это даёт возможность иметь разные настройки для каждого пользователя." },
 		{ Element.TT_KeysType, "Выберите, какой тип клавиш отображать в Text Switcher, ОБА типа работают ОДНОВРЕМЕННО,\r\nтак что лучше не назначайте одинаковые клавиши/гор. клавиши во избежание двойного переключения раскладки."},
 		{ Element.TT_SnippetExpandKey, "Выберите, какой клавишей развертывать (увеличивать/превращать) сниппеты,\r\nработает только для сниппетов, автозамена, как и раньше, будет работать только при Пробеле." },
-		{ Element.TT_LDUseWinMessages, "Если включено, подсказки будут обновляться не через таймеры,\r\nвместо этого они задействуют соответствующие Сообщения Windows.\r\nПотребляет меньше ресурсов ЦП.\r\nСамая требовательная к ЦП функция – подсказка возле мыши, включенная «Всегда»,\r\nнагружает ЦП только при движении/кликах мыши,\r\nдля снижения потребления ею ресурсов ЦП есть новая конфигурация во вкладке Тайминги.\r\nПропуск х Сообщений Windows (движения мыши) перед обновлением подсказки." },
+		{ Element.TT_LDUseWinMessages, "Если включено, индикаторы раскладки обновляются по сообщениям Windows. Режим «Всегда» у указателя мыши обновляет индикатор при движении или клике." },
 		{ Element.TT_RemapCapslockAsF18, "Переопределяет клавишу Caps Lock как F18, после чего функция клавиши Caps Lock будет отключена.\r\nЧтобы переключить состояние Caps Lock, нажмите её вместе с одной из клавиш-модификаторов: Ctrl/Alt/Shift/Win.\r\n! Окно Text Switcher исключено из переопределения!\r\nВ Text Switcher назначайте гор. клавиши на Caps Lock, в других программах она будет переопределена как F18.\r\nПосле смены гор. клавиш не забудьте нажать на «Применить» или «ОК»." },
 		{ Element.TT_UseJKL, "Получает раскладку для Text Switcher с помощью jkl.exe.\r\nПозволяет всегда отображать правильную раскладку (Настоятельно рекомендуется включить).\r\n" },
 		{ Element.TT_ReadOnlyNA, "Переключается в режим «только чтение», когда нет прав на запись TextSwitcher.ini.\r\nПолезно для Администраторов." },
 		{ Element.TT_WriteInputHistory, "Будет писать историю ввода в history.txt (в папке программы или в AppData – в зависимости от настроек),\nс поддержкой клавиши <Backspace>!, хотя может работать медленно, если история слишком большая." },
 		{ Element.TT_UseDelayAfterBackspaces, "Если включено, Text Switcher будет ждать некоторое время после удаления старого слова и перед вводом конвертированного слова.\r\nПолезно, если в некоторых программах функция Text Switcher «Конвертация последнего слова» не работает нормально." },
-		{ Element.TT_ShowSelectionTranslationHotkey, "Включите переводчик во вкладке «Переводчик», чтобы эта горячая клавиша работала." },
+		{ Element.TT_ShowSelectionTranslationHotkey, "Включите переводчик в разделе «Работа с текстом → Перевод», чтобы эта горячая клавиша работала." },
 		{ Element.TT_LeftRightMB, "Левая кнопка мыши – открыть файл.\nПравая кнопка – открыть папку." },
 		{ Element.TT_CycleCase, "По циклу переключает регистр выделенных слов, в порядке:\r\nЗаглавный => ВЕРХНИЙ => нижний => слУчАЙный => оБРАТНЫЙ => Заглавный => ..." },
 		{ Element.TT_CustomConversion, "Меняет выделенный текст по заданным в CustomConversion.txt правилам" },

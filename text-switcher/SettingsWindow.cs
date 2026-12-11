@@ -14,9 +14,11 @@ using WpfWindow = System.Windows.Window;
 namespace Mahou {
 	public partial class MahouUI {
 		WpfWindow settingsWindow;
-		SettingsPage[] settingsPages;
+		SettingsSection[] settingsNavigation;
 		ListBox settingsSections;
+		ListBox settingsSubsections;
 		ContentControl settingsPageHost;
+		TextBlock settingsHeading;
 		TextBlock sectionTitle;
 		TextBlock[] sectionLabels;
 		TextBlock[] shortcutBadges;
@@ -24,10 +26,25 @@ namespace Mahou {
 		bool capturingSnippetExpansion;
 		internal IntPtr SettingsHandle { get; private set; }
 
-		readonly string[] sectionGlyphs = {
-			"\uE713", "\uE765", "\uE72E", "\uE790", "\uE823", "\uE8D0", "\uE8A5", "\uE895",
-			"\uE92E", "\uE767", "\uE8A1", "\uE774", "\uE72C", "\uE777", "\uE7E8", "\uE946"
-		};
+		sealed class SettingsSection {
+			internal readonly string Russian;
+			internal readonly string English;
+			internal readonly string Glyph;
+			internal readonly SettingsPage[] Pages;
+			internal SettingsPage SelectedPage;
+
+			internal SettingsSection(string russian, string english, string glyph, params SettingsPage[] pages) {
+				Russian = russian;
+				English = english;
+				Glyph = glyph;
+				Pages = pages;
+				SelectedPage = pages[0];
+			}
+
+			internal string Title(bool russian) {
+				return russian ? Russian : English;
+			}
+		}
 
 		void BuildSettingsWindow() {
 			var workArea = SystemParameters.WorkArea;
@@ -67,26 +84,31 @@ namespace Mahou {
 				SettingsHandle = IntPtr.Zero;
 			};
 
-			settingsPages = new[] { tab_functions, tab_layouts, tab_persistent, tab_appearence,
-				tab_timings, tab_excluded, tab_snippets, tab_autoswitch, tab_hotkeys, tab_sounds,
-				tab_LangPanel, tab_translator, tab_sync, tab_updates, tab_sleep, tab_about };
+			settingsNavigation = new[] {
+				new SettingsSection("Раскладки и клавиши", "Layouts and keys", "\uE765", tab_layouts, tab_hotkeys),
+				new SettingsSection("Работа с текстом", "Text tools", "\uE8AC",
+					tab_manual, tab_autoswitch, tab_snippets, tab_translator),
+				new SettingsSection("Правила для программ", "Rules for programs", "\uE7F4", tab_excluded, tab_persistent),
+				new SettingsSection("Индикаторы и звук", "Indicators and sound", "\uE767", tab_indicators, tab_tray, tab_sounds),
+				new SettingsSection("Приложение", "Application", "\uE713", tab_general, tab_sleep, tab_updates),
+				new SettingsSection("Синхронизация и копии", "Sync and backups", "\uE895", tab_drive, tab_backup)
+			};
 			BuildSettingsContent();
 
 			var layout = new Grid();
-			layout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(200) });
+			layout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(224) });
 			layout.ColumnDefinitions.Add(new ColumnDefinition());
 			layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 			layout.RowDefinitions.Add(new RowDefinition());
 			layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
 			settingsSections = new ListBox {
-				Margin = new Thickness(8, 14, 8, 12), BorderThickness = new Thickness(0),
+				Margin = new Thickness(8, 4, 8, 12), BorderThickness = new Thickness(0),
 				Background = Brushes.Transparent, ItemTemplate = null
 			};
-			AutomationProperties.SetName(settingsSections, settingsWindow.Title);
-			sectionLabels = new TextBlock[settingsPages.Length];
-			for (int index = 0; index < settingsPages.Length; index++) {
-				var glyph = new TextBlock { Text = sectionGlyphs[index], FontSize = 15,
+			sectionLabels = new TextBlock[settingsNavigation.Length];
+			for (int index = 0; index < settingsNavigation.Length; index++) {
+				var glyph = new TextBlock { Text = settingsNavigation[index].Glyph, FontSize = 15,
 					FontFamily = new FontFamily("Segoe MDL2 Assets"), VerticalAlignment = VerticalAlignment.Center,
 					Margin = new Thickness(0, 0, 10, 0) };
 				DockPanel.SetDock(glyph, System.Windows.Controls.Dock.Left);
@@ -97,16 +119,27 @@ namespace Mahou {
 				row.Children.Add(title);
 				settingsSections.Items.Add(new ListBoxItem { Content = row });
 			}
-			var sidebar = new Border { Child = settingsSections, BorderThickness = new Thickness(0, 0, 1, 0) };
+			settingsHeading = new TextBlock { FontSize = 15, FontWeight = FontWeights.SemiBold,
+				Margin = new Thickness(20, 20, 12, 8) };
+			var navigation = new DockPanel();
+			DockPanel.SetDock(settingsHeading, System.Windows.Controls.Dock.Top);
+			navigation.Children.Add(settingsHeading);
+			navigation.Children.Add(settingsSections);
+			var sidebar = new Border { Child = navigation, BorderThickness = new Thickness(0, 0, 1, 0) };
 			sidebar.SetResourceReference(Border.BackgroundProperty, "Sidebar");
 			sidebar.SetResourceReference(Border.BorderBrushProperty, "Border");
 			Grid.SetRowSpan(sidebar, 3);
 			layout.Children.Add(sidebar);
 			sectionTitle = new TextBlock { FontSize = 24, FontWeight = FontWeights.SemiBold,
-				TextWrapping = TextWrapping.Wrap, Margin = new Thickness(20, 15, 20, 12) };
+				TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 5) };
 			AutomationProperties.SetAutomationId(sectionTitle, "SettingsSectionTitle");
-			Grid.SetColumn(sectionTitle, 1);
-			layout.Children.Add(sectionTitle);
+			settingsSubsections = new ListBox { ItemTemplate = null };
+			settingsSubsections.SetResourceReference(FrameworkElement.StyleProperty, "SettingsSubsections");
+			var heading = new StackPanel { Margin = new Thickness(20, 15, 20, 10) };
+			heading.Children.Add(sectionTitle);
+			heading.Children.Add(settingsSubsections);
+			Grid.SetColumn(heading, 1);
+			layout.Children.Add(heading);
 			settingsPageHost = new ContentControl {
 				Margin = new Thickness(20, 0, 10, 0), IsTabStop = false,
 				HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Stretch
@@ -131,37 +164,66 @@ namespace Mahou {
 
 			settingsSections.SelectionChanged += (_, e) => {
 				if (e.Source != settingsSections || settingsSections.SelectedIndex < 0) return;
-				var page = CurrentSettingsPage;
+				var section = settingsNavigation[settingsSections.SelectedIndex];
+				sectionTitle.Text = section.Title(MMain.Lang == Languages.Russian);
+				settingsSubsections.Items.Clear();
+				foreach (var page in section.Pages) {
+					var item = new ListBoxItem { Tag = page, Content = page.Text };
+					AutomationProperties.SetName(item, page.Text);
+					settingsSubsections.Items.Add(item);
+				}
+				settingsSubsections.SelectedIndex = Array.IndexOf(section.Pages, section.SelectedPage);
+			};
+			settingsSubsections.SelectionChanged += (_, e) => {
+				if (e.Source != settingsSubsections || settingsSubsections.SelectedIndex < 0) return;
+				var section = settingsNavigation[settingsSections.SelectedIndex];
+				var page = section.Pages[settingsSubsections.SelectedIndex];
+				section.SelectedPage = page;
+				if (CurrentSettingsPage == page) return;
 				settingsPageHost.Content = page;
-				sectionTitle.Text = page.Text;
 				if (settingsWindow.IsActive) MahouUIActivated(settingsWindow, EventArgs.Empty);
 			};
-			settingsSections.SelectedIndex = 0;
 			RefreshContentHeadings();
+			settingsSections.SelectedIndex = 0;
 			ApplySettingsColors();
 		}
 
 		SettingsPage CurrentSettingsPage {
-			get {
-				return settingsSections == null || settingsSections.SelectedIndex < 0
-					? null : settingsPages[settingsSections.SelectedIndex];
-			}
+			get { return settingsPageHost == null ? null : settingsPageHost.Content as SettingsPage; }
 		}
 
 		void SelectSettingsPage(SettingsPage page) {
-			settingsSections.SelectedIndex = Array.IndexOf(settingsPages, page);
-			settingsSections.ScrollIntoView(settingsSections.SelectedItem);
+			for (int index = 0; index < settingsNavigation.Length; index++) {
+				var section = settingsNavigation[index];
+				int pageIndex = Array.IndexOf(section.Pages, page);
+				if (pageIndex < 0) continue;
+				section.SelectedPage = page;
+				settingsSections.SelectedIndex = index;
+				settingsSubsections.SelectedIndex = pageIndex;
+				settingsSections.ScrollIntoView(settingsSections.SelectedItem);
+				return;
+			}
 		}
 
 		void RefreshSettingsNavigation(bool russian) {
-			if (settingsPages == null) return;
-			for (int index = 0; index < settingsPages.Length; index++) {
-				var page = settingsPages[index];
-				page.Translate(russian);
-				sectionLabels[index].Text = page.Text;
-				AutomationProperties.SetName((ListBoxItem)settingsSections.Items[index], page.Text);
+			if (settingsNavigation == null) return;
+			settingsHeading.Text = russian ? "Настройки" : "Settings";
+			AutomationProperties.SetName(settingsSections, russian ? "Разделы настроек" : "Settings sections");
+			AutomationProperties.SetName(settingsSubsections, russian ? "Вкладки раздела" : "Section tabs");
+			for (int index = 0; index < settingsNavigation.Length; index++) {
+				var section = settingsNavigation[index];
+				string title = section.Title(russian);
+				sectionLabels[index].Text = title;
+				AutomationProperties.SetName((ListBoxItem)settingsSections.Items[index], title);
+				foreach (var page in section.Pages) page.Translate(russian);
 			}
-			sectionTitle.Text = CurrentSettingsPage.Text;
+			foreach (ListBoxItem item in settingsSubsections.Items) {
+				var page = (SettingsPage)item.Tag;
+				item.Content = page.Text;
+				AutomationProperties.SetName(item, page.Text);
+			}
+			if (settingsSections.SelectedIndex >= 0)
+				sectionTitle.Text = settingsNavigation[settingsSections.SelectedIndex].Title(russian);
 			RefreshGoogleDriveControls();
 		}
 

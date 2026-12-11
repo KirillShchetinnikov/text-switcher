@@ -4,16 +4,15 @@ using System.Windows.Controls;
 
 namespace Mahou {
 	public partial class MahouUI {
-		private SettingsPage tab_functions;
+		private SettingsPage tab_general;
 		private SettingsPage tab_layouts;
 		private SettingsButton btn_OK;
 		private SettingsButton btn_Cancel;
 		private SettingsButton btn_Apply;
-		private SettingsPage tab_appearence;
+		private SettingsPage tab_indicators;
 		private SettingsPage tab_snippets;
 		private SettingsPage tab_hotkeys;
 		private SettingsPage tab_updates;
-		private SettingsPage tab_about;
 		private SettingsToggle chk_Logging;
 		private SettingsToggle chk_StartupUpdatesCheck;
 		private SettingsToggle chk_HighlightScroll;
@@ -26,7 +25,7 @@ namespace Mahou {
 		private SettingsToggle chk_AutoStart;
 		private TextBlock lbl_EmuType;
 		private ComboBox cbb_EmulateType;
-		private SettingsPage tab_timings;
+		private SettingsPage tab_manual;
 		private SettingsToggle chk_SpecificLS;
 		private SettingsToggle chk_EmulateLS;
 		private TextBlock lbl_LayoutNum2;
@@ -123,7 +122,7 @@ namespace Mahou {
 		private SettingsToggle chk_LangTTUseFlags;
 		private SettingsToggle chk_MouseTTAlways;
 		private SettingsToggle chk_OneLayout;
-		private SettingsPage tab_LangPanel;
+		private SettingsPage tab_tray;
 		private SettingsNumber nud_LPRefreshRate;
 		private TextBlock lbl_LPRefreshRate;
 		private SettingsToggle chk_DisplayLangPanel;
@@ -239,7 +238,7 @@ namespace Mahou {
 		private SettingsLink lnk_OpenConfig;
 		private ComboBox cbb_TrayDislpayType;
 		private TextBlock lbl_TrayDislpayType;
-		private SettingsPage tab_sync;
+		private SettingsPage tab_backup;
 		private GroupBox grb_restore;
 		private SettingsButton btn_restore;
 		private TextBox txt_restoreId;
@@ -351,16 +350,15 @@ namespace Mahou {
 		private SettingsNumber Hnud___pasteKeyPressDelay;
 
 		void InitializeSettingsFields() {
-			tab_functions = new SettingsPage() { Text = "Functions" };
-			tab_layouts = new SettingsPage() { Text = "Layouts" };
+			tab_general = new SettingsPage("Основные", "General");
+			tab_layouts = new SettingsPage("Раскладки", "Layouts");
 			btn_OK = new SettingsButton() { Text = "OK", MinWidth = 98 };
 			btn_Cancel = new SettingsButton() { Text = "Cancel", MinWidth = 98 };
 			btn_Apply = new SettingsButton() { Text = "Apply", MinWidth = 98 };
-			tab_appearence = new SettingsPage() { Text = "Appearence" };
-			tab_snippets = new SettingsPage() { Text = "Snippets" };
-			tab_hotkeys = new SettingsPage() { Text = "Hotkeys" };
-			tab_updates = new SettingsPage() { Text = "Updates" };
-			tab_about = new SettingsPage() { Text = "About" };
+			tab_indicators = new SettingsPage("На экране", "On screen");
+			tab_snippets = new SettingsPage("Сниппеты", "Snippets");
+			tab_hotkeys = new SettingsPage("Горячие клавиши", "Hotkeys");
+			tab_updates = new SettingsPage("Версия и обновления", "Version and updates");
 			chk_Logging = new SettingsToggle() { Text = "Enable logging for debugging." };
 			chk_StartupUpdatesCheck = new SettingsToggle() { Text = "Check for updates at startup." };
 			chk_HighlightScroll = new SettingsToggle() { Text = "Highlight Scroll-Lock when layout 1 is active." };
@@ -374,7 +372,7 @@ namespace Mahou {
 			lbl_EmuType = new TextBlock() { Text = "Emulation type:" };
 			cbb_EmulateType = new ComboBox() { Width = 190 };
 			SettingsControls.AddItems(cbb_EmulateType, new[] { "Alt+Shift", "Ctrl+Shift", "Win+Space" });
-			tab_timings = new SettingsPage() { Text = "Timings" };
+			tab_manual = new SettingsPage("Вручную", "Manual");
 			chk_SpecificLS = new SettingsToggle() { Text = "Change to specific layout by keys:" };
 			chk_EmulateLS = new SettingsToggle() { Text = "Emulate layout switching." };
 			lbl_LayoutNum2 = new TextBlock() { Text = "#2" };
@@ -474,7 +472,7 @@ namespace Mahou {
 			txt_LangTTText = new TextBox() { Width = 224 };
 			lbl_LangTTText = new TextBlock() { Text = "Tootltip text:" };
 			chk_OneLayoutWholeWord = new SettingsToggle() { Text = "Use one layout for whole word in CS." };
-			tab_persistent = new SettingsPage() { Text = "Persistent layout" };
+			tab_persistent = new SettingsPage("Постоянная раскладка", "Persistent layout");
 			grb_PersistentLayout2 = new GroupBox() { Header = "Layout 2" };
 			nud_PersistentLayout2Interval = new SettingsNumber() { Maximum = 99999 };
 			lbl_PersistentLayout2Interval = new TextBlock() { Text = "Check interval:" };
@@ -488,7 +486,7 @@ namespace Mahou {
 			chk_LangTTUseFlags = new SettingsToggle() { Text = "Use flags" };
 			chk_MouseTTAlways = new SettingsToggle() { Text = "Always." };
 			chk_OneLayout = new SettingsToggle() { Text = "One layout for all programs" };
-			tab_LangPanel = new SettingsPage() { Text = "Language panel" };
+			tab_tray = new SettingsPage("Значок и меню в трее", "Tray icon and menu");
 			nud_LPRefreshRate = new SettingsNumber() { Minimum = 1, Maximum = 2000, Increment = 25, Value = 25 };
 			lbl_LPRefreshRate = new TextBlock() { Text = "Refresh rate:" };
 			chk_DisplayLangPanel = new SettingsToggle() { Text = "Display language panel." };
@@ -513,7 +511,7 @@ namespace Mahou {
 			cbb_AutostartType = new ComboBox() { Width = 190 };
 			lbl_TaskExist = new TextBlock() { Text = "T", Visibility = Visibility.Collapsed };
 			lbl_LinkExist = new TextBlock() { Text = "L", Visibility = Visibility.Collapsed };
-			tab_autoswitch = new SettingsPage() { Text = "Auto Switch" };
+			tab_autoswitch = new SettingsPage("Автоматически", "Automatic");
 			btn_UpdateAutoSwitchDictionary = new SettingsButton() { Text = "Update auto-switch dictionary" };
 			chk_AutoSwitchSwitchToGuessLayout = new SettingsToggle() { Text = "Switch to guess layout after auto-switch." };
 			chk_AutoSwitchSpaceAfter = new SettingsToggle() { Text = "Add 1 space after auto-switch." };
@@ -567,10 +565,10 @@ namespace Mahou {
 			chk_ChangeLayoutOnlyOnce = new SettingsToggle() { Text = "Change layout only once per window." };
 			nud_DelayAfterBackspaces = new SettingsNumber() { Minimum = 1, Maximum = 900, Increment = 5, Value = 100 };
 			chk_UseDelayAfterBackspaces = new SettingsToggle() { Text = "Use delay after backspaces in convert last word:" };
-			tab_excluded = new SettingsPage() { Text = "Excluded" };
+			tab_excluded = new SettingsPage("Исключения", "Exclusions");
 			chk_GetLayoutFromJKL = new SettingsToggle() { Text = "Retrieve layout from JKL." };
 			chk_ReadOnlyNA = new SettingsToggle() { Text = "Read only if no access." };
-			tab_sounds = new SettingsPage() { Text = "Sounds" };
+			tab_sounds = new SettingsPage("Звуки", "Sounds");
 			chk_EnableSnd = new SettingsToggle() { Text = "Enable sounds." };
 			chk_SndLast = new SettingsToggle() { Text = "On Last Word conversion." };
 			chk_SndSnippets = new SettingsToggle() { Text = "On Snippets expansion." };
@@ -588,7 +586,7 @@ namespace Mahou {
 			chk_SndSnippets2 = new SettingsToggle() { Text = "On Snippets expansion." };
 			chk_SndAutoSwitch2 = new SettingsToggle() { Text = "On Auto-Switch conversion." };
 			grb_Sound1 = new GroupBox() { Header = "#1" };
-			tab_translator = new SettingsPage() { Text = "Translator" };
+			tab_translator = new SettingsPage("Перевод", "Translation");
 			lbl_TrSetsCount = new TextBlock() { Text = "#" };
 			btn_TrAddSet = new SettingsButton { Text = "+" };
 			btn_TrSubSet = new SettingsButton() { Text = "-" };
@@ -618,7 +616,7 @@ namespace Mahou {
 			lnk_OpenConfig = new SettingsLink() { Text = "Open" };
 			cbb_TrayDislpayType = new ComboBox() { Width = 190 };
 			lbl_TrayDislpayType = new TextBlock() { Text = "Display in tray:" };
-			tab_sync = new SettingsPage() { Text = "Sync" };
+			tab_backup = new SettingsPage("Резервные копии", "Backups");
 			grb_restore = new GroupBox() { Header = "Restore" };
 			btn_restore = new SettingsButton() { Text = "Restore" };
 			txt_restoreId = new TextBox();

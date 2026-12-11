@@ -4286,22 +4286,6 @@ namespace Mahou {
 		/// Refreshes language.
 		/// </summary>
 		void RefreshLanguage() {
-			#region Tabs
-			tab_functions.Text = MMain.Lang[Languages.Element.tab_Functions];
-			tab_layouts.Text = MMain.Lang[Languages.Element.tab_Layouts];
-			tab_appearence.Text = MMain.Lang[Languages.Element.tab_Appearence];
-			tab_timings.Text = MMain.Lang[Languages.Element.tab_Timings];
-			tab_excluded.Text = MMain.Lang[Languages.Element.tab_Excluded];
-			tab_snippets.Text = MMain.Lang[Languages.Element.tab_Snippets];
-			tab_autoswitch.Text = MMain.Lang[Languages.Element.tab_AutoSwitch];
-			tab_hotkeys.Text = MMain.Lang[Languages.Element.tab_Hotkeys];
-			tab_updates.Text = MMain.Lang[Languages.Element.tab_Updates];
-			tab_LangPanel.Text =  MMain.Lang[Languages.Element.tab_LangPanel];
-			tab_about.Text = MMain.Lang[Languages.Element.tab_About];
-			tab_sounds.Text = MMain.Lang[Languages.Element.tab_Sounds];
-			tab_translator.Text = MMain.Lang[Languages.Element.tab_Translator];
-			tab_sync.Text = MMain.Lang[Languages.Element.tab_Sync];
-			#endregion
 			#region Functions
 			lnk_plugin.Text = "ST3 " + MMain.Lang[Languages.Element.Plugin];
 			chk_OneLayoutWholeWord.Text = MMain.Lang[Languages.Element.OneLayoutWholeWord];
@@ -4351,7 +4335,6 @@ namespace Mahou {
 			#region Persistent Layout
 			chk_ChangeLayoutOnlyOnce.Text = MMain.Lang[Languages.Element.SwitchOnlyOnce];
 			chk_OnlyOnWindowChange.Text = MMain.Lang[Languages.Element.SwitchOnlyOnWindowChange];
-			tab_persistent.Text = MMain.Lang[Languages.Element.PersistentLayout];
 			grb_PersistentLayout1.Header = MMain.Lang[Languages.Element.Layout] + " 1";
 			grb_PersistentLayout2.Header = MMain.Lang[Languages.Element.Layout] + " 2";
 			chk_PersistentLayout1Active.Text = chk_PersistentLayout2Active.Text = MMain.Lang[Languages.Element.ActivatePLFP];

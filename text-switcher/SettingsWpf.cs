@@ -9,11 +9,16 @@ using System.Windows.Media;
 
 namespace Mahou {
 	internal sealed class SettingsPage : ScrollViewer {
-		internal string Text;
+		readonly string russianTitle;
+		readonly string englishTitle;
+		internal string Text { get; private set; }
 		internal readonly StackPanel Cards = new StackPanel { Margin = new Thickness(0, 0, 10, 4) };
 		readonly List<Action<bool>> captions = new List<Action<bool>>();
 
-		internal SettingsPage() {
+		internal SettingsPage(string russianTitle, string englishTitle) {
+			this.russianTitle = russianTitle;
+			this.englishTitle = englishTitle;
+			Text = englishTitle;
 			Content = Cards;
 			SetResourceReference(StyleProperty, typeof(ScrollViewer));
 			VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
@@ -49,12 +54,27 @@ namespace Mahou {
 				captions.Add(ru => heading.Text = ru ? russianTitle : englishTitle);
 			}
 			foreach (var row in rows) content.Children.Add(row);
+			AddCardBorder(content);
+		}
+
+		internal Expander AddExpandableCard(string russianTitle, string englishTitle, params FrameworkElement[] rows) {
+			var content = new StackPanel { Margin = new Thickness(0, 6, 0, 0) };
+			foreach (var row in rows) content.Children.Add(row);
+			var expander = new Expander { Content = content };
+			expander.SetResourceReference(StyleProperty, "SettingsExpander");
+			captions.Add(ru => expander.Header = ru ? russianTitle : englishTitle);
+			AddCardBorder(expander);
+			return expander;
+		}
+
+		void AddCardBorder(UIElement content) {
 			var card = new Border { Child = content };
 			card.SetResourceReference(StyleProperty, "SettingsCard");
 			Cards.Children.Add(card);
 		}
 
 		internal void Translate(bool russian) {
+			Text = russian ? russianTitle : englishTitle;
 			foreach (var setCaption in captions) setCaption(russian);
 			AutomationProperties.SetName(this, Text);
 		}
