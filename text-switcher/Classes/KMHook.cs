@@ -37,7 +37,7 @@ namespace Mahou {
 		static uint as_lword_layout = 0;
 		public static uint last_switch_layout = 0;
 		static uint cs_layout_last = 0;
-		static string busy_on = "", lastLWClearReason = "";
+		static string busy_on = "";
 		public static string symbolclear;
 		static List<Keys> tempNumpads = new List<Keys>();
 		static Keys preKey = Keys.None, prevKEY; //, seKeyDown = Keys.None, aseKeyDown = Keys.None;
@@ -108,7 +108,6 @@ namespace Mahou {
 		public static void ListenKeyboardThread() {
 			try {
 			foreach (var kbd in lkbd_queue.GetConsumingEnumerable()) {
-				Logging.Log(()=>"Processing: " + kbd.vk + " " + kbd.msg);
 				if (MMain.mahou != null) {
 					MMain.mahou.BeginInvoke((MethodInvoker)delegate {
 						ListenKeyboardWorker(kbd.vk, kbd.msg, kbd.flags);
@@ -116,14 +115,13 @@ namespace Mahou {
 				}
 			}
 			} catch (Exception e) {
-				Debug.WriteLine("yayayya" + e.Message + " " + e.StackTrace);
+				Debug.WriteLine("Keyboard processing failed: " + e.GetType().Name);
 			}
 		}
 		public static readonly UIntPtr SimulationKey = (UIntPtr)0xBEEFBEEF;
 		public static void ListenKeyboardWorker(int vkCode, uint MSG, short Flags = 0) {
 			if (!MahouUI.ENABLED) return;
 			if (skip_up != Keys.None) {
-				Debug.WriteLine("Skip up!"+skip_up);
 				if (MSG == WinAPI.WM_KEYUP || MSG == WinAPI.WM_SYSKEYUP) {
 					if (vkCode == (int)skip_up) {
 						skip_up = Keys.None;
@@ -136,7 +134,6 @@ namespace Mahou {
 			} else if (MSG == WinAPI.WM_SYSKEYUP || MSG == WinAPI.WM_KEYUP) {
 				KeyboardState[vkCode] = false;
 			}
-			Debug.WriteLine("=============================>Key" + (Keys)vkCode + " down: " + KeyboardState[vkCode]);
 			if (altwait != Keys.None) {
 				if (alt) { alt = IsKDown(Keys.LMenu); }
 				if (alt_r) { alt_r = IsKDown(Keys.RMenu); }
@@ -212,7 +209,6 @@ namespace Mahou {
 				MahouUI.OnceSpecific = false;
 			}
 			if (MahouUI.__selection) {
-				Debug.WriteLine("SHC: "+snipselshiftpressed +", SW: "+snipselwassel +", "+shift+" +"+shift_r);
 				if (snipselwassel && snipselshiftpressed && (!shift && !shift_r)) {
 					if (!down) {
 						switch (Key) {
@@ -247,12 +243,6 @@ namespace Mahou {
 						     Key == Keys.Decimal || Key == Keys.Subtract || Key == Keys.Multiply ||
 						     Key == Keys.Divide || Key == Keys.Add); // Numpad symbols
 			var printable_mod = !win && !win_r && !alt && !alt_r && !ctrl && !ctrl_r; // E.g. only shift is PrintAble
-			//Key log
-			Logging.Log(()=>"[KEY] > Catched Key=[" + Key + "] with VKCode=[" + vkCode + "] and message=[" + (int)MSG + "], modifiers=[" + 
-			            (shift ? "L-Shift" : "") + (shift_r ? "R-Shift" : "") + 
-			            (alt ? "L-Alt" : "") + (alt_r ? "R-Alt" : "") + 
-			            (ctrl ? "L-Ctrl" : "") + (ctrl_r ? "R-Ctrl" : "") + 
-			            (win ? "L-Win" : "") + (win_r ? "R-Win" : "") + "].");
 			// Anti C-A-DEL C & A stuck rule
 			if (Key == Keys.Delete) {
 				if (ctrl && alt)
@@ -341,7 +331,6 @@ namespace Mahou {
 					}
 				}
 				if (MSG == WinAPI.WM_KEYUP || MSG == WinAPI.WM_SYSKEYUP) {
-					Debug.WriteLine("RELEASE: " +Key + " " +CTRL_ALT_prev_layout);
 					if (CTRL_ALT_changelayout_temporary) {
 						var swtch_back = false;
 						if (Key == Keys.LControlKey) {
@@ -500,17 +489,14 @@ namespace Mahou {
 					}
 					if (MMain.c_words.Count > 0) {
 						if (MMain.c_words[MMain.c_words.Count - 1].Count - 1 > 0) {
-							Logging.Log(()=>"[WORD] > Removed key [" + MMain.c_words[MMain.c_words.Count - 1][MMain.c_words[MMain.c_words.Count - 1].Count - 1].key + "] from last word in words.");
 							MMain.c_words[MMain.c_words.Count - 1].RemoveAt(MMain.c_words[MMain.c_words.Count - 1].Count - 1);
 						} else {
-							Logging.Log(()=>"[WORD] > Removed one empty word from current words.");
 							MMain.c_words.RemoveAt(MMain.c_words.Count - 1);
 						}
 					}
 					if (MahouUI.SnippetsEnabled) {
 						if (c_snip.Count != 0) {
 							c_snip.RemoveAt(c_snip.Count - 1);
-							Logging.Log(()=>"[SNI] >Removed one character from current snippet.");
 						}
 					}
 				}
@@ -535,12 +521,10 @@ namespace Mahou {
 				}
 				if (Key == Keys.Space) {
 					if (prevKEY != Keys.Space) {
-						Logging.Log(()=>"[FUN] > Adding one new empty word to words, and adding to it [Space] key.");
 						MMain.c_words.Add(new List<YuKey>());
 						MMain.c_words[MMain.c_words.Count - 1].Add(new YuKey() { key = Keys.Space });
 						if (MahouUI.AddOneSpace && MMain.c_word.Count != 0 &&
 							MMain.c_word[MMain.c_word.Count - 1].key != Keys.Space) {
-							Logging.Log(()=>"[FUN] > Eat one space passed, next space will clear last word.");
 							MMain.c_word.Add(new YuKey() { key = Keys.Space });
 							afterEOS = true;
 						} else {
@@ -559,7 +543,6 @@ namespace Mahou {
 					if (prevKEY != Keys.Enter) {
 						if (MahouUI.Add1NL && MMain.c_word.Count != 0 && 
 						    MMain.c_word[MMain.c_word.Count - 1].key != Keys.Enter) {
-							Logging.Log(()=>"[FUN] > Eat one New Line passed, next Enter will clear last word.");
 							MMain.c_word.Add(new YuKey() { key = Keys.Enter });
 							MMain.c_words[MMain.c_words.Count - 1].Add(new YuKey() { key = Keys.Enter });
 							afterEOL = true;
@@ -590,8 +573,7 @@ namespace Mahou {
 					if (sym == '\0') { sym = getSym(vkCode); }
 					MMain.c_word.Add(new YuKey() { key = Key, upper = sym_upr });
 					MMain.c_words[MMain.c_words.Count - 1].Add(new YuKey() { key = Key, upper = sym_upr });
-					Logging.Log(()=>"[WORD] > Added [" + Key + "]^"+sym_upr);
-					MahouUI.CCReset("key:"+Key);
+					MahouUI.CCReset();
 					#region Symbol Clear Mode
 					if (!String.IsNullOrEmpty(symbolclear)) {
 						if (sym == '\0') { sym = getSym(vkCode); }
@@ -627,8 +609,6 @@ namespace Mahou {
 				if (printable && printable_mod && down) {
 					if (sym == '\0') sym = getSym(vkCode);
 					c_snip.Add(sym);
-					Logging.Log(()=>"[SNI] > Added ["+ sym + "] to current snippet.");
-					Debug.WriteLine("added " + sym);
 				}
 				var seKey = Keys.Space;
 				bool asls = false;
@@ -649,7 +629,6 @@ namespace Mahou {
 					var ssb = new StringBuilder(); foreach(var c in c_snip) { ssb.Append(c); };
 					var snip = ssb.ToString();
 					var matched = false;
-					Debug.WriteLine("Snip " + snip + ", last: " + last_snip);
 					var NCRule = CheckNCS(snip);
 					if (allowSnippets && Key == seKey) {
 						if (NCRule.rule == "\0" || (NCRule.rule != "\0" && !NCRule.isnip)) {
@@ -668,7 +647,7 @@ namespace Mahou {
 									c_snip.Clear();
 							}
 						} else {
-							Logging.Log(()=>"[NCR] > Rule: " + NCRule.rule + " for snippets ignored expansion of the snippet: " + snip);
+							Logging.Log(() => "[NCR] Snippet expansion skipped by rule.");
 						}
 						if (!matched && seKey == Keys.F14) {
 							Debug.WriteLine("No snippet match, restore Tab original action.");
@@ -701,7 +680,7 @@ namespace Mahou {
 			    					Logging.Log(()=>"[AS] > Last AS word layout: " +snl );
 				            	}
 							} else {
-								Logging.Log(()=>"[NCR] > Rule: " + NCRule.rule + " for autoswitch ignored conversion of the word: " + snip);
+								Logging.Log(() => "[NCR] AutoSwitch skipped by rule.");
 							}
 //							aseKeyDown = Key;
 						}
@@ -730,7 +709,6 @@ namespace Mahou {
 			#region Alt+Numpad (fully workable)
 			if (incapt &&
 			   (Key == Keys.RMenu || Key == Keys.LMenu || Key == Keys.Menu) && !down) {
-				Logging.Log(()=>"[NUM] > Capture of numpads ended, captured [" + tempNumpads.Count + "] numpads.");
 				if (tempNumpads.Count > 0) { // Prevents zero numpads(alt only) keys
 					MMain.c_word.Add(new YuKey() {
 						altnum = true,
@@ -745,7 +723,6 @@ namespace Mahou {
 				incapt = false;
 			}
 			if (!incapt && (alt || alt_r) && down) {
-				Logging.Log(()=>"[NUM] > Alt is down, starting capture of Numpads...");
 				incapt = true;
 			}
 			if ((alt || alt_r) && incapt) {
@@ -817,7 +794,7 @@ namespace Mahou {
 							z.Interval = 200;
 							z.Start();
 						} catch(Exception e) {
-							Logging.Log(()=>"Could not get control: " + e.Message + " " + e.StackTrace);
+							Logging.Log(() => "Could not get control: " + e.GetType().Name);
 						}
 					}
 				}
@@ -953,18 +930,14 @@ namespace Mahou {
 			}
 			uint hwndLayout = Locales.GetCurrentLocale(hwnd);
 			var s = new StringBuilder(251);
-			var procname = "???";
 			WinAPI.GetClassName(hwnd, s, 250);
 			uint pid;
 			WinAPI.GetWindowThreadProcessId(hwnd, out pid);
-			Process prc = null;
-			prc = Process.GetProcessById((int)pid);
-			if (prc != null) procname = prc.ProcessName;
+			var prc = Process.GetProcessById((int)pid);
 			var t = new StringBuilder(251);
 			WinAPI.GetWindowText(hwnd, t, 250);
 			bool ownWindowWithoutTitle = pid == CurrentProcessId && t.Length == 0;
-			Logging.Log(()=>"[FOCUS] Hwnd: [" + hwnd.ToString("X") + "] Title: [" + t +
-			            "] ProcessName: [" + procname + "] Class: [" + s + 
+			Logging.Log(() => "[FOCUS] Hwnd: [" + hwnd.ToString("X") + "] PID: [" + pid +
 			            "] Layout: [" + hwndLayout + "] Text Switcher layout: [" + MahouUI.GlobalLayout + "]");
 			if (LastWindows.Count >= 2) {
 				if (ownWindowWithoutTitle) {
@@ -1026,7 +999,7 @@ namespace Mahou {
 				if (hwndLayout != MahouUI.GlobalLayout) {
 					DoLater(() => {
 						if (!MahouUI.ENABLED) return;
-						Logging.Log(()=>"[ONEL] > Changing layout in ["+t+"] to the Text Switcher global layout.");
+						Logging.Log(() => "[ONEL] Applying the global layout.");
 						ChangeToLayout(hwnd, MahouUI.GlobalLayout);
 			       	 }, 100);
 				}
@@ -1200,32 +1173,27 @@ namespace Mahou {
 		static bool CheckSnippet(string snip, bool xx2 = false) {
 			var matched = false;
 			var x2 = xx2; //&& aftsingleAS && !MahouUI.AutoSwitchSpaceAfter;
-			Logging.Log(()=>"[SNI] > Current snippet is [" + snip + "].");
 			var doublefirst = false;
 			if (String.IsNullOrEmpty(snip)) return matched;
 			for (int i = 0; i < snipps.Length; i++) {
 				var snipi = snipps[i];
 				if (snipi == null) break;
 				if (snipi.StartsWith("D*", StringComparison.InvariantCulture)) {
-					Debug.WriteLine("snip ori: " + snipi);
 					snipi = snipi.Substring(2);
 					if (!String.IsNullOrEmpty(last_snip)) {
 						snip = last_snip + " " + snip;
 						doublefirst = true;
 					}
-					Debug.WriteLine("snip cut: " + snipi);
 				}
 				if (snipi.StartsWith(IGNLAYSNIP, StringComparison.InvariantCulture)) {
 					var ignlaysnip = snipi.Replace(IGNLAYSNIP, "");
 					if (ignlaysnip.Length != snip.Length) {
-						Debug.WriteLine("length mismatch, it would never match");
 						continue;
 					}
 					bool allok = true;
 					if (ignlaysnip != snip) {
 						var _ = WordGuessLayout(snip);
 						var __ = WordGuessLayout(ignlaysnip);
-						Debug.WriteLine(_.Item2 + "/" + __.Item2);
 						for (int q = 0; q != snip.Length; q++) {
 							char c = snip[q], cq = ignlaysnip[q];
 							var kk = WinAPI.VkKeyScanEx(c, _.Item2);
@@ -1238,17 +1206,13 @@ namespace Mahou {
 	//						var l = Locales.GetCurrentLocale(Locales.ActiveWindow());
 	//						Debug.WriteLine("Scan "+cq+" + " +l);
 							var kq = WinAPI.VkKeyScanEx(cq, __.Item2);
-							Debug.WriteLine("kk = " + kk + ", kq = " + kq);
 							if (kk != kq) {
 								allok = false;
 								break;
 							}
 						}
-					} else {
-						Debug.WriteLine("input: ["+snip+"] actually equals snippet by characters exactly!: ["+ignlaysnip+"], no need to check key-equality.");
 					}
 					if (allok) {
-						Debug.WriteLine("All chars from ["+snip+"] are key-equally to snippet: ["+snipi+"].");
 						ExpandSnippet(snip, exps[i], MahouUI.SnippetSpaceAfter, MahouUI.SnippetsSwitchToGuessLayout, false, x2);
 						aftsingleAS = false;
 						break;
@@ -1259,9 +1223,6 @@ namespace Mahou {
 				    (snipi.EndsWith("/", StringComparison.InvariantCulture) || igncase)) {
 					var regex_r = snipi.Substring(6, snipi.Length-7 +(igncase ? -1 : 0));
 					var repl = RegexREPLACEP(snip, regex_r, exps[i], igncase);
-					if (!String.IsNullOrEmpty(repl)) {
-						Logging.Log(()=>"[REEX] > Replaced: "+repl);
-					}
 					if (!String.IsNullOrEmpty(repl)) {
 					  ExpandSnippet(snip, repl, MahouUI.SnippetSpaceAfter, MahouUI.SnippetsSwitchToGuessLayout, false, x2);
 					  aftsingleAS = false;
@@ -1303,7 +1264,6 @@ namespace Mahou {
     						MahouUI.SoundPlay(true);
 						any = snip.Substring(at, (snip.Length-laf-at));
 //						Debug.WriteLine("Yay!" + any);
-						Logging.Log(()=>"[SNI] > Current snippet [" + snip + "] matched with "+__ANY__+" existing snippet [" + exps[i] + "].");
 						var exp = exps[i].Replace(__ANY__, any);
 //						Debug.WriteLine("exp: " + exp);
 						ExpandSnippet(snip, exp, MahouUI.SnippetSpaceAfter, MahouUI.SnippetsSwitchToGuessLayout, false, x2);
@@ -1320,11 +1280,10 @@ namespace Mahou {
 	    						MahouUI.SoundPlay();
 	    					if (MahouUI.SoundOnSnippets2)
 	    						MahouUI.SoundPlay(true);
-							Logging.Log(()=>"[SNI] > Current snippet [" + snip + "] matched existing snippet [" + exps[i] + "].");
 							ExpandSnippet(snip, exps[i], MahouUI.SnippetSpaceAfter, MahouUI.SnippetsSwitchToGuessLayout, false, x2);
 							matched = true;
 						} else {
-							Logging.Log(()=>"[SNI] > Snippet ["+snip+"] has no expansion, snippet is not finished or its expansion commented.", 1);
+							Logging.Log(() => "[SNI] Missing or disabled snippet expansion.", 1);
 						}
 						aftsingleAS = false;
 						break;
@@ -1433,7 +1392,6 @@ namespace Mahou {
 			var c = ToUnicodeExMulti((uint)vkCode, (IntPtr)((int)layout), sym_upr);
 //			WinAPI.ToUnicodeEx((uint)vkCode, (uint)vkCode, byt, stb, stb.Capacity, 1<<2, (IntPtr)layout);
 			if (c != '\0') {
-				Logging.Log(()=>"[GETSYM] > "+(ignore?"fake;":"true;")+" ToUnEx() => ["+c+"].");
 				return c;	
 			}
 			return '\0';
@@ -1450,9 +1408,6 @@ namespace Mahou {
 			    		if (line.Length> 3 && lr.Length > 2) {
 			    			if (line[0] == 's' && line[1] == '/') {
 			    				lr = SplitNoEsc(line, '|', '\\', '/', 3);
-			    				foreach (var e in lr) {
-			    				   Debug.WriteLine("LR Noesc split: " +e);
-			    				}
 			    				cc=lr[0];
 			    				rr=lr[1];
 			    			}
@@ -1464,9 +1419,9 @@ namespace Mahou {
 			    	else if (rr != "")
 			    		dict[rr] = cc;
 			    	else
-			    		Logging.Log(()=>"[DICT] Empty entry, just | : " +line, 2);
+						Logging.Log(() => "[DICT] Empty entry at line " + i, 2);
 				} else {
-					Logging.Log(()=>"[DICT] > Wrong Dictionary, line #"+i+", => " +line);
+					Logging.Log(() => "[DICT] Invalid entry at line " + i, 2);
 			    	dict = null;
 			    	break;
 				}
@@ -1520,10 +1475,7 @@ namespace Mahou {
 			var left = s.Substring(0, st);
 			var center = s.Substring(st, (x == -1 ? s.Length : x) - st);
 			var right = x == -1 ? "" : s.Substring(x, s.Length-x);
-			var ul = " ["+(act==0?"l":act==1?"U":"?")+"] ";
-			Logging.Log(()=>"[Ul_str] > pre:" + ul + center);
 			center = act == 0 ? center.ToLowerInvariant() : act == 1 ? center.ToUpperInvariant() : center;
-			Logging.Log(()=>"[Ul_str] > aft:" + ul + center);
 			return string.Join("", new []{left,center,right});
 		}
 		public static string UL_no_e12(string input) {
@@ -1536,7 +1488,6 @@ namespace Mahou {
 					if (i > expressions[12].Length) { // __convert
 						var e12 = input.Substring(i-expressions[12].Length-1,expressions[12].Length);
 						if (e12.ToLowerInvariant() == expressions[12]) {
-							Debug.WriteLine("EXPR_IGNORE " + e12);
 							if (start != -1) {
 								input = ul_str(input, start, i-expressions[12].Length-1, act);
 								act = start = -1;
@@ -1573,13 +1524,11 @@ namespace Mahou {
 			try {
 			  ism = Regex.IsMatch(input, regex_raw, ics);
 			} catch(Exception e) {
-				Logging.Log(()=>"[RegexRP] > Regex replace FAILED, error in regex: "+regex_raw+" error message: " +e.Message, 1);
+				Logging.Log(() => "[RegexRP] Invalid regular expression: " + e.GetType().Name, 1);
 				return input;
 			}
 			if (ism) {
-				Logging.Log(()=>"[REEX] > regex: /"+regex_raw+"/"+(ignorecase ? "i" : "")+", snip ["+input+"]");
 				input = Regex.Replace(input, regex_raw, replacement, ics);
-				Debug.WriteLine("PRE UL : " +input);
 				input = UL_no_e12(input);
 			} else { return ""; }
 			return input;
@@ -1587,21 +1536,18 @@ namespace Mahou {
 		static void ExpandSnippet(string snip, string expand, bool spaceAft, bool switchLayout, bool ignoreExpand = false, bool x2 = false, uint guessl = 0) {
 			DoSelf(() => {
 				try {
-		       		Debug.WriteLine("Snippet: " +snip);
 		       		var exsni = expand;
 					if (!ignoreExpand) {
 		       			var backs = snip.Length+1;
 		       			Debug.WriteLine("X2" + x2);
 		       			if ( /*x2||*/ MMain.mahou.SnippetsExpandType != "Space") backs--;
 		       			KInputs.MakeInput(KInputs.AddPress(Keys.Back, backs));
-						Logging.Log(()=>"[SNI] > Expanding snippet [" + snip + "] to [" + expand + "].");
 		       			exsni = ExpandSnippetWithExpressions(expand);
 		       			var snipclear = !__setsnip;
 		       			ClearWord(true, true, snipclear, "Cleared due to snippet expansion" + (snipclear?"":" (snippet clear skipped by __setsnip!)"));
 						Debug.WriteLine("OK");
 //						KInputs.MakeInput(KInputs.AddString(expand));
 					}
-		       		Debug.WriteLine("EXSNI: " + exsni);
 					if (switchLayout) {
 		       			bool skp = false;
 		       			if (MahouUI.__setlayoutForce) 
@@ -1610,7 +1556,6 @@ namespace Mahou {
 		       				Debug.WriteLine("__setlayout(x"+i);
 		       				if ((i>=1 && expand[i-1] != '\\') || i==0) {
 		       					skp = true;
-		       					Debug.WriteLine("__setlayout forced! "+expand);
 		       				}
 		       			}
 		       			if (!skp) {
@@ -1620,10 +1565,9 @@ namespace Mahou {
 		       				else 
 		       					Debug.WriteLine("Skip Guess for snippet expand, layout suplied: " +guessl);
 		       				if (guess == 0) {
-		       					Logging.Log(()=>"Layout can't be guessed for: ["+snip+"].", 2);
+								Logging.Log(() => "[SNI] Could not guess layout.", 2);
 		       				} else {
-			       				var gn = MMain.locales.ToList().Find(l => l.uId == guess).Lang;
-							    Logging.Log(()=>"[SNI] > Changing to guess layout [" + guess + "] after snippet ["+ gn + "].");
+								Logging.Log(() => "[SNI] Switching to layout " + guess);
 								ChangeToLayout(Locales.ActiveWindow(), guess);
 		       				}
 		       			} else {
@@ -1636,7 +1580,7 @@ namespace Mahou {
 						MMain.mahou.UpdateLDs();
 					}), snip.Length*2);
 		       	} catch(Exception e) {
-					Logging.Log(()=>"[SNI] > Some snippets configured wrong, check them, error:\r\n" + e.Message +"\r\n" + e.StackTrace+"\r\n", 1);
+					Logging.Log(() => "[SNI] Expansion failed: " + e.GetType().Name, 1);
 					// If not use TASK, form(MessageBox) won't accept the keys(Enter/Escape/Alt+F4).
 					var msg = new [] {"", ""};
 					msg[0] = MMain.Lang[Languages.Element.MSG_SnippetsError];
@@ -1672,7 +1616,6 @@ namespace Mahou {
 				var args_get = false;
 				var e = expand[i]; 
 				if (i > 0 && e == '\\' && expand[i-1] == '\\' && !just_escaped) { 
-					Logging.Log(()=>"[EXPR] Escape \"\\\"."); 
 					just_escaped = true; 
 					continue;
 				}
@@ -1687,7 +1630,6 @@ namespace Mahou {
 				else err.Append(e);
 				if (is_expr && e == ')') { // Escape closing
 					if (expand[i-1] == '\\' && !just_escaped) {
-						Logging.Log(()=>"[EXPR] > Escaped \")\" at position: "+i);
 						if (args.Length >2)
 							args = new StringBuilder(args.ToString().Substring(0, args.Length-1));
 					} else {
@@ -1696,7 +1638,7 @@ namespace Mahou {
 							args_get = true;
 	//						Debug.WriteLine("end of args of: " + fun + " -> " +i);
 						} else {
-							Logging.Log(()=>"[EXPR] > Expression \"(\" missing, but \")\" were there, in ["+ex+"], at position: "+expr_start+" in ["+expand+"]");
+							Logging.Log(() => "[EXPR] Missing opening parenthesis at position " + expr_start, 2);
 							KInputs.MakeInput(KInputs.AddString(new StringBuilder(ex.ToString()).Append(err).ToString()));
 							is_expr = false;
 							args_get = false;
@@ -1735,12 +1677,11 @@ namespace Mahou {
 					}
 				}
 				if (is_expr && i == expand.Length-1 && !args_get) {
-					Logging.Log(()=>"[EXPR] > Expression [" + ex +"] missing its end \")\", at positon: " + expr_start +" in: [" + expand + "].", 2);
+					Logging.Log(() => "[EXPR] Missing closing parenthesis at position " + expr_start, 2);
 					KInputs.MakeInput(KInputs.AddString(new StringBuilder(ex.ToString()).Append(err.ToString()).Append(args.ToString()).ToString()));
 					err.Clear();
 				}
 				if (args_get && !escaped) {
-					Logging.Log(()=>"[EXPR] > Executing expression: " + ex + " with args: [" + args + "]");
 					var curlefts = expand.Length - i -1;
 					ExecExpression(ex.ToString(), args.ToString(), curlefts, allraw.ToString());
 					is_expr = false;
@@ -1764,7 +1705,6 @@ namespace Mahou {
 					raw.Clear();
 				}
 				if (escaped) {
-					Logging.Log(()=>"[EXPR] > Ignored espaced expression: " + ex);
 					KInputs.MakeInput(KInputs.AddPress(Keys.Back));
 					KInputs.MakeInput(KInputs.AddString(ex.ToString()));
 					is_expr = false;
@@ -1790,7 +1730,6 @@ namespace Mahou {
 				    }
 			}
 			if (contains){
-				Debug.WriteLine("Contains EXPR again " + estr);
 		    	ExpandSnippetWithExpressions(estr);
 			} else {
 				result.Append(estr);
@@ -1850,10 +1789,8 @@ namespace Mahou {
 					var argv = SplitEsc(args, ',');
 					var replace = argv[0];
 					for (int i = 1; i < argv.Length-1; i+=2) {
-						Debug.WriteLine("Replacing: " +argv[i] +" => ", argv[i+1]);
 						replace = replace.Replace(argv[i], argv[i+1]);
 					}
-					Debug.WriteLine("===REPLACED INPUT: " +replace);
 					EXSN_result.Append(replace);
 					KInputs.MakeInput(KInputs.AddString(replace));
 					break;
@@ -1917,7 +1854,6 @@ namespace Mahou {
 					}
 					if (subst != t.Length)
 						res += t.Substring(subst, t.Length-subst);
-					Debug.WriteLine("Uppercase conversion: " + res);
 					if (res != "") {
 						EXSN_result.Append(res);
 						KInputs.MakeInput(KInputs.AddString(res));
@@ -1939,13 +1875,9 @@ namespace Mahou {
 						foreach (var kv in matches) {
 							var left = ct.Substring(0, kv.Key);
 							var right = ct.Substring(kv.Key+2, ct.Length-kv.Key-2);
-							Debug.WriteLine("Restore: " + kv.Key + " => " + ct);
 							ct = left+"\\"+kv.Value+right;
-							Debug.WriteLine(ct);
 						}
-						Debug.WriteLine("Post \\U / \\L in __convert: " + ct);
 						ct = UL_no_e12(ct);
-						Debug.WriteLine(ct);
 					}
 					EXSN_result.Append(ct);
 					KInputs.MakeInput(KInputs.AddString(ct));
@@ -1958,7 +1890,7 @@ namespace Mahou {
 //						var i = new System.Globalization.CultureInfo((int)(l>>16));
 					} catch (Exception e) {
 //			         	err = true;	
-						Logging.Log(()=>"__setlayout: ERR: " + e.Message);
+						Logging.Log(() => "__setlayout failed: " + e.GetType().Name, 1);
 					}
 					var l1 = l == 1;
 					var l2 = l == 2;
@@ -1987,22 +1919,18 @@ namespace Mahou {
 					break;
 				case "__setsnip":
 					args = args.Replace(">.<", EXSN_result.ToString());
-					Logging.Log(()=>"[__setsnip] Set snip to [" + args + "]");
 					c_snip = args.ToCharArray().ToList();
 					__setsnip = true;
 					break;
 				case "__setlsnip":
 					args = args.Replace(">.<", EXSN_result.ToString());
-					Logging.Log(()=>"[__setlsnip] Set last snip to [" + args + "]");
 					last_snip = args;
 					lsnip_noset++;
 					break;
 				case "__setclipboard":
-					Logging.Log(()=>"[__setclipboard] Set clipboard to [" + args + "]");
 					RestoreClipBoard(args);
 					break;
 				case "__sendstring":
-					Logging.Log(()=>"[__sendstring] trying to send  [" + args + "]");
 					SendString(args);
 					break;
 			}
@@ -2027,7 +1955,6 @@ namespace Mahou {
 			bool fil_get = false;
 			for (int i = 0; i < args.Length; i++) {
 				var c = args[i];
-				Debug.WriteLine("c: " +c);
 				if (!fil_get) {
 					if (c == '|') {
 						fil_get = true;
@@ -2038,7 +1965,6 @@ namespace Mahou {
 			}
 			arg = Environment.ExpandEnvironmentVariables(arg);
 			fil = Environment.ExpandEnvironmentVariables(fil);
-			Logging.Log(()=>"[EXPR] > Executing: executable: ["+fil+"] with args: ["+arg+"].");
 			var p = new ProcessStartInfo();
 			p.Arguments = arg;
 			p.UseShellExecute = true;
@@ -2046,7 +1972,7 @@ namespace Mahou {
 			try {
 				Process.Start(p);
 			} catch(Exception e) {
-				Logging.Log(()=>"[EXPR] > Execute error: " + e.Message);
+				Logging.Log(() => "[EXPR] Execution failed: " + e.GetType().Name, 1);
 			}
 		}
 		public static List<Keys> strparsekey(string key, int times = 1) {
@@ -2081,7 +2007,6 @@ namespace Mahou {
 						}
 						if (ok)
 							if (code == (int)k) { 
-								Logging.Log(()=>"[EXPR] > Added the key by code: " + code + ", key: " + k);
 								for (int x = 0; x != times; x++) {
 									keys.Add(k);
 								}
@@ -2090,21 +2015,18 @@ namespace Mahou {
 					}
 				}
 				if (key == "esc") {
-					Logging.Log(()=>"[EXPR] > Added the short escape: " + key);
 					for (int x = 0; x != times; x++) {
 						keys.Add(k);
 					}
 					break;
 				}
 				if (key == "win") {
-					Logging.Log(()=>"[EXPR] > Added the lwin as base of: " + _n);
 					for (int x = 0; x != times; x++) {
 						keys.Add(k);
 					}
 					break;
 				}
 				if (_n == key) {
-					Logging.Log(()=>"[EXPR] > Added the " + _n);
 					for (int x = 0; x != times; x++) {
 						keys.Add(k);
 					}
@@ -2123,7 +2045,6 @@ namespace Mahou {
 				var axy = args.Split(new[]{tt?"!!":"|"},2, StringSplitOptions.None);
 				args = axy[0];
 				Int32.TryParse(axy[1], out delay);
-				Debug.WriteLine("SimKeyboard set delay:"+delay);
 			}
 			if (args.Contains(" "))
 				multi_args = args.Split(' ');
@@ -2146,7 +2067,6 @@ namespace Mahou {
 						key = rma[0].Groups[1].Value;
 						Int32.TryParse(rma[0].Groups[2].Value, out times);
 					}
-					Debug.WriteLine("SimKey: "+key + " " + times +" times");
 					keys.AddRange(strparsekey(key, times));
 				}
 				all_keys.Add(keys);
@@ -2154,7 +2074,6 @@ namespace Mahou {
 			foreach (var keys in all_keys) {
 				var q = new List<WinAPI.INPUT>();
 				foreach (var key in keys) {
-					Logging.Log(()=>"[EXPR] > Pressing: " +key);
 					if (delay > 0) {
 						KInputs.MakeInput(new [] {KInputs.AddKey(key, true)});
 						Thread.Sleep(delay);
@@ -2162,7 +2081,6 @@ namespace Mahou {
 						q.Add(KInputs.AddKey(key, true));
 				}
 				foreach (var key in keys) {
-					Logging.Log(()=>"[EXPR] > Releasing: " +key);
 					if (delay > 0) {
 						KInputs.MakeInput(new [] {KInputs.AddKey(key, false)});
 						Thread.Sleep(delay);
@@ -2336,7 +2254,6 @@ namespace Mahou {
 			}
 		}
 		static void SpecificKey(Keys Key, uint MSG, int vkCode = 0) {
-			Logging.Log(()=>"[SPKEY] > Check on key: ["+Key+"]"+" MSG: " +MSG.ToString());
 			if (skip_spec_keys > 0) {
 				skip_spec_keys--;
 				if (skip_spec_keys < 0)
@@ -2377,24 +2294,7 @@ namespace Mahou {
 				    Logging.Log(()=>"[SPKEY] > No layout for Layout"+i + " variable.");
 				    continue;
 			    }
-				var _mods = "";
-				_mods += "c" + (ctrl?1:0) + "," + (ctrl_r?1:0) + " a" + (alt?1:0) + "," + (alt_r?1:0) + " s" + (shift?1:0) + "," + (shift_r?1:0) + " w" + (win?1:0) + "," + (win_r?1:0);
 				var _good = false;
-				var _keys = new Dictionary<int, string>() {
-					{0, "None"},
-					{1, ("CapsLock"+(F18?"(F18)":"")) },
-					{8, ("Shift+CapsLock"+(GJIME?"(KeyCode: 240, Google Japanese IME's Shift+CapsLock remap)":"")+(F18?"(F18)":""))},
-					{2, "L-Ctrl"},         {3, "R-Ctrl"},
-					{4, "L-Shift"},        {5, "R-Shift"},
-					{6, "L-Alt"},          {7, "R-Alt"},
-					{9, "AltGr"},          {10, "Alt+Shift"},
-					{11, "Ctrl+Shift"},    {12, "Tab"},
-					{13, "LShift+RShift"}, {14, "LCtrl+LAlt"},
-					{15, "RCtrl+RShift"}
-				};
-				Logging.Log(()=>"[SPKEY] > Layout: " + speclayout + " Key: " + Key + " SpecKey: " + _keys[specificKey] + " Mods: " + _mods + " npre: " + npre + " keyafter: c" + keyAfterCTRL);
-				Debug.WriteLine("AAAAAAAAAAAAAAAAAAAAAAAAA KEY: " + Key + " " + ctrl_r + " " + shift_r);
-				Debug.WriteLine("C"+ctrl+"/"+ctrl_r+", S"+shift+"/"+shift_r+" A"+alt+"/"+alt_r + ":" +(Key == Keys.RShiftKey && ctrl_r) + " ::" +(Key == Keys.RControlKey && shift_r));
 				if (specificKey == 15 && ((Key == Keys.RShiftKey && ctrl_r) ||
 				                          (Key == Keys.RControlKey && shift_r)) &&
                   	!win && !win_r && !alt && !alt_r && !shift && !ctrl) {
@@ -2453,7 +2353,6 @@ namespace Mahou {
 					_good = true;
 				}
 				if (_good) {
-					Logging.Log(()=>"[SPKEY] > Changing layout by "+_keys[specificKey]+" key.");
 					if (speclayout == MMain.Lang[Languages.Element.SwitchBetween]) {
 						ChangeLayout();
 					} else {
@@ -2480,36 +2379,26 @@ namespace Mahou {
 			SendModsUp((int)(WinAPI.MOD_ALT + WinAPI.MOD_CONTROL + WinAPI.MOD_SHIFT + WinAPI.MOD_WIN), false);
 		}
 		static void ClearWord(bool LastWord = false, bool LastLine = false, bool Snippet = false, string ClearReason = "", bool lastSnippet = false, bool wass = false) {
-			string ReasonEnding = ".";
-			Debug.WriteLine("CLEAR: " + ClearReason);
-			if (MahouUI.LoggingEnabled && !String.IsNullOrEmpty(ClearReason))
-				ReasonEnding = ", reason: [" + ClearReason + "].";
 			if (LastWord) {
 				c_word_backup_last = new List<YuKey>(c_word_backup);
 				c_word_backup = new List<YuKey>(MMain.c_word);
 				if (MMain.c_word.Count > 0) {
 					MMain.c_word.Clear();
-					lastLWClearReason = ReasonEnding;
-					Logging.Log(()=>"[CLWORD] > Cleared last word" + ReasonEnding);
 				}
 			}
 			if (LastLine) {
 				if (MMain.c_words.Count > 0) {
 					MMain.c_words.Clear();
-					Logging.Log(()=>"[CLWORD] > Cleared last line" + ReasonEnding);
 				}
 			}
 			if (Snippet) {
 				if (c_snip.Count > 0) {
 					if (MahouUI.SnippetsEnabled) {
 						c_snip.Clear();
-						Logging.Log(()=>"[CLWORD] > Cleared current snippet" + ReasonEnding);
 					}
 				}
 				if (lastSnippet) {
 					last_snip = "";
-					Debug.WriteLine("CL LASTSNIP");
-					Logging.Log(()=>"[CLWORD] > Cleared last snippet" + ReasonEnding);
 				}
 			}
 			if (wass) { was_back = was_del = was_ls = false; }
@@ -2628,7 +2517,6 @@ namespace Mahou {
 					Logging.Log(()=>"[CS] > Starting Convert selection.");
 					if (!String.IsNullOrEmpty(ClipStr)) {
 						csdoing = true;
-						Logging.Log(()=>"[CS] > Starting conversion of [" + ClipStr + "].");
 						var result = "";
 						int items = 0;
 						if (MahouUI.ConvertSelectionLS && !MahouUI.OneLayoutWholeWord) {
@@ -2671,13 +2559,10 @@ namespace Mahou {
 //								if (state2 == 1)
 //									bytes2[(int)Keys.ShiftKey] = 0xFF;
 								if (MahouUI.ConvertSelectionLSPlus) {
-									Logging.Log(()=>"[CS] > Using Experimental CS-Switch mode.");
 									var y = ToUnicodeExMulti((uint)scan, (IntPtr)wasLocale, state==1);
 									if (y != '\0') s += y;
-									Logging.Log(()=>"[CS] > Char 1 is [" + s + "] in locale +[" + wasLocale + "].");
 									if (ClipStr[index].ToString() == s) {
 										if (!SymbolIgnoreRules((Keys)(scan & 0xff), state == 1, wasLocale, ref q)) {
-											Logging.Log(()=>"Making input of [" + scan + "] in locale +[" + nowLocale + "].");
 											q.Add(KInputs.AddString(InAnother(c, wasLocale, nowLocale))[0]);
 										}
 										index++;
@@ -2685,9 +2570,7 @@ namespace Mahou {
 									}
 									y = ToUnicodeExMulti((uint)scan2, (IntPtr)nowLocale, state2==1);
 									if (y != '\0') sb += y;
-									Logging.Log(()=>"[CS] > Char 2 is [" + sb + "] in locale +[" + nowLocale + "].");
 									if (ClipStr[index].ToString() == sb) {
-										Logging.Log(()=>"[CS] > Char 1, 2 and original are equivalent.");
 										ChangeToLayout(Locales.ActiveWindow(), wasLocale);
 										wasLocale = nowLocale;
 										scan = scan2;
@@ -2702,7 +2585,6 @@ namespace Mahou {
 										var key = (Keys)(scan & 0xff);
 										bool upper = state == 1;
 										yk = new YuKey() { key = key, upper = upper };
-										Logging.Log(()=>"[CS] > Key of char [" + c + "] = {" + key + "}, upper = +[" + state + "].");
 									} else {
 										yk = new YuKey() { key = Keys.None };
 									}
@@ -2710,11 +2592,9 @@ namespace Mahou {
 								if (yk.key == Keys.None) { // retype unrecognized as unicode
 									var unrecognized = ClipStr[items - 1].ToString();
 									WinAPI.INPUT unr = KInputs.AddString(unrecognized)[0];
-									Debug.WriteLine("[CS] > Key of char [" + c + "] = not exist, using input as string.");
 									q.Add(unr);
 								} else {
 									if (!SymbolIgnoreRules(yk.key, yk.upper, wasLocale, ref q)) {
-										Logging.Log(()=>"[CS] > Making input of [" + yk.key + "] key with upper = [" + yk.upper + "].");
 										if (yk.upper)
 											q.Add(KInputs.AddKey(Keys.LShiftKey, true));
 										q.AddRange(KInputs.AddPress(yk.key));
@@ -2740,13 +2620,11 @@ namespace Mahou {
 							Debug.WriteLine("next: " +l2);
 							result = ConvertText(ClipStr, l1, l2);
 							cs_layout_last = l2;
-							Logging.Log(()=>"[CS] > Conversion of string [" + ClipStr + "] from locale [" + l1 + "] into locale [" + l2 + "] became [" + result + "].");
 							//Inputs converted text
 							result = Regex.Replace(result, @"(\d+)[,.?бю/](\d+)[,.?бю/](\d+)[,.?бю/](\d+)", "$1.$2.$3.$4");
 							if (MahouUI.UsePaste) {
 								if (!PasteTemporary(result, clipboard, 1)) return;
 							} else {
-							  Logging.Log(()=>"[CS] > Making input of [" + result + "] as string");
 								if (String.IsNullOrEmpty(result)) return;
 								KInputs.MakeInput(KInputs.AddPress(Keys.Back));
 								KInputs.MakeInput(KInputs.AddString(result));
@@ -2758,9 +2636,8 @@ namespace Mahou {
 					} else { MahouUI.hk_result = false; }
 				}), "convert_selection");
 			} catch(Exception e) {
-				Logging.Log(()=>"[CS] > Convert Selection encountered error, details:\r\n" +e.Message+"\r\n"+e.StackTrace, 1);
+				Logging.Log(() => "[CS] Selection conversion failed: " + e.GetType().Name, 1);
 			}
-			Memory.Flush();
 		}
 		public enum ConvT {
 			Transliteration,
@@ -2782,7 +2659,6 @@ namespace Mahou {
 						if (MahouUI.CycleCaseSaveBase) {
 							if (String.IsNullOrEmpty(MahouUI.CycleCaseBase)) {
 								MahouUI.CycleCaseBase = ClipStr;
-								Debug.WriteLine("CC [B]ase saved: " + MahouUI.CycleCaseBase);
 							}
 						}
 						var output = "";
@@ -2806,7 +2682,6 @@ namespace Mahou {
 						if (MahouUI.UsePaste) {
 							if (!PasteTemporary(output, clipboard, 0)) return;
 						} else {
-							Logging.Log(()=>"Inputting ["+output+"] as "+tn);
 							if (output[output.Length-1] == '\n') {
 								var ac = Locales.ActiveWindowProcess().ProcessName.ToLower();
 								Debug.WriteLine("AC: " +ac);
@@ -2836,9 +2711,8 @@ namespace Mahou {
 					}
 				}), "selection_convert");
 				} catch(Exception e) {
-					Logging.Log(()=>"["+tn+"] > Selection encountered error, details:\r\n" +e.Message+"\r\n"+e.StackTrace, 1);
+					Logging.Log(() => "[" + tn + "] Selection conversion failed: " + e.GetType().Name, 1);
 				}
-			Memory.Flush();
 		}
 		static bool PasteSnippet(string text) {
 			var clipboard = NativeClipboard.Snapshot.Capture(MahouUI.ClipBackOnlyText);
@@ -2945,7 +2819,6 @@ namespace Mahou {
 		public static bool __TSDictContainsOnlyRegex() {
 			for (int z = 0; z != transliterationDict.len; z++) {
 				if (!LooksLikeRegex(transliterationDict[z].k)) {
-					Debug.WriteLine("TSDict actually not all regex, the: "+transliterationDict[z].k+" is not regex");
 					return false;
 				}
 			}
@@ -2965,7 +2838,6 @@ namespace Mahou {
 					var tore = d[z].v;
 					if (reverse) { tore = repl; repl = d[z].v; }
 					var isRegex = LooksLikeRegex(repl);
-					Debug.WriteLine("CHECK: "+repl + " " +isRegex);
 					if (String.IsNullOrEmpty(repl)) { 
 						if (LooksLikeRegex(tore)) {isRegex = true; repl = tore; } 
 						else { continue; } 
@@ -2975,7 +2847,6 @@ namespace Mahou {
 							var replace_ok = true;
 							if (donttouchagain) {
 								if (listagain.Contains(repl)) {
-									Logging.Log(()=>"[CUSTOM] > Stopping, that one already replaced: " + repl);
 									replace_ok = false;
 								}
 							}
@@ -2985,7 +2856,6 @@ namespace Mahou {
 									if (!listagain.Contains(tore))
 									listagain.Add(tore);
 								}
-								Debug.WriteLine("Replace: "+repl+" => "+tore + " ["+line+"]");
 								only_regex = false;
 							}
 						}
@@ -2996,7 +2866,6 @@ namespace Mahou {
 						var regex = spl[1];
 						var regex_r = spl[2];
 						//Debug.WriteLine("REGEX_REPLACE: "+repl);
-						Debug.WriteLine(line + " => s/" + regex + "/"+regex_r);
 						//if (!rir) { Debug.WriteLine("NOT REGEX
 	//					if ((!rir && rr)) {
 	//						Debug.WriteLine("SWAP REGEX.");
@@ -3006,7 +2875,6 @@ namespace Mahou {
 	//					if (rir&&rr) { Debug.WriteLine("You can't replace regex to regex"); continue; }
 						var repi = RegexREPLACEP(line, regex, regex_r);
 						if (!String.IsNullOrEmpty(repi)) {
-							Debug.WriteLine("Regex replace success: " +repi+", s/"+regex+"/"+regex_r+"/g & "+line);
 							line = repi;
 						}
 					}
@@ -3019,10 +2887,8 @@ namespace Mahou {
 			bool only_regex = true;
 			var orig = input;
 			input = __dictReplace(transliterationDict, input, ref only_regex, reverse);
-			Debug.WriteLine("Replaced: " +input +" only regex? " + only_regex);
 			if (only_regex && !__TSDictContainsOnlyRegex() && !noloop) {
 				var test = __TSDictReplace(input, true, true);
-				Debug.WriteLine("One more time with reverse: "+input+" & " + test);
 				if (test != orig)
 					input = test;
 			}
@@ -3044,7 +2910,6 @@ namespace Mahou {
 		    }
 			Logging.Log(()=>"[TRANSLTRT] > Starting Transliterate text.");
 			string output = __TSDictReplace(ClipStr);
-			Debug.WriteLine("1st TR: " +output);
 			if (ClipStr == output) {
 				output = __TSDictReplace(ClipStr, true);
 				//if (ClipStr == output)
@@ -3128,7 +2993,6 @@ namespace Mahou {
 			}
 //			else if (shrt == 1049) // Russian
 //				word.Replace("Ու", "Г").Replace("ու", "г");
-			Debug.WriteLine("RELT: " + repl);
 			return repl;
 		}
 		static string ASsymDiffReplace(string input) {
@@ -3149,10 +3013,8 @@ namespace Mahou {
 			if (MahouUI.QWERTZ_fix) {
 				for(int a = 0; a != word.Count; a++) {
 					if (word[a].key == Keys.Z) {
-						Debug.WriteLine("AS: QWERTZ REPLACE Z=>Y :"+a);
 						word[a] = new YuKey(){ key = Keys.Y, upper = word[a].upper, altnum = word[a].altnum};
 					} else if (word[a].key == Keys.Y) {
-						Debug.WriteLine("AS: QWERTZ REPLACE Y=>Z :"+a);
 						word[a] = new YuKey(){ key = Keys.Z, upper = word[a].upper, altnum = word[a].altnum};
 					}
 				}
@@ -3167,7 +3029,6 @@ namespace Mahou {
 				if (c == LayReplDict[z].k[0])
 					T = LayReplDict[z].v;
 			}
-			Logging.Log(()=>"German fix T:" + T +  "/ c: " + c);
 			return T;
 		}
 		public static bool RestoreClipBoard(string special) {
@@ -3340,9 +3201,7 @@ namespace Mahou {
 					}
 				//}
 				Debug.WriteLine(">> LC Aft. " + (MMain.locales.Length * 20));
-				var rewr = new StringBuilder();
 				if(!skipsnip) {
-					foreach(var c in c_snip) { rewr.Append(c); }
 					c_snip.Clear();
 				}
 				Logging.Log(()=>"Deleting old word, with lenght of [" + YuKeys.Length + "].");
@@ -3352,16 +3211,13 @@ namespace Mahou {
 				var q = new List<WinAPI.INPUT>();
 				for (int i = 0; i < YuKeys.Length; i++) {
 					if (YuKeys[i].altnum) {
-						Logging.Log(()=>"An YuKey with [" + YuKeys[i].numpads.Count + "] numpad(s) passed.");
 						q.Add(KInputs.AddKey(Keys.LMenu, true));
 						foreach (var numpad in YuKeys[i].numpads) {
-							Logging.Log(()=>numpad + " is being inputted.");
 							q.AddRange(KInputs.AddPress(numpad));
 						}
 						q.Add(KInputs.AddKey(Keys.LMenu, false));
 					} else {
 						var k = YuKeys[i].key; var u = YuKeys[i].upper;
-						Logging.Log(()=>"An YuKey with state passed, key = {" + k + "}, upper = [" + u + "].");
 						var upp = u && !Control.IsKeyLocked(Keys.CapsLock);
 						if (upp)
 							q.Add(KInputs.AddKey(Keys.LShiftKey, true));
@@ -3377,13 +3233,10 @@ namespace Mahou {
 							if (c != '\0') {
 								c_snip.Add(c);
 							} else {
-								Logging.Log(()=>"Snip rewrite failed: k:" + k +", loc:"+loc);
+								Logging.Log(() => "Snippet conversion failed for layout " + loc, 2);
 							}
 						}
 					}
-				}
-				if (!skipsnip) {
-					Logging.Log(()=>"[SNI] Snip rewrite: " + rewr + " => " + new string(c_snip.ToArray()));
 				}
 				KInputs.MakeInput(q.ToArray());
 				MahouUI.hk_result = true;
@@ -3453,7 +3306,6 @@ namespace Mahou {
 					}
 					if (l[0] == '>') {
 						var id = l.Substring(1,l.Length-1);
-						Debug.WriteLine("id"+id);
 						Int32.TryParse(id, out thisid);
 					}
 				}
@@ -3489,16 +3341,14 @@ namespace Mahou {
 					if (reverse) {
 						kk = l[i].v; vv = l[i].k;
 					}
-					Debug.WriteLine(">>TEST " + ((int)yks[z].key) + "==" + kk + " => " + vv);
 					if ((int)yks[z].key == kk) {
 						Keys kn = yks[z].key;
-						Debug.WriteLine("GOT: " + vv);
 						try {
 							kn = (Keys)vv;
 							yks[z] = new YuKey(){key = kn, altnum = yks[z].altnum, numpads = yks[z].numpads, upper = yks[z].upper};
 							break;
 						} catch {
-							Logging.Log(()=>vv + " is not a valid key code.");
+							Logging.Log(() => "Invalid key mapping.", 2);
 						}
 					}
 					if (reverse) {
@@ -3519,7 +3369,7 @@ namespace Mahou {
 			try { //Used to catch errors, since it called as Task
 				Debug.WriteLine("Start CL");
 				Debug.WriteLine(c_.Count + " LL");
-				Logging.Log(()=>"[CLAST] > Starting to convert word, count:"+c_.Count+", LW: "+MMain.c_word.Count+" Last CR:"+lastLWClearReason);
+				Logging.Log(() => "[CLAST] Starting conversion, character count: " + c_.Count);
 				if (c_.Count <= 0)
 					return;
 				Locales.IfLessThan2();
@@ -3586,11 +3436,10 @@ namespace Mahou {
 					StartConvertWord(YuKeys, wasLocale, false, true);
 				}
 			} catch (Exception e) {
-				Logging.Log(()=>"Convert Last encountered error, details:\r\n" +e.Message+"\r\n"+e.StackTrace, 1);
+				Logging.Log(() => "Convert Last failed: " + e.GetType().Name, 1);
 			}
 			Debug.WriteLine("===============> Fin");
 			MMain.mahou.UpdateLDs();
-			Memory.Flush();
 		}
 		static bool SymbolIgnoreRules(char c) {
 			var ign = "<,>./?'\";:[]{}\\|";
@@ -3604,7 +3453,6 @@ namespace Mahou {
 		/// <param name="wasLocale">Last layout id.</param>
 		/// <returns></returns>
 		static bool SymbolIgnoreRules(Keys key, bool upper, uint wasLocale, ref List<WinAPI.INPUT> q) {
-			Logging.Log(()=>"Passing Key = ["+key+"]+["+(upper ? "UPPER" : "lower") + "] with WasLayoutID = ["+wasLocale+"] through symbol ignore rules.");
 			wasLocale = wasLocale>>16;
 			if (MMain.mahou.HKSymIgn.Enabled &&
 			    MahouUI.SymIgnEnabled &&
@@ -3658,7 +3506,6 @@ namespace Mahou {
 					q.AddRange(KInputs.AddString("?"));
 				if (!upper && key == Keys.OemQuestion)
 					q.AddRange(KInputs.AddString("/"));
-				Memory.Flush();
 				return true;
 			} else
 				return false;
@@ -4065,12 +3912,9 @@ namespace Mahou {
 				byt[(int)Keys.ShiftKey] = 0xFF;
 			}
 			var vsc = (uint)WinAPI.MapVirtualKey(vk, 0);
-			int tr = 0;
 			foreach (uint f in flags) {
-				tr++;
 				WinAPI.ToUnicodeEx(vk, vsc, byt, s, s.Capacity, f, layout);
 				if (s.Length > 0) {
-					Logging.Log(()=>"[ToUniEx] Try:" +tr + " char: "+s+" at flag:" + f);
 					return s.ToString()[0];
 				}
 			}
@@ -4109,7 +3953,6 @@ namespace Mahou {
 		public static void KeybdEvent(Keys key, int flags)  { // 			//Do not remove this line, it needed for "Left Control Switch Layout" to work properly
 //			Thread.Sleep(15);
 			var sc = (uint)WinAPI.MapVirtualKey((uint)key, 4);
-			Debug.WriteLine("simulatingkey" + key);
 			WinAPI.keybd_event((byte)key, (byte)(sc & 0xff), (uint)(flags | 
 				((KInputs.IsExtended(key)||(sc >> 8) != 0) ? 1 : 0)), SimulationKey);
 		}
@@ -4153,7 +3996,6 @@ namespace Mahou {
 			while (k) {
 				k = IsKDown(key);
 				Thread.Sleep(15);
-				Debug.WriteLine("k"+k);
 			}
 		}
 		/// <summary>
@@ -4163,11 +4005,9 @@ namespace Mahou {
 		public static void SendModsUp(int modstoup, bool waitwin = false, bool force = false)  { //			//These three below are needed to release all modifiers, so even if you will still hold any of it
 			//it will skip them and do as it must.
 			if (modstoup <= 0) return;
-			Debug.WriteLine(">> SMU: " + Hotkey.GetMods(modstoup));
 			DoSelf(() => {
        			byte[] state = new byte[256];
        			WinAPI.GetKeyboardState(state);
-		       	var modsUP = "";
 				if (Hotkey.ContainsModifier(modstoup, (int)WinAPI.MOD_WIN)) {
 		       		if (waitwin){
 						WaitKey2Breleased(Keys.LWin);
@@ -4177,7 +4017,6 @@ namespace Mahou {
 						LLHook.SetModifier(WinAPI.MOD_WIN, false, false);
 						state[(int)Keys.LWin] |= 0x80;
 						state[(int)Keys.RWin] |= 0x80;
-						modsUP += "LWin,RWin,";
 		       		} else {
 		       			if (IsKDown(Keys.LWin) || force) {
 		       				KInputs.MakeInput(KInputs.AddPress(Keys.LControlKey));
@@ -4185,7 +4024,6 @@ namespace Mahou {
 							state[(int)Keys.LWin] |= 0x80;
 							win = false;
 							LLHook.SetModifier(WinAPI.MOD_WIN, false);
-							modsUP += "LWin,";
 		       			}
 		       			if (IsKDown(Keys.RWin) || force) {
 		       				KInputs.MakeInput(KInputs.AddPress(Keys.LControlKey));
@@ -4193,7 +4031,6 @@ namespace Mahou {
 							state[(int)Keys.RWin] |= 0x80;
 							win_r = false;
 							LLHook.SetModifier(WinAPI.MOD_WIN, false, false);
-							modsUP += "RWin,";
 			       		}
 		       		}
 				}
@@ -4203,16 +4040,12 @@ namespace Mahou {
 						state[(int)Keys.RShiftKey] |= 0x80;
 						shift_r = false;
 						LLHook.SetModifier(WinAPI.MOD_SHIFT, false, false);
-						modsUP += "RShift,";
-		       		} else {
-		       			Debug.WriteLine("RShift is not down...");
 		       		}
 	       			if (IsKDown(Keys.LShiftKey) || force) {
 						KMHook.KeybdEvent(Keys.LShiftKey, 2); // Left Shift Up
 						state[(int)Keys.LShiftKey] |= 0x80;
 						LLHook.SetModifier(WinAPI.MOD_SHIFT, false);
 						shift = false;
-						modsUP += "LShift,";
 					}
 				}
 				if (Hotkey.ContainsModifier(modstoup, (int)WinAPI.MOD_CONTROL)) {
@@ -4221,14 +4054,12 @@ namespace Mahou {
 						state[(int)Keys.RControlKey] |= 0x80;
 						ctrl_r = false;
 						LLHook.SetModifier(WinAPI.MOD_CONTROL, false);
-						modsUP += "RCtrl,";
 			       	}
 	       			if (IsKDown(Keys.LControlKey) || force) {
 						KMHook.KeybdEvent(Keys.LControlKey, 2); // Left Control Up
 						state[(int)Keys.LControlKey] |= 0x80;
 						ctrl = false;
 						LLHook.SetModifier(WinAPI.MOD_CONTROL, false, false);
-						modsUP += "LCtrl,";
 		       		}
 				}
 				if (Hotkey.ContainsModifier(modstoup, (int)WinAPI.MOD_ALT)) {
@@ -4239,7 +4070,6 @@ namespace Mahou {
 						state[(int)Keys.RMenu] |= 0x80;
 						alt_r = false;
 						LLHook.SetModifier(WinAPI.MOD_ALT, false, false);
-						modsUP += "RAlt,";
 		       		}
 	       			if (IsKDown(Keys.LMenu) || force) {
 						KeybdEvent((Keys)0xE8, 0);
@@ -4248,7 +4078,6 @@ namespace Mahou {
 						state[(int)Keys.LMenu] |= 0x80;
 						alt = false;
 						LLHook.SetModifier(WinAPI.MOD_ALT, false);
-						modsUP += "LAlt,";
 		       		}
 		       		var clsNM = Locales.ActiveWindowClassName(40, WinAPI.GetForegroundWindow());
 		       		if (clsNM.StartsWith("Qt5") || clsNM.StartsWith("Qt6")) {
@@ -4256,8 +4085,6 @@ namespace Mahou {
 		       		}
 				}
 				WinAPI.SetKeyboardState(state);
-				Debug.WriteLine("Sent up: " + modsUP);
-		       	Logging.Log(()=>"Modifiers ["+((modsUP.Length >2) ? modsUP.Substring(0,modsUP.Length-1) : "")+ "] sent up.");
               }, "sendmodsup");
 		}
 		/// <summary>
@@ -4323,7 +4150,6 @@ namespace Mahou {
 				var mux2 = new StringBuilder();
 				var result = new StringBuilder();
 //				var nany = false;
-				Debug.WriteLine("Testing " +word+" against: " +l+" and "+l2);
 				for (int I = 0; I!=word.Length; I++) {
 					var c = word[I];
 					if (Char.IsNumber(c)) {
@@ -4331,7 +4157,6 @@ namespace Mahou {
 						wordL2.Append(c);
 						mux1.Append(c);
 						mux2.Append(c);
-						Debug.WriteLine("N-skip: " + c);
 						continue;
 					}
 					var sm = false;
@@ -4362,7 +4187,6 @@ namespace Mahou {
 					}
 					if (glfix) {
 						var T3 = GermanLayoutFix(c);
-						Debug.WriteLine("GEFIX: "+c+" T3"+T3);
 						if (T3 != "") {
 							wordL.Append(T3);
 							wordL2.Append(T3);
@@ -4373,7 +4197,6 @@ namespace Mahou {
 						if (SymbolIgnoreRules(c)) {
 							wordL.Append(c);
 							wordL2.Append(c);
-							Debug.WriteLine("Symbol Ignored: " + c);
 							continue;
 						}
 					}
@@ -4392,10 +4215,8 @@ namespace Mahou {
 					wordL2.Append(T2);
 					mux2.Append(T2);
 					if (T2 == "") { wordL2Minuses++; mux2.Append(c); if (wordL2FMinIndex == -1) { wordL2FMinIndex = I; }  }
-					Debug.WriteLine("T1: "+ T1 + ", T2: "+ T2 + ", C: " +c);
 					if (T2 == "" && T1 == "") {
 //						nany = true;
-						Debug.WriteLine("Char ["+c+"] is not in any of two layouts ["+l+"], ["+l2+"] just rewriting.");
 						wordL.Append(word[I]);
 						wordL2.Append(word[I]);
 					}
@@ -4418,7 +4239,6 @@ namespace Mahou {
 						result = mux1;
 					}
 				}
-				Debug.WriteLine("End, " + lay + "|" +wordL + ", " + wordL2 + "|" +wordLMinuses + ", " +wordL2Minuses + " mux1: " + mux1 + ", mux2: " + mux2);
 				if (wordLMinuses == wordL2Minuses) {
 					if (wordLMinuses == 0 && wordL2Minuses == 0) {
 						lay = l;
@@ -4436,7 +4256,6 @@ namespace Mahou {
 							if (mux2.Length == word.Length) {
 								result = mux2;
 						}
-						Debug.WriteLine("LMin" + wordLFMinIndex + " & L2Min: " + wordL2FMinIndex + " mux" + (one?"1":"2") + " => " + result);
 					}
 				}
 				if (result.Length > guess.Length || (lay != 0 && thismin <= minmin)) {
@@ -4462,7 +4281,6 @@ namespace Mahou {
 			} else {
 				guess_tries = 0;
 			}
-			Debug.WriteLine("Word " + word + " layout is " + layout + " targeting: " + target +" guess: " + guess);
 			return Tuple.Create(guess, layout);
 		}
 		public static Tuple<bool, int> SnippetsLineCommented(string snippets, int k) {
