@@ -17,6 +17,7 @@ namespace Mahou {
 		ListBox settingsSections;
 		ListBox settingsSubsections;
 		ContentControl settingsPageHost;
+		Border settingsFooter;
 		TextBlock settingsHeading;
 		TextBlock sectionTitle;
 		TextBlock[] sectionLabels;
@@ -157,20 +158,19 @@ namespace Mahou {
 			DockPanel.SetDock(actions, System.Windows.Controls.Dock.Right);
 			footerContent.Children.Add(actions);
 			footerContent.Children.Add(pendingNotice);
-			var footer = new Border { Child = footerContent, Padding = new Thickness(16, 11, 20, 11),
+			settingsFooter = new Border { Child = footerContent, Padding = new Thickness(16, 11, 20, 11),
 				BorderThickness = new Thickness(0, 1, 0, 0) };
-			footer.SetResourceReference(Border.BorderBrushProperty, "Border");
-			Grid.SetColumn(footer, 1);
-			Grid.SetRow(footer, 2);
-			layout.Children.Add(footer);
+			settingsFooter.SetResourceReference(Border.BorderBrushProperty, "Border");
+			Grid.SetColumn(settingsFooter, 1);
+			Grid.SetRow(settingsFooter, 2);
+			layout.Children.Add(settingsFooter);
 			InstallSearch(navigation, layout);
 			settingsWindow.Content = layout;
 
 			settingsSections.SelectionChanged += (_, e) => {
 				if (e.Source != settingsSections || settingsSections.SelectedIndex < 0) return;
 				var section = settingsNavigation[settingsSections.SelectedIndex];
-				sectionTitle.Text = section.Title(MMain.Lang == Languages.Russian);
-				settingsSubsections.Visibility = section.Pages.Length > 1 ? Visibility.Visible : Visibility.Collapsed;
+				RefreshSectionHeading();
 				settingsSubsections.Items.Clear();
 				foreach (var page in section.Pages) {
 					var item = new ListBoxItem { Tag = page, Content = page.Text };
@@ -200,6 +200,7 @@ namespace Mahou {
 		}
 
 		void SelectSettingsPage(SettingsPage page) {
+			CloseSettingsSearch();
 			for (int index = 0; index < settingsNavigation.Length; index++) {
 				var section = settingsNavigation[index];
 				int pageIndex = Array.IndexOf(section.Pages, page);
@@ -210,6 +211,14 @@ namespace Mahou {
 				settingsSections.ScrollIntoView(settingsSections.SelectedItem);
 				return;
 			}
+		}
+
+		void RefreshSectionHeading() {
+			if (settingsSections.SelectedIndex < 0) return;
+			var section = settingsNavigation[settingsSections.SelectedIndex];
+			sectionTitle.Text = searchingSettings ? SyncText("Поиск", "Search") : section.Title(MMain.Lang == Languages.Russian);
+			settingsSubsections.Visibility = !searchingSettings && section.Pages.Length > 1 ? Visibility.Visible : Visibility.Collapsed;
+			settingsFooter.Visibility = settingsPageHost.Visibility = searchingSettings ? Visibility.Collapsed : Visibility.Visible;
 		}
 
 		void RefreshSettingsNavigation(bool russian) {
@@ -229,8 +238,7 @@ namespace Mahou {
 				item.Content = page.Text;
 				AutomationProperties.SetName(item, page.Text);
 			}
-			if (settingsSections.SelectedIndex >= 0)
-				sectionTitle.Text = settingsNavigation[settingsSections.SelectedIndex].Title(russian);
+			RefreshSectionHeading();
 			RefreshGoogleDriveControls();
 			RefreshSambaControls();
 			RefreshPresentation();
@@ -285,7 +293,7 @@ namespace Mahou {
 				settingsWindow.Activate();
 				WinAPI.SetForegroundWindow(SettingsHandle);
 			} else {
-				settingsQuery.Clear();
+				CloseSettingsSearch();
 				settingsWindow.Hide();
 				ScheduleSettingsSync();
 			}

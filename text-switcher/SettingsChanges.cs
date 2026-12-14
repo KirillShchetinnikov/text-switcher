@@ -103,7 +103,7 @@ namespace Mahou {
 
 		void RememberSettings() {
 			if (settingsWindow == null) return;
-			settingsQuery.Clear();
+			CloseSettingsSearch();
 			shortcutQuery.Clear();
 			savedSettings = SettingsValues().ToArray();
 			passwordEdited = false;

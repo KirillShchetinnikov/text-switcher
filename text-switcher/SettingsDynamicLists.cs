@@ -168,7 +168,6 @@ namespace Mahou {
 				var editor = ruleRows[i].Rule;
 				if (KMHook.ParseSkipPattern(editor.Text) != null) continue;
 
-				settingsQuery.Clear();
 				SelectSettingsPage(tab_snippets);
 				for (DependencyObject parent = editor; parent != null; parent = LogicalTreeHelper.GetParent(parent)) {
 					var group = parent as Expander;

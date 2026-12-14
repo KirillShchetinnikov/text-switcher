@@ -18,6 +18,7 @@ namespace Mahou {
 		string[] shortcutNames;
 		SearchHighlight searchHighlight;
 		List<SearchEntry> searchIndex;
+		bool searchingSettings;
 
 		sealed class SearchEntry {
 			internal readonly SettingsPage Page;
@@ -145,12 +146,17 @@ namespace Mahou {
 				result.Margin = new Thickness(20, 0, 18, 12);
 				layout.Children.Add(result);
 			}
-			settingsQuery.TextChanged += (_, __) => SearchSettings();
+			settingsQuery.GotKeyboardFocus += (_, __) => {
+				if (!searchingSettings) SearchSettings();
+			};
+			settingsQuery.TextChanged += (_, __) => {
+				if (searchingSettings || settingsQuery.Text.Length > 0) SearchSettings();
+			};
 			settingsWindow.PreviewKeyDown += (_, e) => {
-				if (e.Key == Key.Escape && settingsQuery.Text.Length > 0) {
-					settingsQuery.Clear();
-					settingsQuery.Focus();
+				if (e.Key == Key.Escape && searchingSettings) {
+					CloseSettingsSearch();
 					e.Handled = true;
+					return;
 				}
 				if (e.Key != Key.F || Keyboard.Modifiers != System.Windows.Input.ModifierKeys.Control ||
 					txt_Hotkey.IsKeyboardFocused || specificKeyRows.Any(x => x.Shortcut.IsKeyboardFocused)) return;
@@ -183,8 +189,16 @@ namespace Mahou {
 				OpenSearchResult(row.Content as SearchEntry);
 				e.Handled = true;
 			};
-			settingsSections.SelectionChanged += (_, __) => { ClearSearchHighlight(); settingsQuery.Clear(); };
-			settingsSubsections.SelectionChanged += (_, __) => { ClearSearchHighlight(); settingsQuery.Clear(); };
+			// Clicking the current section does not raise SelectionChanged.
+			settingsSections.PreviewMouseLeftButtonDown += (_, e) => {
+				if (searchingSettings && ItemsControl.ContainerFromElement(settingsSections, e.OriginalSource as DependencyObject) != null)
+					CloseSettingsSearch();
+			};
+			settingsSections.PreviewKeyDown += (_, e) => {
+				if (searchingSettings && (e.Key == Key.Enter || e.Key == Key.Space)) CloseSettingsSearch();
+			};
+			settingsSections.SelectionChanged += (_, __) => { ClearSearchHighlight(); CloseSettingsSearch(); };
+			settingsSubsections.SelectionChanged += (_, __) => { ClearSearchHighlight(); CloseSettingsSearch(); };
 			settingsWindow.IsVisibleChanged += (_, __) => ClearSearchHighlight();
 		}
 
@@ -206,22 +220,34 @@ namespace Mahou {
 			return value.ToLowerInvariant().Replace('ё', 'е');
 		}
 
+		void CloseSettingsSearch() {
+			if (!searchingSettings) return;
+			var section = settingsSections.SelectedItem as ListBoxItem;
+			if (section != null && (settingsQuery.IsKeyboardFocused || searchResults.IsKeyboardFocusWithin))
+				section.Focus();
+			searchingSettings = false;
+			settingsQuery.Clear();
+			searchResults.ItemsSource = null;
+			searchResults.Visibility = Visibility.Collapsed;
+			noMatches.Visibility = Visibility.Collapsed;
+			searchIndex = null;
+			RefreshSectionHeading();
+		}
+
 		void SearchSettings() {
-			ClearSearchHighlight();
+			if (!searchingSettings) {
+				ClearSearchHighlight();
+				searchingSettings = true;
+				RefreshSectionHeading();
+			}
 			string query = settingsQuery.Text.Trim();
 			noMatches.Visibility = Visibility.Collapsed;
-			settingsPageHost.Visibility = query.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
-			if (query.Length == 0) {
-				searchResults.ItemsSource = null;
-				searchResults.Visibility = Visibility.Collapsed;
-				searchIndex = null;
-				return;
-			}
 			// Cache captions and targets only while typing. The next search sees rebuilt rows and translated controls.
 			if (searchIndex == null) searchIndex = BuildSearchIndex();
 			string[] words = SearchTerm(query).Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
 			string keys = NormalizedShortcut(query);
-			searchResults.ItemsSource = searchIndex.Where(entry => entry.Matches(words, keys)).ToList();
+			searchResults.ItemsSource = searchIndex.Where(entry =>
+				query.Length == 0 ? entry.Target == entry.Page : entry.Matches(words, keys)).ToList();
 			if (searchResults.Items.Count > 0) {
 				searchResults.Visibility = Visibility.Visible;
 				searchResults.SelectedIndex = 0;
@@ -276,7 +302,6 @@ namespace Mahou {
 			var page = entry.Page;
 			var target = entry.Target;
 			int shortcut = entry.Shortcut;
-			settingsQuery.Clear();
 			SelectSettingsPage(page);
 			if (shortcut >= 0) {
 				shortcutQuery.Clear();
