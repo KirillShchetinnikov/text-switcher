@@ -18,10 +18,14 @@ Text Switcher — переключатель раскладок для Windows. 
 
 ## Настройки
 
-- **Раскладки** — выбор раскладок для переключения и назначение клавиш.
-- **Вид → Оформление** — тёмная тема. В разделе «Вид» также настраиваются индикаторы раскладки.
-- **Исключения** — добавление программ из запущенных процессов, по файлу `.exe` или по имени.
-- **Сниппеты и автозамена** — подстановка фрагментов текста и автоматическое исправление слов по словарю. Включите сниппеты и нажмите «Применить». Затем включите автозамену, нажмите «Обновить словарь» и подтвердите скачивание. После загрузки нажмите «Применить». Для ручной установки сохраните [AS_dict.txt](https://raw.githubusercontent.com/KirillShchetinnikov/text-switcher/main/AS_dict.txt) рядом с `TextSwitcher.ini`.
+Нажмите **Ctrl + F** для поиска по названиям и подсказкам. Выберите результат, чтобы перейти к параметру. Для возврата к исходному значению щёлкните правой кнопкой мыши по поддерживаемому переключателю или числовому полю и выберите **Вернуть значение по умолчанию**. Сохраните изменения кнопкой **Применить**.
+
+- **Раскладки и клавиши → Раскладки** — выбор пары раскладок и назначение клавиш.
+- **Общие настройки → Запуск и интерфейс → Интерфейс** — язык и тёмная тема.
+- **Индикаторы и звуки → Экранные индикаторы** — оформление и предпросмотр индикаторов и языковой панели.
+- **Настройки для программ → Исключения** — поиск программ и фильтр по отключённой функции. Можно выбрать запущенную программу, файл EXE или ввести имя вручную.
+- **Обработка текста → Ручное исправление → Смена регистра и повторное выделение** — выберите действия флажками, а порядок смены регистра настройте стрелками.
+- **Обработка текста → Подстановки текста** — включите подстановки и нажмите **Применить**. Затем на вкладке **Автоисправление** включите автоматическое исправление, нажмите **Обновить словарь** и подтвердите скачивание. После загрузки нажмите **Применить**. Для ручной установки сохраните [AS_dict.txt](https://raw.githubusercontent.com/KirillShchetinnikov/text-switcher/main/AS_dict.txt) рядом с `TextSwitcher.ini`.
 
 ### Горячие клавиши по умолчанию
 
@@ -34,7 +38,7 @@ Text Switcher — переключатель раскладок для Windows. 
 | <kbd>Shift</kbd>+<kbd>F9</kbd> | Показать или скрыть языковую панель |
 | <kbd>Win</kbd>+<kbd>Shift</kbd>+<kbd>F1</kbd> | Приостановить или возобновить обработку ввода |
 
-Назначения можно изменить в разделе **Горячие клавиши**.
+Откройте **Раскладки и клавиши → Горячие клавиши**. Найдите действие по названию или сочетанию, нажмите **Изменить сочетание** и введите новое.
 
 ### Синхронизация через Google Диск
 
@@ -58,7 +62,7 @@ Text Switcher — переключатель раскладок для Windows. 
 
 Перед восстановлением Text Switcher проверяет целостность архива и сохраняет предыдущий профиль в `%LocalAppData%\TextSwitcher\Backups`. Восстановление заменяет файлы, которые есть в выбранном архиве.
 
-В карточке **Автобэкап на диск** нажмите **Выбрать папку…**. Приложение сохранит первую копию и будет проверять изменения после сохранения настроек, при запуске и каждые пять минут. Новый ZIP с датой в имени создаётся при изменении содержимого профиля. Эти ZIP восстанавливаются кнопкой **Восстановить из ZIP…**.
+В карточке **Автоматические копии на диске** нажмите **Выбрать папку…**. Приложение сохранит первую копию и будет проверять изменения после сохранения настроек, при запуске и каждые пять минут. Новый ZIP с датой в имени создаётся при изменении содержимого профиля. В группе **Доступные копии** выберите архив по дате и размеру и нажмите **Восстановить выбранную копию…**. Для других архивов используйте **Восстановить из ZIP…**.
 
 ## Сборка для разработки
 
@@ -92,10 +96,15 @@ Settings are stored in `TextSwitcher.ini` beside the executable or in `%AppData%
 
 ### Settings
 
-- **Layouts** — choose the layouts to switch between and assign keys.
-- **Appearance → Theme** — dark theme. The Appearance section also lets you configure layout indicators.
-- **Excluded** — add applications from running processes, by selecting an `.exe` file, or by entering a name.
-- **Snippets and auto switch** — expand text snippets and correct words using a dictionary. Enable Snippets and click Apply. Then enable Auto switch, click Update auto-switch dictionary, and confirm the download. Click Apply after the download finishes. To install the dictionary manually, save [AS_dict.txt](https://raw.githubusercontent.com/KirillShchetinnikov/text-switcher/main/AS_dict.txt) beside `TextSwitcher.ini`.
+Press **Ctrl + F** to search labels and descriptions. Choose a result to open the corresponding setting. Right-click a supported switch or number field and choose **Restore default** to reset it. Click **Apply** to save changes.
+
+- **Layouts and keys → Layouts** — choose two layouts and assign keys.
+- **Layouts and keys → Hotkeys** — find an action by name or shortcut, click **Change shortcut** and press the new keys.
+- **General settings → Startup and interface → Interface** — language and dark theme.
+- **Indicators and sounds → On-screen indicators** — customize and preview layout indicators and the language panel.
+- **App settings → Exclusions** — search apps or filter by disabled feature. Choose a running app, select an EXE file or enter a name.
+- **Text tools → Manual correction → Change case and reselect** — select actions and use the arrows to reorder case changes.
+- **Text tools → Text expansion** — enable text expansion and click **Apply**. Under **Auto-correction**, enable automatic correction, update the dictionary and confirm the download. Click **Apply** after it finishes. To install the dictionary manually, save [AS_dict.txt](https://raw.githubusercontent.com/KirillShchetinnikov/text-switcher/main/AS_dict.txt) beside `TextSwitcher.ini`.
 
 #### Default shortcuts
 
@@ -132,7 +141,7 @@ Open **Settings → Sync and backups → Backups**. Select **Save ZIP…** to wr
 
 Before restoring, Text Switcher verifies the archive and saves the previous profile under `%LocalAppData%\TextSwitcher\Backups`. Restore replaces the files included in the selected archive.
 
-Under **Automatic backups to disk**, select **Choose folder…**. The app creates the first backup and checks for changes when you save settings, at startup, and every five minutes. It writes a new dated ZIP when the profile contents change. Use **Restore from ZIP…** to restore these archives.
+Under **Automatic backups to disk**, select **Choose folder…**. The app creates the first backup and checks for changes when you save settings, at startup, and every five minutes. It writes a new dated ZIP when the profile contents change. Under **Available backups**, choose an archive by date and size and click **Restore selected backup…**. Use **Restore from ZIP…** for other files.
 
 ### Developer build
 
