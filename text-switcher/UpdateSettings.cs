@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Net;
 using System.Reflection;
 using System.Threading.Tasks;
@@ -91,6 +92,16 @@ namespace Mahou {
 				await CheckForRelease(false);
 		}
 
+		bool SaveChangesBeforeUpdate() {
+			if (savedSettings == null || (!passwordEdited && SettingsValues().SequenceEqual(savedSettings)))
+				return true;
+			var message = SyncText(
+				"Сохранить изменения и продолжить обновление? При отмене программа останется открытой.",
+				"Save changes and continue updating? Cancel to keep Text Switcher open.");
+			return MessageBox.Show(SettingsOwner, message, Program.DisplayName, MessageBoxButtons.OKCancel,
+				MessageBoxIcon.Question) == DialogResult.OK && SaveConfigs();
+		}
+
 		async void Btn_DownloadUpdateClick(object sender, EventArgs e) {
 			if (MMain.IsDevelopment || updateBusy || availableRelease == null)
 				return;
@@ -100,7 +111,9 @@ namespace Mahou {
 			btn_DownloadUpdate.Text = MMain.Lang[Languages.Element.DownloadUpdate] + "...";
 			var release = availableRelease;
 			string stage = null;
+			bool installerStarted = false;
 			try {
+				if (!SaveChangesBeforeUpdate()) return;
 				var proxy = GetUpdateProxy();
 				var executable = Application.ExecutablePath;
 				var arguments = MMain.StartupArguments;
@@ -110,26 +123,27 @@ namespace Mahou {
 						prb_UpdateDownloadProgress.Value = value;
 				});
 				stage = await Task.Run(() => ReleaseUpdate.Prepare(release, proxy, executable, arguments, russian, progress));
-				if (IsDisposed) {
-					ReleaseUpdate.Cleanup(stage);
-					return;
-				}
+				// The user may have continued editing while the download was in progress.
+				if (IsDisposed || !SaveChangesBeforeUpdate() || !MMain.MyConfs.WriteToDisk(true)) return;
 				prb_UpdateDownloadProgress.Value = 100;
-				MMain.MyConfs.WriteToDisk();
 				ReleaseUpdate.StartInstaller(stage);
+				installerStarted = true;
 			} catch (Exception error) {
-				if (stage != null)
-					ReleaseUpdate.Cleanup(stage);
-				updateBusy = false;
 				Logging.Log(() => "Update preparation failed: " + error.Message, 1);
-				if (!IsDisposed) {
-					prb_UpdateDownloadProgress.Value = 0;
-					btn_CheckForUpdates.IsEnabled = btn_DownloadUpdate.IsEnabled = true;
-					RefreshReleaseDownloadButton();
+				if (!IsDisposed)
 					MessageBox.Show(SettingsOwner, MMain.Lang[Languages.Element.UpdateDownloadFailed] + "\r\n\r\n" + error.Message,
 						MMain.Lang[Languages.Element.Error], MessageBoxButtons.OK, MessageBoxIcon.Error);
-				}
 				return;
+			} finally {
+				if (!installerStarted) {
+					if (stage != null) ReleaseUpdate.Cleanup(stage);
+					updateBusy = false;
+					if (!IsDisposed) {
+						prb_UpdateDownloadProgress.Value = 0;
+						btn_CheckForUpdates.IsEnabled = btn_DownloadUpdate.IsEnabled = true;
+						RefreshReleaseDownloadButton();
+					}
+				}
 			}
 
 			try { PreExit(); }
