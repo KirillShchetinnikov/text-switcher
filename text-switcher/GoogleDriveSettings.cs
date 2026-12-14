@@ -57,10 +57,11 @@ namespace Mahou {
 			driveTimer.Start();
 		}
 
-		void ScheduleSettingsSync() {
+		void ScheduleSettingsSync(bool profileSaved = false) {
 			if (driveTimer == null || IsDisposed) return;
 			LoadGoogleDrive();
 			LoadSamba();
+			if (profileSaved && drive != null) drive.Proxy = GetUpdateProxy();
 			if ((drive != null && drive.Current != null && drive.Current.Automatic) || (samba != null && samba.Automatic))
 				driveTimer.Interval = 1000;
 		}

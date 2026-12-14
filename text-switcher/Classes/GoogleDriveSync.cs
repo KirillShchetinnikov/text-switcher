@@ -19,7 +19,7 @@ namespace Mahou {
 		const int ResponseLimit = ProfileFiles.SyncJsonLimit;
 		readonly string fileName;
 		readonly string sessionFile;
-		readonly IWebProxy proxy;
+		internal volatile IWebProxy Proxy;
 		string accessToken;
 		DateTime accessExpires;
 
@@ -60,7 +60,7 @@ namespace Mahou {
 		internal bool SessionInvalid { get; private set; }
 
 		internal GoogleDriveSync(string configPath, bool development, IWebProxy proxy) {
-			this.proxy = proxy;
+			Proxy = proxy;
 			fileName = development ? "text-switcher-dev-settings-v1.json" : "text-switcher-settings-v1.json";
 			directoryPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
 				"TextSwitcher", "GoogleDrive", ProfileFiles.Hash(fileName + "|" + Path.GetFullPath(configPath).ToUpperInvariant()));
@@ -286,6 +286,7 @@ namespace Mahou {
 			request.Method = method;
 			request.AllowAutoRedirect = false;
 			request.Timeout = request.ReadWriteTimeout = 15000;
+			var proxy = Proxy;
 			if (proxy != null) request.Proxy = proxy;
 			return request;
 		}

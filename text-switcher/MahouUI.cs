@@ -1110,7 +1110,7 @@ namespace Mahou {
 			}
 			if (saved) {
 				LoadConfigs();
-				ScheduleSettingsSync();
+				ScheduleSettingsSync(true);
 				ScheduleAutomaticBackup();
 				return true;
 			}

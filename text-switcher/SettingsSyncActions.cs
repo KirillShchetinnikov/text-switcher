@@ -159,6 +159,7 @@ namespace Mahou {
 		void ReloadTransferredSettings() {
 			MMain.MyConfs = new Configs();
 			LoadConfigs();
+			if (drive != null) drive.Proxy = GetUpdateProxy();
 			ScheduleAutomaticBackup();
 		}
 
