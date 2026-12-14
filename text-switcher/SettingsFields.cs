@@ -349,13 +349,13 @@ namespace Mahou {
 		private SettingsNumber Hnud___pasteKeyPressDelay;
 
 		void InitializeSettingsFields() {
-			tab_general = new SettingsPage("Основные", "General");
+			tab_general = new SettingsPage("Запуск и интерфейс", "Startup and interface");
 			tab_layouts = new SettingsPage("Раскладки", "Layouts");
 			btn_OK = new SettingsButton() { Text = "OK", MinWidth = 98 };
 			btn_Cancel = new SettingsButton() { Text = "Cancel", MinWidth = 98 };
 			btn_Apply = new SettingsButton() { Text = "Apply", MinWidth = 98 };
-			tab_indicators = new SettingsPage("На экране", "On screen");
-			tab_snippets = new SettingsPage("Сниппеты", "Snippets");
+			tab_indicators = new SettingsPage("Экранные индикаторы", "On-screen indicators");
+			tab_snippets = new SettingsPage("Подстановки текста", "Text expansion");
 			tab_hotkeys = new SettingsPage("Горячие клавиши", "Hotkeys");
 			tab_updates = new SettingsPage("Версия и обновления", "Version and updates");
 			chk_Logging = new SettingsToggle() { Text = "Enable logging for debugging." };
@@ -371,7 +371,7 @@ namespace Mahou {
 			lbl_EmuType = new TextBlock() { Text = "Emulation type:" };
 			cbb_EmulateType = new ComboBox() { Width = 190 };
 			SettingsControls.AddItems(cbb_EmulateType, new[] { "Alt+Shift", "Ctrl+Shift", "Win+Space" });
-			tab_manual = new SettingsPage("Вручную", "Manual");
+			tab_manual = new SettingsPage("Ручное исправление", "Manual correction");
 			chk_SpecificLS = new SettingsToggle() { Text = "Change to specific layout by keys:" };
 			chk_EmulateLS = new SettingsToggle() { Text = "Emulate layout switching." };
 			lbl_LayoutNum2 = new TextBlock() { Text = "#2" };
@@ -471,7 +471,7 @@ namespace Mahou {
 			txt_LangTTText = new TextBox() { Width = 224 };
 			lbl_LangTTText = new TextBlock() { Text = "Tootltip text:" };
 			chk_OneLayoutWholeWord = new SettingsToggle() { Text = "Use one layout for whole word in CS." };
-			tab_persistent = new SettingsPage("Постоянная раскладка", "Persistent layout");
+			tab_persistent = new SettingsPage("Раскладка для программ", "Layout by app");
 			grb_PersistentLayout2 = new GroupBox() { Header = "Layout 2" };
 			nud_PersistentLayout2Interval = new SettingsNumber() { Maximum = 99999 };
 			lbl_PersistentLayout2Interval = new TextBlock() { Text = "Check interval:" };
@@ -508,7 +508,7 @@ namespace Mahou {
 			cbb_AutostartType = new ComboBox() { Width = 190 };
 			lbl_TaskExist = new TextBlock() { Text = "T", Visibility = Visibility.Collapsed };
 			lbl_LinkExist = new TextBlock() { Text = "L", Visibility = Visibility.Collapsed };
-			tab_autoswitch = new SettingsPage("Автоматически", "Automatic");
+			tab_autoswitch = new SettingsPage("Автоисправление", "Auto-correction");
 			btn_UpdateAutoSwitchDictionary = new SettingsButton() { Text = "Update auto-switch dictionary" };
 			chk_AutoSwitchSwitchToGuessLayout = new SettingsToggle() { Text = "Switch to guess layout after auto-switch." };
 			chk_AutoSwitchSpaceAfter = new SettingsToggle() { Text = "Add 1 space after auto-switch." };

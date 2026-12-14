@@ -4351,7 +4351,8 @@ namespace Mahou {
 			chk_LangTooltipMouse.Text = MMain.Lang[Languages.Element.LDMouseDisplay];
 			chk_LangTooltipCaret.Text = MMain.Lang[Languages.Element.LDCaretDisplay];
 			chk_MouseTTAlways.Text = MMain.Lang[Languages.Element.Always];
-			chk_LangTTCaretOnChange.Text = chk_LangTTMouseOnChange.Text = MMain.Lang[Languages.Element.LDOnlyOnChange];
+			chk_LangTTCaretOnChange.Text = SyncText("У текстового курсора — только при смене раскладки", "At the text cursor only on layout change");
+			chk_LangTTMouseOnChange.Text = SyncText("У указателя мыши — только при смене раскладки", "At the pointer only on layout change");
 			lbl_Language.Text = MMain.Lang[Languages.Element.Language];
 			chk_LangTTDiffLayoutColors.Text = MMain.Lang[Languages.Element.LDDifferentAppearence];
 			grb_LangTTAppearence.Header = MMain.Lang[Languages.Element.LDAppearence];

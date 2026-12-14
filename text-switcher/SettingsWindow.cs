@@ -86,12 +86,12 @@ namespace Mahou {
 
 			settingsNavigation = new[] {
 				new SettingsSection("Раскладки и клавиши", "Layouts and keys", "\uE765", tab_layouts, tab_hotkeys),
-				new SettingsSection("Работа с текстом", "Text tools", "\uE8AC",
+				new SettingsSection("Обработка текста", "Text tools", "\uE8AC",
 					tab_manual, tab_autoswitch, tab_snippets, tab_translator),
-				new SettingsSection("Правила для программ", "Rules for programs", "\uE7F4", tab_excluded, tab_persistent),
-				new SettingsSection("Индикаторы и звук", "Indicators and sound", "\uE767", tab_indicators, tab_tray, tab_sounds),
-				new SettingsSection("Режим сна", "Sleep", "\uE7E8", tab_sleep),
-				new SettingsSection("Приложение", "Application", "\uE713", tab_general, tab_updates),
+				new SettingsSection("Настройки для программ", "App settings", "\uE7F4", tab_excluded, tab_persistent),
+				new SettingsSection("Индикаторы и звуки", "Indicators and sounds", "\uE767", tab_indicators, tab_tray, tab_sounds),
+				new SettingsSection("Предотвращение сна", "Keep awake", "\uE708", tab_sleep),
+				new SettingsSection("Общие настройки", "General settings", "\uE713", tab_general, tab_updates),
 				new SettingsSection("Синхронизация и копии", "Sync and backups", "\uE895", tab_drive, tab_samba, tab_backup, tab_pixeldrain)
 			};
 			BuildSettingsContent();

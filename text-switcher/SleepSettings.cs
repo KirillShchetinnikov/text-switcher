@@ -6,7 +6,7 @@ using Forms = System.Windows.Forms;
 namespace Mahou {
 	public partial class MahouUI {
 		const string SleepSection = "Sleep";
-		readonly SettingsPage tab_sleep = new SettingsPage("Режим сна", "Sleep");
+		readonly SettingsPage tab_sleep = new SettingsPage("Предотвращение сна", "Keep awake");
 		readonly TextBlock sleepModeLabel = new TextBlock();
 		readonly ComboBox sleepMode = new ComboBox();
 		readonly ComboBoxItem[] sleepModes = {
@@ -38,7 +38,7 @@ namespace Mahou {
 			keepAwake = new KeepAwake();
 			keepAwake.Changed += RefreshSleepStatus;
 			keepAwake.RequestFailed += () => ShowSleepNotice(SleepInRussian
-				? "Не удалось включить удержание сна в Windows." : "Windows could not enable keep awake.");
+				? "Не удалось включить предотвращение сна в Windows." : "Windows could not enable keep awake.");
 			Disposed += (_, __) => keepAwake.Dispose();
 			SettingsControls.AddItems(sleepMode, sleepModes);
 			sleepMode.SelectionChanged += (_, __) => sleepProgramFields.Visibility =
@@ -78,7 +78,7 @@ namespace Mahou {
 
 		void ApplySleepSettings() {
 			keepAwake.Configure(SelectedSleepMode, sleepProgram.Text, keepSleepDisplayOn.IsOn, SleepInRussian
-				? "Text Switcher — удержание сна включено пользователем" : "Text Switcher — keep awake enabled by the user");
+				? "Text Switcher — предотвращение сна включено пользователем" : "Text Switcher — keep awake enabled by the user");
 		}
 
 		void SaveSleepSettings() {
@@ -89,7 +89,7 @@ namespace Mahou {
 		}
 
 		void TranslateSleepSettings(bool russian) {
-			sleepModeLabel.Text = russian ? "Удерживать ПК в рабочем состоянии" : "Keep the PC awake";
+			sleepModeLabel.Text = russian ? "Не давать компьютеру переходить в спящий режим" : "Keep the PC awake";
 			sleepModes[0].Content = russian ? "Пока не выключу режим" : "Until I turn it off";
 			sleepModes[1].Content = russian ? "30 минут" : "30 minutes";
 			sleepModes[2].Content = russian ? "1 час" : "1 hour";
@@ -105,19 +105,19 @@ namespace Mahou {
 		void RefreshSleepStatus() {
 			bool ru = SleepInRussian;
 			string action = keepAwake.Enabled
-				? (ru ? "Выключить удержание сна" : "Turn keep awake off")
-				: (ru ? "Включить удержание сна" : "Turn keep awake on");
+				? (ru ? "Разрешить переход в спящий режим" : "Turn keep awake off")
+				: (ru ? "Предотвращать переход в спящий режим" : "Turn keep awake on");
 			toggleSleep.Text = action;
 			if (icon != null) icon.SetKeepAwake(keepAwake.Enabled, action);
 			if (!keepAwake.Enabled) {
-				sleepStatus.Text = ru ? "Удержание сна выключено" : "Keep awake is off";
+				sleepStatus.Text = ru ? "Компьютер может перейти в спящий режим" : "Keep awake is off";
 			} else if (!keepAwake.Holding) {
 				sleepStatus.Text = String.Format(ru ? "Ожидание запуска {0}" : "Waiting for {0} to start", keepAwake.ExecutableName);
 			} else if (keepAwake.EndsAt.HasValue) {
-				sleepStatus.Text = String.Format(ru ? "Удержание сна включено до {0:g}" : "Keeping awake until {0:g}",
+				sleepStatus.Text = String.Format(ru ? "Переход в спящий режим заблокирован до {0:g}" : "Keeping awake until {0:g}",
 					keepAwake.EndsAt.Value.ToLocalTime());
 			} else {
-				sleepStatus.Text = ru ? "Удержание сна включено" : "Keep awake is on";
+				sleepStatus.Text = ru ? "Переход в спящий режим заблокирован" : "Keep awake is on";
 			}
 		}
 
@@ -138,8 +138,8 @@ namespace Mahou {
 			}
 			if (keepAwake.CanEnable) keepAwake.Start();
 			else ShowSleepNotice(SleepInRussian
-				? "Выберите программу в разделе «Режим сна» и нажмите «Применить»."
-				: "Choose a program in Sleep settings and click Apply.");
+				? "Выберите программу в разделе «Предотвращение сна» и нажмите «Применить»."
+				: "Choose a program in Keep awake and click Apply.");
 		}
 
 		void ShowSleepNotice(string message) {

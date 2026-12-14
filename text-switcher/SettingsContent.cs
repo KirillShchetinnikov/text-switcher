@@ -139,9 +139,9 @@ namespace Mahou {
 
 			tab_snippets.AddCard("Подстановка текста", "Text expansion", chk_Snippets, chk_SnippetsSpaceAfter,
 				chk_SnippetsSwitchToGuessLayout, Field(lbl_SnippetExpandKey, cbb_SnippetExpandKeys));
-			tab_snippets.AddCard("Редактор сниппетов", "Snippet editor", Row(lnk_SnipOpen, lbl_SnippetsCount),
+			tab_snippets.AddCard("Редактор подстановок", "Snippet editor", Row(lnk_SnipOpen, lbl_SnippetsCount),
 				EditorFrame(txt_Snippets));
-			var snippetRules = tab_snippets.AddExpandableCard("Правила для сниппетов и автоисправления", "Snippet and correction rules",
+			var snippetRules = tab_snippets.AddExpandableCard("Правила для подстановок и автоисправления", "Snippet and correction rules",
 				Row(lbl_NCR, btn_NCRAdd, btn_NCR_Sub, lbl_NCRCount), DynamicList(pan_NoConvertRules));
 			autoSwitchRulesLink.LinkClicked += (_, __) => {
 				SelectSettingsPage(tab_snippets);
@@ -154,7 +154,7 @@ namespace Mahou {
 				}));
 			};
 			tab_autoswitch.AddCard(null, null, Row(autoSwitchRulesLink));
-			tab_snippets.AddExpandableCard("Команды сниппетов", "Snippet commands",
+			tab_snippets.AddExpandableCard("Команды подстановок", "Snippet commands",
 				Hchk___selection, Hchk___selection_nomouse, Hchk___setlayoutForce, Hchk___setlayoutOnlyWM,
 				Field(Hlbl___pasteKeyPressDelay, Hnud___pasteKeyPressDelay), Field(Hlbl___pasteRestoreDelay, Hnud___pasteRestoreDelay));
 			AutomationProperties.SetLabeledBy(txt_Snippets, chk_Snippets);
@@ -171,7 +171,7 @@ namespace Mahou {
 				new Binding("IsEnabled") { Source = grb_TrConfs });
 
 			tab_excluded.AddCard(null, null, programExclusionEditor);
-			tab_excluded.AddExpandableCard("Пауза для оверлеев", "Pause for overlays",
+			tab_excluded.AddExpandableCard("Пауза во всех окнах", "Pause for overlays",
 				Field(Hlbl_OverlayExcludedInterval, Hnud_OverlayExcludedInterval));
 
 			tab_persistent.AddCard("Условия переключения", "Switching conditions",
@@ -348,10 +348,10 @@ namespace Mahou {
 			showTrayQuickToggle.Text = ru ? "Быстрое переключение" : "Quick toggle";
 			showTrayEnable.Text = ru ? "Включение и выключение Text Switcher" : "Enable or disable Text Switcher";
 			showTrayLayout.Text = ru ? "Переключить раскладку" : "Switch layout";
-			showTrayKeepAwake.Text = ru ? "Удержание сна" : "Keep awake";
+			showTrayKeepAwake.Text = ru ? "Предотвращение сна" : "Keep awake";
 			showTrayRestart.Text = ru ? "Перезапустить" : "Restart";
-			autoSwitchSnippetsLink.Text = ru ? "Открыть настройки сниппетов" : "Open snippet settings";
-			autoSwitchRulesLink.Text = ru ? "Правила для сниппетов и автоисправления" : "Snippet and correction rules";
+			autoSwitchSnippetsLink.Text = ru ? "Открыть настройки подстановок" : "Open snippet settings";
+			autoSwitchRulesLink.Text = ru ? "Правила для подстановок и автоисправления" : "Snippet and correction rules";
 			originalProjectLink.Text = ru ? "Оригинальный проект — Mahou от BladeMight" : "Original project — Mahou by BladeMight";
 			SetActionLabel(pctBkpCopy, ru ? "Копировать ID" : "Copy ID");
 			SetActionLabel(pctResPaste, ru ? "Вставить ID" : "Paste ID");
@@ -382,8 +382,8 @@ namespace Mahou {
 			Hchk_DontToggleMWexe.Text = ru ? "Игнорировать повторный запуск программы" : "Ignore repeated launches";
 			Hchk_cmdbackfix.Text = ru ? "Исправлять удаление символов при конвертации по Pause в cmd.exe" : "Fix backspacing when converting with Pause in cmd.exe";
 			Hchk_DisableMemFlush.Text = ru ? "Отключить очистку рабочей памяти процесса" : "Do not trim the process working set";
-			Hlbl_AutoRestartMins.Text = ru ? "Автоперезапуск (мин, 0 — выкл., требует перезапуска)" : "Auto-restart (min, 0 = off, requires restart)";
-			Hlbl_SymbolClear.Text = ru ? "Символы сброса слова или строки" : "Characters that clear the last word or line";
+			Hlbl_AutoRestartMins.Text = ru ? "Перезапускать программу каждые N минут (0 — отключить, вступает в силу после перезапуска)" : "Auto-restart (min, 0 = off, requires restart)";
+			Hlbl_SymbolClear.Text = ru ? "После каких символов забывать последнее слово или строку" : "Characters that clear the last word or line";
 			Hlbl_LayoutModifier_1.Text = ru ? "Клавиша для раскладки 1" : "Key for layout 1";
 			Hlbl_LayoutModifier_2.Text = ru ? "Клавиша для раскладки 2" : "Key for layout 2";
 			Hlbl_LayoutModifier_D.Text = ru ? "Клавиша для другой основной раскладки (1 ↔ 2)" : "Key for the other main layout (1 ↔ 2)";
@@ -394,17 +394,17 @@ namespace Mahou {
 			Hchk_LibrePasteFixCASV.Text = ru ? "Вставлять в LibreOffice через Ctrl+Alt+Shift+V" : "Paste into LibreOffice with Ctrl+Alt+Shift+V";
 			Hlbl___pasteKeyPressDelay.Text = ru ? "Задержка перед Ctrl+V в __paste() (мс)" : "Delay before Ctrl+V in __paste() (ms)";
 			Hlbl___pasteRestoreDelay.Text = ru ? "Задержка восстановления буфера после Ctrl+V (мс)" : "Delay before restoring the clipboard after Ctrl+V (ms)";
-			Hlbl_OverlayExcludedInterval.Text = ru ? "Интервал проверки оверлеев (мс)" : "Overlay check interval (ms)";
-			Hchk___selection.Text = ru ? "Разрешить __selection() для вставки выделенного текста в сниппет" : "Allow __selection() to insert selected text into a snippet";
+			Hlbl_OverlayExcludedInterval.Text = ru ? "Интервал проверки запущенных программ (мс)" : "Overlay check interval (ms)";
+			Hchk___selection.Text = ru ? "Разрешить __selection() для вставки выделенного текста в подстановку" : "Allow __selection() to insert selected text into a snippet";
 			Hchk___selection_nomouse.Text = ru ? "Не захватывать выделение мышью для __selection()" : "Do not capture mouse selections for __selection()";
 			Hchk___setlayoutForce.Text = ru ? "В __setlayout() использовать заданную раскладку вместо угадывания" : "In __setlayout(), use the specified layout instead of guessing";
 			Hchk___setlayoutOnlyWM.Text = ru ? "В __setlayout() переключать раскладку сообщением окну" : "In __setlayout(), switch layout through window messages only";
 			Hlbl_ASEndSymbols.Text = ru ? "Символы конца слова (пусто — выкл.)" : "End-of-word characters (blank = off)";
-			Hlbl_AutoSwitchHotkey.Text = ru ? "Вкл./выкл. автозамену (например, alt+ctrl|k)" : "Toggle auto switch (for example, alt+ctrl|k)";
+			Hlbl_AutoSwitchHotkey.Text = ru ? "Клавиши включения автоисправления (например, alt+ctrl|k)" : "Toggle auto switch (for example, alt+ctrl|k)";
 			Hchk_ASIgnoreBack.Text = ru ? "Приостанавливать после Backspace" : "Pause after Backspace";
 			Hchk_ASIgnoreDel.Text = ru ? "Приостанавливать после Delete" : "Pause after Delete";
 			Hchk_ASIgnoreLS.Text = ru ? "Приостанавливать после ручной смены раскладки" : "Pause after manually switching layout";
-			Hlbl_AutoSwitchIngoreRules.Text = ru ? "Когда возобновлять автозамену (S/W/M/C/L/T)" : "When to resume auto switch (S/W/M/C/L/T)";
+			Hlbl_AutoSwitchIngoreRules.Text = ru ? "Когда возобновлять автоисправление (S/W/M/C/L/T)" : "When to resume auto switch (S/W/M/C/L/T)";
 			Hlbl_ASIgnoreTimeout.Text = ru ? "Пауза после смены раскладки (мс)" : "Pause after switching layout (ms)";
 			Hlbl_CycleCaseOrder.Text = ru ? "Порядок смены регистра (T/U/L/S/R/B)" : "Cycle case order (T/U/L/S/R/B)";
 			Hchk_SaveBase.Text = ru ? "Запоминать исходный текст для восстановления (B)" : "Save original text so it can be restored (B)";
