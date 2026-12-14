@@ -157,7 +157,8 @@ namespace Mahou {
 					"Type an abbreviation and press the expansion key to insert the saved text."), chk_SnippetsSpaceAfter,
 				chk_SnippetsSwitchToGuessLayout, Field(lbl_SnippetExpandKey, cbb_SnippetExpandKeys));
 			tab_snippets.AddCard("Редактор подстановок", "Snippet editor", Row(lnk_SnipOpen, lbl_SnippetsCount),
-				EditorFrame(txt_Snippets));
+				Hint("Пример подстановки   ->сокращение====>текст<====", "Expansion example   ->shortcut====>text<===="),
+				EditorFrame(SnippetEditor()), snippetError);
 			var snippetRules = tab_snippets.AddExpandableCard("Правила для подстановок и автоисправления", "Snippet and correction rules",
 				Row(lbl_NCR, btn_NCRAdd, btn_NCR_Sub, lbl_NCRCount), DynamicList(pan_NoConvertRules));
 			autoSwitchRulesLink.LinkClicked += (_, __) => {
@@ -207,13 +208,14 @@ namespace Mahou {
 			tab_indicators.AddExpandableCard("Показ и частота обновления", "Visibility and refresh rate",
 				chk_LangTTMouseOnChange, chk_MouseTTAlways, chk_LangTTCaretOnChange, chk_LangTTDiffLayoutColors, chk_LDMessages,
 				Field(lbl_LangTTMouseRefreshRate, nud_LangTTMouseRefreshRate), Field(lbl_LangTTCaretRefreshRate, nud_LangTTCaretRefreshRate));
-			tab_indicators.AddExpandableCard("Оформление индикаторов", "Indicator appearance", Group(grb_LangTTAppearence, lsb_LangTTAppearenceForList,
+			tab_indicators.AddExpandableCard("Оформление индикаторов", "Indicator appearance", Group(grb_LangTTAppearence, lsb_LangTTAppearenceForList, IndicatorPreview(false),
 				Field(lbl_LangTTForegroundColor, btn_LangTTForegroundColor), Field(lbl_LangTTBackgroundColor, btn_LangTTBackgroundColor),
 				chk_LangTTTransparentColor, Row(btn_LangTTFont), Field(lbl_LangTTText, txt_LangTTText),
 				chk_LangTTUpperArrow, chk_LangTTUseFlags,
 				Group(grb_LangTTSize, Field(lbl_LangTTHeight, nud_LangTTHeight), Field(lbl_LangTTWidth, nud_LangTTWidth)),
 				Group(grb_LangTTPositon, Field(lbl_LangTTPositionX, nud_LangTTPositionX), Field(lbl_LangTTPositionY, nud_LangTTPositionY))));
-			tab_indicators.AddExpandableCard("Оформление языковой панели", "Language panel appearance", Group(grb_LPConfig,
+			tab_indicators.AddExpandableCard("Оформление языковой панели", "Language panel appearance", Hint("Включите языковую панель, чтобы изменить её оформление.", "Enable the language panel to edit its appearance.", () => !chk_DisplayLangPanel.IsOn),
+				IndicatorPreview(true), Group(grb_LPConfig,
 				Field(lbl_LPRefreshRate, nud_LPRefreshRate), Field(lbl_LPTrasparency, nud_LPTransparency),
 				Field(lbl_LPFore, btn_LPFore), Field(lbl_LPBack, btn_LPBack), chk_LPTransparentBG,
 				Field(lbl_LPBorderColor, btn_LPBorderColor), chk_LPAeroColor, chk_LPDisableBorder,
@@ -368,6 +370,7 @@ namespace Mahou {
 		void RefreshContentHeadings() {
 			bool ru = MMain.Lang == Languages.Russian;
 			RefreshAdvancedSettingsLabels();
+			ShowSnippetError();
 			TranslateSleepSettings(ru);
 			showTrayClipboard.Text = ru ? "Буфер обмена" : "Clipboard";
 			showTrayQuickToggle.Text = ru ? "Быстрое переключение" : "Quick toggle";

@@ -4283,8 +4283,11 @@ namespace Mahou {
 				SettingsControls.SetToolTip(target, "ERR: " + snipc.Item4 + Environment.NewLine + t);
 			}
 			target.SetResourceReference(WpfTextBlock.ForegroundProperty, snipc.Item2 == Color.Red ? "Warning" : "Text");
-			if (isSnip)
+			if (isSnip) {
+				snippetErrorLines = snipc.Item4.Trim();
+				ShowSnippetError();
 				SnippetsCount = snipc.Item1;
+			}
 			else
 				AutoSwitchCount = snipc.Item1;
 		}
@@ -4326,7 +4329,8 @@ namespace Mahou {
 			lnk_OpenLogs.Text = lnk_OpenConfig.Text = lnk_OpenHistory.Text = lnk_SnipOpen.Text = MMain.Lang[Languages.Element.Open];
 			#endregion
 			#region Layouts
-			chk_SwitchBetweenLayouts.Text = MMain.Lang[Languages.Element.SwitchBetween]+":";
+			// SwitchBetween itself is a persisted assignment value in existing profiles.
+			chk_SwitchBetweenLayouts.Text = SyncText("Переключаться между выбранными раскладками", "Switch between the two selected layouts");
 			chk_EmulateLS.Text = MMain.Lang[Languages.Element.EmulateLS];
 			lbl_EmuType.Text = MMain.Lang[Languages.Element.EmulateType];
 			chk_SpecificLS.Text = MMain.Lang[Languages.Element.ChangeLayoutBy1Key];
@@ -4450,7 +4454,8 @@ namespace Mahou {
 			#region LangPanel/TranslatePanel
 			chk_DisplayLangPanel.Text = MMain.Lang[Languages.Element.DisplayLangPanel];
 			lbl_LPRefreshRate.Text = MMain.Lang[Languages.Element.RefreshRate];
-			lbl_TrTransparency.Text = lbl_LPTrasparency.Text = MMain.Lang[Languages.Element.Transparency];
+			lbl_TrTransparency.Text = MMain.Lang[Languages.Element.Transparency];
+			lbl_LPTrasparency.Text = SyncText("Непрозрачность панели (%)", "Panel opacity (%)");
 			lbl_TrBorderC.Text = lbl_LPBorderColor.Text = MMain.Lang[Languages.Element.BorderColor];
 			lbl_TrFG.Text = lbl_LPFore.Text = MMain.Lang[Languages.Element.LDFore];
 			lbl_TrBG.Text = lbl_LPBack.Text = MMain.Lang[Languages.Element.LDBack];
