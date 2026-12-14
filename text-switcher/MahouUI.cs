@@ -1881,7 +1881,6 @@ namespace Mahou {
 			} else {
 				NCS_destroy();
 			}
-			Memory.Flush();
 			configs_loading = false;
 			RememberSettings();
 			Logging.Log(()=>"All configurations loaded.");
@@ -1992,7 +1991,6 @@ namespace Mahou {
 				watch.Stop();
 				Logging.Log(()=>"Snippets with length ["+snippets.Length+"], snippets count ["+result/3+"], errors ["+(result % 3 != 0)+"], elapsed ["+watch.Elapsed.TotalMilliseconds+"] ms.");
 			}
-			Memory.Flush();
 			if (result %3 == 0)
 				return new Tuple<int, Color, int, string>(result/3, Color.Orange, com, "");
 			return new Tuple<int, Color, int, string>(ci , Color.Red, com, err.ToString());

@@ -2,16 +2,15 @@
 using System.Runtime.InteropServices;
 
 public static class Memory {
-    [DllImportAttribute("kernel32.dll", EntryPoint = "SetProcessWorkingSetSize",
-	                    ExactSpelling = true, CharSet = CharSet.Ansi, SetLastError = true)] 
-	static extern int SetProcessWorkingSetSize(IntPtr process, int minimumWorkingSetSize, int
-    maximumWorkingSetSize); 
-	public static void Flush() {
-        GC.Collect();
-        GC.WaitForPendingFinalizers();
-		if (Mahou.MahouUI.nomemoryflush) return;
-        if (Environment.OSVersion.Platform == PlatformID.Win32NT) {
-            SetProcessWorkingSetSize(System.Diagnostics.Process.GetCurrentProcess().Handle, -1, -1);
-        }
+    [DllImport("kernel32.dll")]
+    static extern IntPtr GetCurrentProcess();
+
+    [DllImport("kernel32.dll")]
+    static extern bool SetProcessWorkingSetSize(IntPtr process, IntPtr minimum, IntPtr maximum);
+
+    public static void Flush() {
+        if (Mahou.MahouUI.nomemoryflush) return;
+        var trim = new IntPtr(-1);
+        SetProcessWorkingSetSize(GetCurrentProcess(), trim, trim);
     }
 }

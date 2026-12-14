@@ -291,7 +291,7 @@ namespace Mahou {
 			}
 			if (MMain.mahou != null && ENABLED) KMHook.ClearModifiers();
 			icon.CheckShHi(visible);
-			Memory.Flush();
+			if (!visible) Memory.Flush();
 		}
 
 		string ReadSnippetExpansionKey() {
