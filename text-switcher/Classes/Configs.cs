@@ -235,7 +235,8 @@ namespace Mahou {
         	CheckBool("Hidden", "ChangeLayoutOnTrayLMB", "false");
         	CheckBool("Hidden", "ToggleEnabledOnTrayLMB", "false");
         	CheckString("Hidden", "AutoCopyTranslation", "");
-        	CheckString("Hidden", "ReSelectCustoms", "tTRSULCN");
+			if (_INI.HasValue(_INI.HasSection("Hidden"), "ReSelectCustoms") < 0)
+				Write("Hidden", "ReSelectCustoms", "tTRSULCN");
         	CheckBool("Hidden", "LibreCtrlAltShiftV", "false");
 			CheckString("Hidden", "CycleCaseOrder", "TULSR");
 			CheckBool("Hidden", "CycleCaseReset", "false");
@@ -248,7 +249,8 @@ namespace Mahou {
 			CheckBool("Hidden", "AS_IngoreBack", "false");
 			CheckBool("Hidden", "AS_IngoreDel", "false");
 			CheckBool("Hidden", "AS_IngoreLS", "false");
-			CheckString("Hidden", "AS_IngoreRules", "SWMCLT");
+			if (_INI.HasValue(_INI.HasSection("Hidden"), "AS_IngoreRules") < 0)
+				Write("Hidden", "AS_IngoreRules", "SWMCLT");
 			CheckInt("Hidden", "AS_IngoreLSTimeout", "5000");
 			CheckBool("Hidden", "IGNORE_exe_launch_show_window", "false");
 			#endregion
