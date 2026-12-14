@@ -64,6 +64,7 @@ namespace Mahou {
 		};
 		public static NCR[] NCRules = new NCR[] { };
 		static AutoSwitchIndex autoSwitchIndex, endingIndex;
+		internal static HashSet<string> ProtectedWords = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 		internal static bool HasAutoSwitchRules { get { return autoSwitchIndex != null; } }
 		static DICT<string,string> DefaultTransliterationDict = new DICT<string, string>( new Dictionary<string,string>() {
 				{"Щ", "SCH"}, {"щ", "sch"}, {"Ч", "CH"}, {"Ш", "SH"}, {"Ё", "JO"}, {"ВВ", "W"},
@@ -644,11 +645,13 @@ namespace Mahou {
 					if (!matched && autoTrigger && !skip.iauto) {
 						var currentWord = MahouUI.AddOneSpace ? MMain.c_word : c_word_backup;
 						var previousWord = MahouUI.AddOneSpace ? c_word_backup : c_word_backup_last;
-						if (MahouUI.QWERTZ_fix) snip = ASsymDiffReplace(snip);
-						asls = CheckAutoSwitch(snip, currentWord);
-						if (!asls) {
-							var snip2x = last_snip + " " + snip;
-							asls = CheckAutoSwitch(snip2x, currentWord, previousWord);
+						// Check the typed spelling before layout conversion, including both words of a pair.
+						if (!IsProtectedWord(snip)) {
+							var original = snip;
+							if (MahouUI.QWERTZ_fix) snip = ASsymDiffReplace(snip);
+							asls = CheckAutoSwitch(snip, original, currentWord);
+							if (!asls && !IsProtectedWord(last_snip))
+								asls = CheckAutoSwitch(last_snip + " " + snip, original, currentWord, previousWord);
 						}
 						if (!asls) as_lword_layout = WordGuessLayout(snip).Item2;
 					}
@@ -1049,12 +1052,22 @@ namespace Mahou {
 			return found;
 		}
 
-		static bool CheckAutoSwitch(string snip, List<YuKey> word, List<YuKey> previousWord = null) {
+		static bool IsProtectedWord(string text) {
+			if (ProtectedWords.Count == 0 || String.IsNullOrEmpty(text)) return false;
+			if (ProtectedWords.Contains(text)) return true;
+			return text.Length > 1 && AS_END_symbols.IndexOf(text[text.Length - 1]) >= 0 &&
+				ProtectedWords.Contains(text.Substring(0, text.Length - 1));
+		}
+
+		static bool CheckAutoSwitch(string snip, string original, List<YuKey> word, List<YuKey> previousWord = null) {
 			var guess = WordGuessLayout(snip.ToLowerInvariant(), 0, false);
 			AutoSwitchRule rule;
 			string ending;
 			if (!FindAutoSwitchRule(snip.Length, guess.Item1.ToLowerInvariant(), out rule, out ending))
 				return false;
+			// A character may become an ending symbol only in the target layout.
+			if (ending.Length != 0 && ProtectedWords.Count != 0 && original.Length > 1 &&
+				ProtectedWords.Contains(original.Substring(0, original.Length - 1))) return false;
 			if (MahouUI.SoundOnAutoSwitch) MahouUI.SoundPlay();
 			if (MahouUI.SoundOnAutoSwitch2) MahouUI.SoundPlay(true);
 			var correction = rule.Correction;

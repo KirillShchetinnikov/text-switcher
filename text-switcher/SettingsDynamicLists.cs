@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows;
 using System.Windows.Automation;
@@ -8,6 +9,17 @@ using Keys = System.Windows.Forms.Keys;
 
 namespace Mahou {
 	public partial class MahouUI {
+		readonly ObservableCollection<string> protectedWords = new ObservableCollection<string>();
+
+		void LoadProtectedWords(string value) {
+			// Keep pending edits separate from the set used by the keyboard hook until Apply.
+			var applied = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+			protectedWords.Clear();
+			foreach (var word in value.Split((char[])null, StringSplitOptions.RemoveEmptyEntries))
+				if (applied.Add(word)) protectedWords.Add(word);
+			KMHook.ProtectedWords = applied;
+		}
+
 		sealed class RuleRow {
 			internal readonly TextBox Rule = new TextBox { Width = 208 };
 			internal readonly CheckBox Snippets = new CheckBox();

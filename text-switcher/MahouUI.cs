@@ -1283,6 +1283,7 @@ namespace Mahou {
 				#endregion
 				#region AutoSwitch
 				MMain.MyConfs.Write("AutoSwitch", "Enabled", chk_AutoSwitch.IsOn.ToString());
+				MMain.MyConfs.Write("AutoSwitch", "ProtectedWords", String.Join(" ", protectedWords));
 				MMain.MyConfs.Write("AutoSwitch", "SpaceAfter", chk_AutoSwitchSpaceAfter.IsOn.ToString());
 				MMain.MyConfs.Write("AutoSwitch", "SwitchToGuessLayout", chk_AutoSwitchSwitchToGuessLayout.IsOn.ToString());
 				SaveEditedText(Path.Combine(nPath, "AS_dict.txt"), ref savedDictionary, txt_AutoSwitchDictionary.Text);
@@ -1802,6 +1803,7 @@ namespace Mahou {
 			#endregion
 			#region AutoSwitch
 			AutoSwitchEnabled = chk_AutoSwitch.IsOn = MMain.MyConfs.ReadBool("AutoSwitch", "Enabled");
+			LoadProtectedWords(MMain.MyConfs.Read("AutoSwitch", "ProtectedWords"));
 			AutoSwitchSpaceAfter = chk_AutoSwitchSpaceAfter.IsOn = MMain.MyConfs.ReadBool("AutoSwitch", "SpaceAfter");
 			AutoSwitchSwitchToGuessLayout = chk_AutoSwitchSwitchToGuessLayout.IsOn = MMain.MyConfs.ReadBool("AutoSwitch", "SwitchToGuessLayout");
 			check_ASD_size = true;
@@ -5210,7 +5212,7 @@ namespace Mahou {
 				}
 				debuginfo.Append("\r\n</details>")
 				.Append("<details><summary>").Append(ProfileFiles.SettingsName).Append("</summary>\r\n\r\n```ini\r\n")
-					.Append(Regex.Replace(MMain.MyConfs.GetRawWithoutGroup("[Proxy]"), "PixelDrainAPIKey=.*", ""))
+					.Append(Regex.Replace(MMain.MyConfs.GetRawWithoutGroup("[Proxy]"), "(?:PixelDrainAPIKey|ProtectedWords)=.*", ""))
 					.Append("\r\n```")
 					.Append("\r\n</details>");
 				if (File.Exists(Path.Combine(nPath, "snippets.txt")))
