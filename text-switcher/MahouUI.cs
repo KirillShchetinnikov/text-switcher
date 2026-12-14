@@ -34,7 +34,7 @@ namespace Mahou {
 					hksOK, hklineOK, hkSIOK, hkExitOK, hkToglLPOK, hkShowTSOK, hkToggleMahouOK, hkUcOK, hklcOK, hkccOK,
 					hkSCCok, hkSCMUM, hkCLLCS_toOK;
 		public static string nPath = AppDomain.CurrentDomain.BaseDirectory, CustomSound, CustomSound2, Redefines;
-		public static int ACT_Match = 0, TrayHoverMahouMM = 0, explorer_pid = -1, explorer_not_found_tries = 0;
+		public static int ACT_Match = 0, TrayHoverMahouMM = 0;
 		public static volatile bool LoggingEnabled;
 		public static bool dummy, CapsLockDisablerTimer, LangPanelUpperArrow, mouseLTUpperArrow, caretLTUpperArrow,
 						   ShiftInHotkey, AltInHotkey, CtrlInHotkey, WinInHotkey, AutoStartAsAdmin, UseJKL, AutoSwitchEnabled, ReadOnlyNA,
@@ -249,82 +249,76 @@ namespace Mahou {
 			}
 			BuildSettingsWindow();
 			RegisterHotkeys();
-			Memory.Flush();
 		}
-		static NotifyIcon[] Ticons;
-		static Timer ttmr;
-		static bool[] nvisible;
+		static readonly Keys[] lockKeys = { Keys.NumLock, Keys.CapsLock, Keys.Scroll };
+		static readonly string[] lockNames = { "Num Lock", "Caps Lock", "Scroll Lock" };
+		static readonly NotifyIcon[] lockIndicators = new NotifyIcon[3];
+		static readonly Icon[,] lockImages = new Icon[3, 2];
+		static Timer lockTimer;
+
+		static void RefreshLockIndicators() {
+			for (int i = lockIndicators.Length - 1; i >= 0; i--) {
+				var indicator = lockIndicators[i];
+				if (indicator == null) continue;
+				bool on = Control.IsKeyLocked(lockKeys[i]);
+				int state = on ? 1 : 0;
+				var image = lockImages[i, state];
+				if (image == null) {
+					Bitmap bitmap;
+					switch (lockKeys[i]) {
+						case Keys.NumLock: bitmap = on ? Properties.Resources.num_on : Properties.Resources.num; break;
+						case Keys.CapsLock: bitmap = on ? Properties.Resources.caps_on : Properties.Resources.caps; break;
+						default: bitmap = on ? Properties.Resources.scr_on : Properties.Resources.scr; break;
+					}
+					image = lockImages[i, state] = TrayIcon.CreateIcon(bitmap);
+				}
+				if (indicator.Icon != image) indicator.Icon = image;
+				if (!indicator.Visible) indicator.Visible = true;
+			}
+		}
+
+		static void ReleaseLockIndicator(int index) {
+			if (lockIndicators[index] != null) {
+				lockIndicators[index].Dispose();
+				lockIndicators[index] = null;
+			}
+			for (int state = 0; state < 2; state++) {
+				var image = lockImages[index, state];
+				if (image == null) continue;
+				image.Dispose();
+				lockImages[index, state] = null;
+			}
+		}
+
 		public static void NCS_tray() {
-			var icons = new []{Properties.Resources.num, Properties.Resources.caps, Properties.Resources.scr};
-			var icons_on = new []{Properties.Resources.num_on, Properties.Resources.caps_on, Properties.Resources.scr_on};
-			if (Ticons == null)
-				Ticons = new NotifyIcon[3];
-			if (nvisible != null) {
-				if (String.IsNullOrEmpty(ncs) && (nvisible[0] || nvisible[1] || nvisible[2])) {
-					NCS_destroy(); return;
-				} else {
-					var visible = new []{ncs.Contains("N"), ncs.Contains("C"), ncs.Contains("S")};
-					for (int v = 0; v<3; v++) {
-						if (Ticons[v] == null) continue;
-						if (!visible[v] || !nvisible[v]) { // if one of them off, remove 
-							Ticons[v].Visible = false;
-						}
-					}
+			bool any = false;
+			for (int i = 0; i < lockIndicators.Length; i++) {
+				if (String.IsNullOrEmpty(ncs) || ncs.IndexOf("NCS"[i]) < 0) {
+					ReleaseLockIndicator(i);
+					continue;
 				}
+				any = true;
+				if (lockIndicators[i] == null)
+					lockIndicators[i] = new NotifyIcon { Text = Program.DisplayName + " · " + lockNames[i] };
 			}
-			nvisible = new []{ncs.Contains("N"), ncs.Contains("C"), ncs.Contains("S")};
-			var Tstates = new bool[3]{Control.IsKeyLocked(Keys.NumLock), Control.IsKeyLocked(Keys.CapsLock), Control.IsKeyLocked(Keys.Scroll)};
-			for (int v = 0; v < 3; v++) {
-				if (!nvisible[v])continue;
-				NotifyIcon t;
-				if (Ticons[v] == null) t = new NotifyIcon(); else t = Ticons[v];
-				t.Text = Program.DisplayName + " · " + new[] { "Num Lock", "Caps Lock", "Scroll Lock" }[v];
-				if (Tstates[v])
-					t.Icon = Icon.FromHandle(icons_on[v].GetHicon());
-				else
-					t.Icon = Icon.FromHandle(icons[v].GetHicon());
-				Ticons[v] = t;
+			if (!any) {
+				NCS_destroy();
+				return;
 			}
-			for(int v = 2; v >=0; v--) { 
-				if (!nvisible[v])continue;
-				Ticons[v].Visible = true; 
-			}
-			if (ttmr == null) {
-				ttmr = new Timer();
-				ttmr.Tick += (_, __) => {
-					var tTstates = new bool[3]{Control.IsKeyLocked(Keys.NumLock), Control.IsKeyLocked(Keys.CapsLock), Control.IsKeyLocked(Keys.Scroll)};
-					int diff = 0;
-					for (int v = 0; v < 3; v++) {
-						if (!nvisible[v])continue;
-						var t = Ticons[v];
-						if (Tstates[v] == tTstates[v])continue;
-						diff++;
-						if (tTstates[v])
-							t.Icon = Icon.FromHandle(icons_on[v].GetHicon());
-						else
-							t.Icon = Icon.FromHandle(icons[v].GetHicon());
-					}
-					if (diff >0) 
-						Tstates = tTstates;
-				};
-				ttmr.Interval = 50;
-				ttmr.Start();
+			RefreshLockIndicators();
+			if (lockTimer == null) {
+				lockTimer = new Timer { Interval = 50 };
+				lockTimer.Tick += (_, __) => RefreshLockIndicators();
+				lockTimer.Start();
 			}
 		}
+
 		public static void NCS_destroy() {
-			if (ttmr != null) {
-				ttmr.Stop();
-				ttmr.Dispose();
-				ttmr = null;
+			if (lockTimer != null) {
+				lockTimer.Dispose();
+				lockTimer = null;
 			}
-			if (Ticons != null) {
-				for (int v = 0; v<3; v++) {
-					if (Ticons[v] == null) continue;
-					if (Ticons[v].Visible) Ticons[v].Visible = false;
-					Ticons[v].Dispose();
-				}
-				Ticons = null;
-			}
+			for (int i = 0; i < lockIndicators.Length; i++) ReleaseLockIndicator(i);
 		}
 		public static double xr = 1, yr = 1;
 		public static void DPISCALE_CONTROL(Control c) {
@@ -2235,31 +2229,7 @@ namespace Mahou {
 		/// Refreshes all icon's images and tray icon visibility.
 		/// </summary>
 		public void RefreshAllIcons(bool force = false) {
-			var fong = false;
-			try {
-				var p = Process.GetProcessesByName("explorer");
-				if (explorer_pid != p[0].Id && explorer_pid != -1) {
-					fong = true;
-				}
-//				Debug.WriteLine(p[0].Id + " " + force);
-				explorer_pid = p[0].Id;
-				explorer_not_found_tries = 0;
-			} catch(Exception e) {
-				fong = true;
-				explorer_not_found_tries++;
-			}
-			if (explorer_not_found_tries > 5) {
-				fong = false;
-				if (explorer_not_found_tries < 15) {
-					Logging.Log(()=>"explorer.exe process not found: "+explorer_not_found_tries +" times. Tray icon etc. unavailable.", 2);
-				}
-			}
-			if (fong) {
-				force = true;
-				icon.trIcon.Visible = false;
-				System.Threading.Thread.Sleep(1000);
-				icon.trIcon.Visible = true;
-			}
+			// WinForms NotifyIcon handles TaskbarCreated and restores each visible icon.
 			bool symbolIgnore = ENABLED && HKSymIgn_tempEnabled && SymIgnEnabled;
 			if (ENABLED && (TrayFlags || TrayText)) {
 				ChangeTrayIconToFlag(force);

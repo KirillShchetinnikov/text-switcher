@@ -52,7 +52,7 @@ namespace Mahou {
             }
         }
 
-        static Icon CreateIcon(Bitmap bitmap) {
+        internal static Icon CreateIcon(Bitmap bitmap) {
             var handle = bitmap.GetHicon();
             try {
                 using (var borrowed = Icon.FromHandle(handle))
