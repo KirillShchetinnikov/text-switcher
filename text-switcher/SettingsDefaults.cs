@@ -90,6 +90,7 @@ namespace Mahou {
 			DefaultFor(chk_AutoSwitchSpaceAfter, "AutoSwitch", "SpaceAfter");
 			DefaultFor(chk_AutoSwitchSwitchToGuessLayout, "AutoSwitch", "SwitchToGuessLayout");
 			DefaultFor(chk_ASUsePaste, "AutoSwitch", "UsePaste");
+			DefaultFor(keepPunctuation, "Functions", "SymbolIgnoreModeEnabled");
 			DefaultFor(chk_DisplayLangPanel, "LangPanel", "Display");
 			DefaultFor(nud_LPRefreshRate, "LangPanel", "RefreshRate");
 			DefaultFor(nud_LPTransparency, "LangPanel", "Transparency");

@@ -3504,8 +3504,7 @@ namespace Mahou {
 		/// <returns></returns>
 		static bool SymbolIgnoreRules(Keys key, bool upper, uint wasLocale, ref List<WinAPI.INPUT> q) {
 			wasLocale = wasLocale>>16;
-			if (MMain.mahou.HKSymIgn.Enabled &&
-			    MahouUI.SymIgnEnabled &&
+			if (MahouUI.SymIgnEnabled &&
 			    (wasLocale == 1033 || wasLocale == 1041) &&
 			    ((Locales.AllList().Length < 3 && !MahouUI.SwitchBetweenLayouts) ||
 			    MahouUI.SwitchBetweenLayouts) && (

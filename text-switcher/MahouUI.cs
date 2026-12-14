@@ -626,9 +626,16 @@ namespace Mahou {
 			base.WndProc(ref m);
 		}
 		static void ToggleSymIgn() {
-			SymIgnEnabled = !SymIgnEnabled;
-			MMain.MyConfs.WriteSave("Functions", "SymbolIgnoreModeEnabled", SymIgnEnabled.ToString());
-			MMain.mahou.RefreshAllIcons();
+			var ui = MMain.mahou;
+			if (ui.InvokeRequired) {
+				ui.BeginInvoke(new Action(ToggleSymIgn));
+				return;
+			}
+			var enabled = !SymIgnEnabled;
+			if (!MMain.MyConfs.WriteSave("Functions", "SymbolIgnoreModeEnabled", enabled.ToString(), true)) return;
+			SymIgnEnabled = ui.keepPunctuation.IsOn = enabled;
+			ui.QueueSettingsRefresh(null, null);
+			ui.RefreshAllIcons();
 		}
 		static void ConvertLastLine() {
 			var line = new List<KMHook.YuKey>();
@@ -1188,6 +1195,7 @@ namespace Mahou {
 				MMain.MyConfs.Write("Functions", "TrayText", (cbb_TrayDislpayType.SelectedIndex == 2).ToString());
 				MMain.MyConfs.Write("Functions", "CapsLockTimer", chk_CapsLockDTimer.IsOn.ToString());
 				MMain.MyConfs.Write("Functions", "BlockMahouHotkeysWithCtrl", chk_BlockHKWithCtrl.IsOn.ToString());
+				MMain.MyConfs.Write("Functions", "SymbolIgnoreModeEnabled", keepPunctuation.IsOn.ToString());
 //				MMain.MyConfs.Write("Functions", "MCDServerSupport", chk_MCDS_support.IsOn.ToString());
 				MMain.MyConfs.Write("Functions", "OneLayoutWholeWord", chk_OneLayoutWholeWord.IsOn.ToString());
 				MMain.MyConfs.Write("Appearence", "MouseLTAlways", chk_MouseTTAlways.IsOn.ToString());
@@ -1676,7 +1684,7 @@ namespace Mahou {
 			TrayText = MMain.MyConfs.ReadBool("Functions", "TrayText");
 			CapsLockDisablerTimer = chk_CapsLockDTimer.IsOn = MMain.MyConfs.ReadBool("Functions", "CapsLockTimer");
 			BlockHKWithCtrl = chk_BlockHKWithCtrl.IsOn = MMain.MyConfs.ReadBool("Functions", "BlockMahouHotkeysWithCtrl");
-			SymIgnEnabled = MMain.MyConfs.ReadBool("Functions", "SymbolIgnoreModeEnabled");
+			SymIgnEnabled = keepPunctuation.IsOn = MMain.MyConfs.ReadBool("Functions", "SymbolIgnoreModeEnabled");
 //			MCDSSupport = chk_MCDS_support.IsOn = MMain.MyConfs.ReadBool("Functions", "MCDServerSupport");
 			OneLayoutWholeWord = chk_OneLayoutWholeWord.IsOn = MMain.MyConfs.ReadBool("Functions", "OneLayoutWholeWord");
 			MouseLangTooltipEnabled = MMain.MyConfs.ReadBool("Appearence", "DisplayLangTooltipForMouse");
@@ -2280,7 +2288,7 @@ namespace Mahou {
 		/// </summary>
 		public void RefreshAllIcons(bool force = false) {
 			// WinForms NotifyIcon handles TaskbarCreated and restores each visible icon.
-			bool symbolIgnore = ENABLED && HKSymIgn != null && HKSymIgn.Enabled && SymIgnEnabled;
+			bool symbolIgnore = ENABLED && SymIgnEnabled;
 			if (ENABLED && (TrayFlags || TrayText)) {
 				ChangeTrayIconToFlag(force);
 			} else {

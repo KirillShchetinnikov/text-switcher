@@ -36,6 +36,11 @@ namespace Mahou {
 						item == nud_LangTTHeight || item == nud_LangTTPositionX || item == nud_LangTTPositionY ||
 						item == txt_backupId || item == txt_restoreId || item == txt_backupStatus || item == txt_restoreStatus ||
 						item == txt_Help || item == txt_UpdateDetails || transientFields.Contains(item)) continue;
+					// The shortcut saves immediately, even while other settings have pending edits.
+					if (item == keepPunctuation) {
+						yield return keepPunctuation.IsOn != SymIgnEnabled;
+						continue;
+					}
 					// Downloaded dictionaries are already saved. Track only edits to the current file.
 					if (item == txt_AutoSwitchDictionary) {
 						yield return DictionaryEdited;
