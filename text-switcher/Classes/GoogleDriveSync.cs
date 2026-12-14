@@ -226,15 +226,27 @@ namespace Mahou {
 			RememberAccessToken(token);
 		}
 
-		internal override SettingsRevision[] ListRevisions() {
+		string RevisionQuery {
+			get { return DriveFiles + "?spaces=appDataFolder&q=" + Uri.EscapeDataString("name = '" + fileName + "'"); }
+		}
+
+		protected override bool LooksUnchanged(SettingsRevision head, CancellationToken cancellation) {
+			if (String.IsNullOrEmpty(head.modifiedTime)) return false;
+			var url = RevisionQuery + "&pageSize=1&orderBy=modifiedTime%20desc&fields=incompleteSearch,files(id,modifiedTime)";
+			var page = ProfileFiles.ParseJson<RevisionPage>(CallDrive(url, cancellation: cancellation));
+			return page != null && !page.incompleteSearch && page.files != null && page.files.Length == 1 &&
+				page.files[0] != null && page.files[0].id == head.id && page.files[0].modifiedTime == head.modifiedTime;
+		}
+
+		protected override SettingsRevision[] ListRevisions(CancellationToken cancellation) {
 			var revisions = new Dictionary<string, SettingsRevision>(StringComparer.Ordinal);
-			var url = DriveFiles + "?spaces=appDataFolder&pageSize=1000&fields=nextPageToken,incompleteSearch,files(id,description,modifiedTime)&q=" +
-				Uri.EscapeDataString("name = '" + fileName + "'");
+			var url = RevisionQuery + "&pageSize=1000&fields=nextPageToken,incompleteSearch,files(id,description,modifiedTime)";
 			string next = "";
 			var visited = new HashSet<string>();
 			do {
 				if (!visited.Add(next)) throw new InvalidDataException();
-				var page = ProfileFiles.ParseJson<RevisionPage>(CallDrive(url + (next == "" ? "" : "&pageToken=" + Uri.EscapeDataString(next))));
+				var address = url + (next == "" ? "" : "&pageToken=" + Uri.EscapeDataString(next));
+				var page = ProfileFiles.ParseJson<RevisionPage>(CallDrive(address, cancellation: cancellation));
 				if (page == null || page.files == null || page.incompleteSearch) throw new InvalidDataException();
 				foreach (var revision in page.files) {
 					if (revision == null || String.IsNullOrEmpty(revision.id)) throw new InvalidDataException();
@@ -245,8 +257,8 @@ namespace Mahou {
 			return revisions.Values.ToArray();
 		}
 
-		internal override string Download(SettingsRevision revision) {
-			return CallDrive(DriveFiles + "/" + Uri.EscapeDataString(revision.id) + "?alt=media");
+		internal override string Download(SettingsRevision revision, CancellationToken cancellation) {
+			return CallDrive(DriveFiles + "/" + Uri.EscapeDataString(revision.id) + "?alt=media", cancellation: cancellation);
 		}
 
 		internal override string Publish(string snapshot, IEnumerable<SettingsRevision> parents) {
@@ -263,22 +275,26 @@ namespace Mahou {
 			return result.id;
 		}
 
-		string CallDrive(string url, string method = "GET", string contentType = null, string body = null) {
+		string CallDrive(string url, string method = "GET", string contentType = null, string body = null,
+			CancellationToken cancellation = default(CancellationToken)) {
+			cancellation.ThrowIfCancellationRequested();
 			if (String.IsNullOrEmpty(accessToken) || accessExpires <= DateTime.UtcNow.AddSeconds(60)) RefreshAccessToken();
-			try { return SendDriveRequest(url, method, contentType, body); }
+			try { return SendDriveRequest(url, method, contentType, body, cancellation); }
 			catch (WebException error) {
 				using (var response = error.Response as HttpWebResponse) {
+					cancellation.ThrowIfCancellationRequested();
 					if (response == null || response.StatusCode != HttpStatusCode.Unauthorized) throw;
 				}
 			}
 			RefreshAccessToken();
-			return SendDriveRequest(url, method, contentType, body);
+			return SendDriveRequest(url, method, contentType, body, cancellation);
 		}
 
-		string SendDriveRequest(string url, string method, string contentType, string body) {
+		string SendDriveRequest(string url, string method, string contentType, string body, CancellationToken cancellation) {
+			cancellation.ThrowIfCancellationRequested();
 			var request = CreateRequest(url, method);
 			request.Headers[HttpRequestHeader.Authorization] = "Bearer " + accessToken;
-			return Send(request, contentType, body);
+			using (cancellation.Register(request.Abort)) return Send(request, contentType, body);
 		}
 
 		HttpWebRequest CreateRequest(string url, string method) {

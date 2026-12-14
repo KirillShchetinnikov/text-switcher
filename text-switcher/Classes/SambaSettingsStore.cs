@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Threading;
 
 namespace Mahou {
 	internal sealed class SambaSettingsStore : SettingsSyncStore {
@@ -12,6 +13,7 @@ namespace Mahou {
 		readonly string shareSubfolder;
 		readonly Dictionary<string, SettingsRevision> revisionCache = new Dictionary<string, SettingsRevision>(StringComparer.Ordinal);
 		Session current;
+		DateTime scannedWriteTime;
 
 		sealed class Session {
 			public string Folder { get; set; }
@@ -81,20 +83,30 @@ namespace Mahou {
 			current = session;
 		}
 
-		internal override SettingsRevision[] ListRevisions() {
+		protected override bool LooksUnchanged(SettingsRevision head, CancellationToken cancellation) {
+			cancellation.ThrowIfCancellationRequested();
 			var directory = new DirectoryInfo(Path.Combine(Folder, shareSubfolder));
+			return directory.Exists && directory.LastWriteTimeUtc == scannedWriteTime;
+		}
+
+		protected override SettingsRevision[] ListRevisions(CancellationToken cancellation) {
+			var directory = new DirectoryInfo(Path.Combine(Folder, shareSubfolder));
+			// Sample before enumeration so a concurrent rename invalidates the probe.
+			scannedWriteTime = directory.LastWriteTimeUtc;
 			var found = new Dictionary<string, SettingsRevision>(StringComparer.Ordinal);
 			foreach (var file in directory.EnumerateFiles("*.rev")) {
+				cancellation.ThrowIfCancellationRequested();
 				var id = Path.GetFileNameWithoutExtension(file.Name);
 				if (!IsRevisionId(id) || file.Extension != ".rev") continue;
 				SettingsRevision revision;
-				if (!revisionCache.TryGetValue(id, out revision)) {
+				var modified = file.LastWriteTimeUtc.ToString("o", CultureInfo.InvariantCulture);
+				if (!revisionCache.TryGetValue(id, out revision) || revision.modifiedTime != modified) {
 					using (var input = OpenRevision(file.FullName)) {
 						var header = input.ReadLine();
 						if (header == null) throw new InvalidDataException();
 						revision = new SettingsRevision {
 							id = id, description = header,
-							modifiedTime = file.LastWriteTimeUtc.ToString("o", CultureInfo.InvariantCulture)
+							modifiedTime = modified
 						};
 						if (revision.Parents().Any(parent => parent == id || !IsRevisionId(parent)))
 							throw new InvalidDataException();
@@ -107,7 +119,8 @@ namespace Mahou {
 			return found.Values.ToArray();
 		}
 
-		internal override string Download(SettingsRevision revision) {
+		internal override string Download(SettingsRevision revision, CancellationToken cancellation) {
+			cancellation.ThrowIfCancellationRequested();
 			using (var input = OpenRevision(RevisionPath(revision.id))) {
 				if (input.ReadLine() != revision.description) throw new InvalidDataException();
 				return input.ReadToEnd();

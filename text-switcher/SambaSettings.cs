@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Automation;
@@ -43,6 +44,7 @@ namespace Mahou {
 			if (samba != null && String.Equals(sambaConfigPath, Configs.filePath, StringComparison.OrdinalIgnoreCase)) return;
 			sambaConfigPath = Configs.filePath;
 			samba = null;
+			sambaSelection.CancelRead();
 			sambaSelection.Clear();
 			try {
 				samba = new SambaSettingsStore(sambaConfigPath, MMain.IsDevelopment);
@@ -61,20 +63,22 @@ namespace Mahou {
 					@"Folder path, for example \\server\share");
 				sambaConnect.Text = SyncText("Подключить", "Connect");
 				sambaDisconnect.Text = SyncText("Отключить", "Disconnect");
-				sambaSync.Text = resolving ? SyncText("Применить выбранную версию", "Use selected version") :
+				sambaSync.Text = sambaSelection.Reading != null ? SyncText("Отменить чтение", "Cancel read") :
+					resolving ? SyncText("Применить выбранную версию", "Use selected version") :
 					SyncText("Синхронизировать сейчас", "Sync now");
 				sambaAutomatic.Text = SyncText("Автоматическая синхронизация", "Automatic sync");
 				sambaAutomatic.IsOn = connected && samba.Automatic;
 				sambaFolder.IsReadOnly = connected || sambaBusy;
 				sambaConnect.IsEnabled = !sambaBusy && !String.IsNullOrWhiteSpace(sambaFolder.Text);
 				sambaDisconnect.IsEnabled = !sambaBusy;
-				sambaSync.IsEnabled = connected && !profileTransferBusy && !sambaBusy &&
+				sambaSync.IsEnabled = sambaSelection.CanCancel || connected && !profileTransferBusy && !sambaBusy &&
 					(!resolving || sambaSelection.Versions.SelectedItem != null);
 				sambaAutomatic.IsEnabled = connected && !sambaBusy;
 				sambaConnect.Visibility = connected ? Visibility.Collapsed : Visibility.Visible;
 				var visibility = connected ? Visibility.Visible : Visibility.Collapsed;
 				sambaSync.Visibility = sambaDisconnect.Visibility = sambaAutomatic.Visibility = visibility;
 				sambaSelection.Versions.Visibility = resolving ? Visibility.Visible : Visibility.Collapsed;
+				sambaSelection.Versions.IsEnabled = !sambaBusy;
 				AutomationProperties.SetName(sambaSelection.Versions, SyncText("Версия настроек", "Settings version"));
 				sambaStatus.Text = sambaStatusRu == null
 					? (connected ? SyncText("Синхронизируются сохранённые настройки текста и горячих клавиш.", "Sync includes saved text settings and shortcuts.")
@@ -143,6 +147,11 @@ namespace Mahou {
 		}
 
 		async Task RunSambaSync(bool manual) {
+			if (manual && sambaSelection.CanCancel) {
+				sambaSelection.CancelRead();
+				SetSambaStatus("Отмена чтения…", "Cancelling read…");
+				return;
+			}
 			if (sambaBusy || profileTransferBusy || IsDisposed || configs_loading) return;
 			LoadSamba();
 			var store = samba;
@@ -151,16 +160,21 @@ namespace Mahou {
 			var path = sambaConfigPath;
 			Func<bool> isCurrent = () => IsCurrentSamba(store, path);
 			sambaBusy = true;
-			SetProfileTransferBusy(true);
+			sambaSelection.Reading = new CancellationTokenSource();
 			if (manual) SetSambaStatus("Обмен с сетевой папкой…", "Syncing with the network folder…");
 			else RefreshSambaControls();
 			try {
 				await ExchangeSettings(store, path, manual, sambaSelection, isCurrent, SetSambaStatus);
 			} catch (Exception error) {
-				if (isCurrent()) ShowSambaError(error);
+				if (isCurrent()) {
+					if (sambaSelection.Reading != null && sambaSelection.Reading.IsCancellationRequested)
+						SetSambaStatus("Чтение отменено.", "Read cancelled.");
+					else ShowSambaError(error);
+				}
 			} finally {
 				sambaBusy = false;
-				SetProfileTransferBusy(false);
+				sambaSelection.FinishRead();
+				if (!IsDisposed) RefreshSambaControls();
 			}
 		}
 

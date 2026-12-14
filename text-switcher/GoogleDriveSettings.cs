@@ -45,11 +45,12 @@ namespace Mahou {
 			driveTimer = new Forms.Timer { Interval = 1000 };
 			driveTimer.Tick += async (_, __) => {
 				driveTimer.Interval = 90000;
-				await RunGoogleDriveSync(false);
-				await RunSambaSync(false);
+				await Task.WhenAll(RunGoogleDriveSync(false), RunSambaSync(false));
 			};
 			Disposed += (_, __) => {
 				driveTimer.Dispose();
+				driveSelection.CancelRead();
+				sambaSelection.CancelRead();
 				if (driveSignIn != null) driveSignIn.Cancel();
 			};
 			LoadGoogleDrive();
@@ -70,6 +71,7 @@ namespace Mahou {
 			if (String.Equals(driveConfigPath, Configs.filePath, StringComparison.OrdinalIgnoreCase) && drive != null) return;
 			driveConfigPath = Configs.filePath;
 			drive = null;
+			driveSelection.CancelRead();
 			driveSelection.Clear();
 			driveAuthRequired = false;
 			try {
@@ -94,15 +96,17 @@ namespace Mahou {
 				driveDisconnect.Text = SyncText("Отключить", "Disconnect");
 				driveDisconnect.Visibility = connected ? Visibility.Visible : Visibility.Collapsed;
 				driveDisconnect.IsEnabled = !driveBusy;
-				driveSync.Text = resolving ? SyncText("Применить выбранную версию", "Use selected version") :
+				driveSync.Text = driveSelection.Reading != null ? SyncText("Отменить чтение", "Cancel read") :
+					resolving ? SyncText("Применить выбранную версию", "Use selected version") :
 					SyncText("Синхронизировать сейчас", "Sync now");
-				driveSync.IsEnabled = connected && !driveAuthRequired && !driveBusy && !profileTransferBusy &&
+				driveSync.IsEnabled = driveSelection.CanCancel || connected && !driveAuthRequired && !driveBusy && !profileTransferBusy &&
 					(!resolving || driveSelection.Versions.SelectedItem != null);
 				driveAutomatic.Text = SyncText("Автоматическая синхронизация", "Automatic sync");
 				driveAutomatic.IsOn = connected && drive.Current.Automatic;
 				driveAutomatic.IsEnabled = connected && !driveAuthRequired && !driveBusy;
 				driveAutomatic.Visibility = connected ? Visibility.Visible : Visibility.Collapsed;
 				driveSelection.Versions.Visibility = resolving ? Visibility.Visible : Visibility.Collapsed;
+				driveSelection.Versions.IsEnabled = !driveBusy;
 				AutomationProperties.SetName(driveSelection.Versions, SyncText("Версия настроек", "Settings version"));
 				driveStatus.Text = driveStatusRu == null ?
 					(connected ? SyncText("Синхронизируются сохранённые настройки текста и горячих клавиш.", "Sync includes saved text settings and shortcuts.") :
@@ -202,6 +206,11 @@ namespace Mahou {
 		}
 
 		async Task RunGoogleDriveSync(bool manual) {
+			if (manual && driveSelection.CanCancel) {
+				driveSelection.CancelRead();
+				SetDriveStatus("Отмена чтения…", "Cancelling read…");
+				return;
+			}
 			if (driveBusy || profileTransferBusy || IsDisposed || configs_loading) return;
 			LoadGoogleDrive();
 			var client = drive;
@@ -211,16 +220,21 @@ namespace Mahou {
 			Func<bool> isCurrent = () => !IsDisposed && drive == client &&
 				String.Equals(Configs.filePath, path, StringComparison.OrdinalIgnoreCase);
 			driveBusy = true;
-			SetProfileTransferBusy(true);
+			driveSelection.Reading = new CancellationTokenSource();
 			if (manual) SetDriveStatus("Обмен с Google Диском…", "Syncing with Google Drive…");
 			else RefreshGoogleDriveControls();
 			try {
 				await ExchangeSettings(client, path, manual, driveSelection, isCurrent, SetDriveStatus);
 			} catch (Exception error) {
-				if (isCurrent()) ShowGoogleDriveError(error);
+				if (isCurrent()) {
+					if (driveSelection.Reading != null && driveSelection.Reading.IsCancellationRequested)
+						SetDriveStatus("Чтение отменено.", "Read cancelled.");
+					else ShowGoogleDriveError(error);
+				}
 			} finally {
 				driveBusy = false;
-				SetProfileTransferBusy(false);
+				driveSelection.FinishRead();
+				if (!IsDisposed) RefreshGoogleDriveControls();
 			}
 		}
 

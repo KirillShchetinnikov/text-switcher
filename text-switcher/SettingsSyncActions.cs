@@ -3,6 +3,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Automation.Peers;
 using System.Windows.Controls;
@@ -24,6 +25,19 @@ namespace Mahou {
 			internal readonly ComboBox Versions = new ComboBox();
 			internal SettingsRevision[] Heads;
 			internal readonly TextBlock Connection = SecondaryText();
+			internal CancellationTokenSource Reading;
+
+			internal bool CanCancel { get { return Reading != null && !Reading.IsCancellationRequested; } }
+
+			internal void CancelRead() {
+				if (CanCancel) Reading.Cancel();
+			}
+
+			internal void FinishRead() {
+				if (Reading == null) return;
+				Reading.Dispose();
+				Reading = null;
+			}
 
 			internal void Describe(bool connected, bool authRequired, long ticks, bool ru) {
 				Connection.Text = !connected ? (ru ? "Не подключено" : "Disconnected") :
@@ -59,13 +73,25 @@ namespace Mahou {
 			Func<bool> isCurrent, Action<string, string> report) {
 			var choice = manual && selection.Heads != null ? selection.Versions.SelectedItem as SyncChoice : null;
 			var expected = selection.Heads;
-			var revisions = await Task.Run(() => store.ListRevisions());
-			if (!isCurrent()) return;
-
-			var heads = SettingsRevision.Heads(revisions);
+			var cancellation = selection.Reading.Token;
 			var baseline = store.BaselineId;
 			var local = PortableSettings.Capture(MMain.MyConfs._INI);
 			var hash = ProfileFiles.Hash(local);
+			Func<bool> stillCurrent = () => {
+				cancellation.ThrowIfCancellationRequested();
+				if (!isCurrent()) return false;
+				if (!configs_loading && !profileTransferBusy && local == PortableSettings.Capture(MMain.MyConfs._INI)) return true;
+				report("Профиль изменился или занят. Повторите синхронизацию.", "Profile changed or busy. Retry sync.");
+				return false;
+			};
+			var idle = !manual && hash == store.BaselineHash;
+			var history = await Task.Run(() => store.ReadHistory(baseline, idle, cancellation), cancellation);
+			if (!stillCurrent()) return;
+			if (history == null) {
+				ReportSyncComplete(selection, report);
+				return;
+			}
+			var heads = history.Heads;
 			if (heads.Length == 0) {
 				selection.Clear();
 				if (!manual || !ConfirmProfileTransfer("Создать общую копию из сохранённых настроек этого ПК?",
@@ -74,14 +100,14 @@ namespace Mahou {
 						"No shared copy yet. Select Sync now to create one.");
 					return;
 				}
-				if (!isCurrent() || local != PortableSettings.Capture(MMain.MyConfs._INI)) return;
+				if (!stillCurrent()) return;
 			} else if (heads.Length == 1 && heads[0].id == baseline) {
 				if (hash == store.BaselineHash) {
 					ReportSyncComplete(selection, report);
 					return;
 				}
 			} else {
-				bool canPull = heads.Length == 1 && hash == store.BaselineHash && heads[0].DescendsFrom(baseline, revisions);
+				bool canPull = hash == store.BaselineHash && history.DescendsFromBaseline;
 				if (canPull && !manual && SettingsVisible) {
 					report("Общие настройки применятся после закрытия окна настроек.",
 						"Shared settings will be applied when you close Settings.");
@@ -90,9 +116,9 @@ namespace Mahou {
 				var selected = choice != null && SameSyncHeads(heads, expected) ? choice : null;
 				if (!canPull && selected == null) {
 					if (heads.Length == 1) {
-						var remote = await DownloadSettings(store, heads[0]);
-						if (!isCurrent()) return;
-						if (remote == PortableSettings.Capture(MMain.MyConfs._INI)) {
+						var remote = await DownloadSettings(store, heads[0], cancellation);
+						if (!stillCurrent()) return;
+						if (remote == local) {
 							store.SetBaseline(heads[0].id, ProfileFiles.Hash(remote));
 							ReportSyncComplete(selection, report);
 							return;
@@ -103,12 +129,8 @@ namespace Mahou {
 				}
 				var incoming = selected == null ? heads[0] : selected.Revision;
 				if (incoming != null) {
-					var remote = await DownloadSettings(store, incoming);
-					if (!isCurrent()) return;
-					if (local != PortableSettings.Capture(MMain.MyConfs._INI)) {
-						ShowSyncChoices(selection, heads, report, false);
-						return;
-					}
+					var remote = await DownloadSettings(store, incoming, cancellation);
+					if (!stillCurrent()) return;
 					if (remote != local) {
 						if (SettingsVisible && (!manual || !ConfirmProfileTransfer(
 							"Применить общую версию? Несохранённые изменения в окне настроек будут сброшены.",
@@ -116,8 +138,11 @@ namespace Mahou {
 							report("Общие настройки ожидают применения.", "Shared settings are ready to apply.");
 							return;
 						}
-						if (!isCurrent() || local != PortableSettings.Capture(MMain.MyConfs._INI)) return;
-						ApplySettingsSnapshot(store.BackupDirectory, path, remote);
+						if (!stillCurrent()) return;
+						selection.FinishRead();
+						SetProfileTransferBusy(true);
+						try { ApplySettingsSnapshot(store.BackupDirectory, path, remote); }
+						finally { SetProfileTransferBusy(false); }
 					}
 					local = remote;
 					hash = ProfileFiles.Hash(remote);
@@ -129,16 +154,19 @@ namespace Mahou {
 				}
 			}
 
-			if (!isCurrent()) return;
+			if (!stillCurrent()) return;
+			selection.FinishRead();
+			report("Публикация настроек…", "Publishing settings…");
 			var id = await Task.Run(() => store.Publish(local, heads));
 			if (isCurrent()) {
 				store.SetBaseline(id, hash);
+				if (!stillCurrent()) return;
 				ReportSyncComplete(selection, report);
 			}
 		}
 
-		static Task<string> DownloadSettings(SettingsSyncStore store, SettingsRevision revision) {
-			return Task.Run(() => PortableSettings.Normalize(store.Download(revision)));
+		static Task<string> DownloadSettings(SettingsSyncStore store, SettingsRevision revision, CancellationToken cancellation) {
+			return Task.Run(() => PortableSettings.Normalize(store.Download(revision, cancellation)), cancellation);
 		}
 
 		void ApplySettingsSnapshot(string backupDirectory, string path, string snapshot) {
