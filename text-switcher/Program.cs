@@ -126,6 +126,8 @@ namespace Mahou
 					}
 					return;
 				}
+				if (!IsDevelopment && updateStage == null && ReleaseUpdate.RecoverOnStartup(args))
+					return;
 				if (IsDevelopment) {
 					MahouUI.nPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Profile");
 					Directory.CreateDirectory(MahouUI.nPath);

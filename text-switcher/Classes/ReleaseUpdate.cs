@@ -20,6 +20,8 @@ namespace Mahou {
 		const string ExecutableConfigName = ExecutableName + ".config";
 		const string StagePrefix = ".text-switcher-update-";
 		const string ApplyFlag = "--apply-release-update";
+		const string RecoveryFlag = "--rollback-release-update";
+		const string PendingSuffix = ".update-pending";
 		internal const string StartupFlag = "--release-update-startup";
 		const string PlanName = "update.json";
 		const string ReadyName = "ready";
@@ -57,6 +59,29 @@ namespace Mahou {
 			public string ReleaseVersion { get; set; }
 			public string[] Arguments { get; set; }
 			public bool Russian { get; set; }
+			public string InstanceMutex { get; set; }
+		}
+
+		sealed class UpdateJournal {
+			public Guid Id { get; set; }
+			public string[] Originals { get; set; }
+			public string[] Replacements { get; set; }
+			public string ProfileId { get; set; }
+			public string Settings { get; set; }
+		}
+
+		static byte[] Entropy(string path) {
+			return Encoding.UTF8.GetBytes("Text Switcher update " + Path.GetFullPath(path).ToUpperInvariant());
+		}
+
+		static void WriteProtected<T>(string path, T value) {
+			var data = Encoding.UTF8.GetBytes(new JavaScriptSerializer { MaxJsonLength = Int32.MaxValue }.Serialize(value));
+			ProfileFiles.WriteAtomic(path, ProtectedData.Protect(data, Entropy(path), DataProtectionScope.CurrentUser));
+		}
+
+		static T ReadProtected<T>(string path) {
+			var data = ProtectedData.Unprotect(File.ReadAllBytes(path), Entropy(path), DataProtectionScope.CurrentUser);
+			return new JavaScriptSerializer { MaxJsonLength = Int32.MaxValue }.Deserialize<T>(Encoding.UTF8.GetString(data));
 		}
 
 		static HttpWebRequest Request(string url, IWebProxy proxy) {
@@ -154,7 +179,7 @@ namespace Mahou {
 					ExecutableName = Path.GetFileName(executable), ReleaseVersion = release.Version.ToString(),
 					Arguments = arguments, Russian = russian
 				};
-				File.WriteAllText(Path.Combine(path, PlanName), new JavaScriptSerializer().Serialize(plan));
+				WriteProtected(Path.Combine(path, PlanName), plan);
 				return path;
 			} catch {
 				Cleanup(path);
@@ -179,12 +204,29 @@ namespace Mahou {
 		}
 
 		internal static void StartInstaller(string stage) {
+			// Snapshot only after the last settings save, including a possible switch to AppData.
+			var plan = ReadProtected<InstallPlan>(Path.Combine(stage, PlanName));
+			plan.InstanceMutex = MMain.GGPU_Mutex;
+			NormalizeProfileArgument(plan.Arguments);
+			WriteProtected(Path.Combine(stage, PlanName), plan);
+			var profile = Path.GetFullPath(Configs.filePath);
+			var journal = new UpdateJournal {
+				Id = Guid.ParseExact(Path.GetFileName(stage).Substring(StagePrefix.Length), "N"),
+				ProfileId = ProfileFiles.Hash(profile.ToUpperInvariant()),
+				Settings = Convert.ToBase64String(File.ReadAllBytes(profile))
+			};
+			ResolveProfile(journal, Path.GetDirectoryName(Application.ExecutablePath), plan.Arguments);
+			WriteProtected(Path.Combine(stage, "profile"), journal);
 			using (var current = Process.GetCurrentProcess())
 			using (var installer = Start(Path.Combine(stage, "Updater.exe"), new[] { ApplyFlag, current.Id.ToString() })) {
 			}
 		}
 
 		internal static bool RunInstaller(string[] args) {
+			if (args.Length != 0 && args[0] == RecoveryFlag) {
+				RunRecovery(args);
+				return true;
+			}
 			if (args.Length == 0 || args[0] != ApplyFlag)
 				return false;
 			var stage = Path.GetFullPath(AppDomain.CurrentDomain.BaseDirectory).TrimEnd(Path.DirectorySeparatorChar);
@@ -195,14 +237,21 @@ namespace Mahou {
 			InstallPlan plan = null;
 			string executable = null;
 			var quiet = false;
+			Mutex gate = null;
 			try {
-				plan = new JavaScriptSerializer().Deserialize<InstallPlan>(File.ReadAllText(Path.Combine(stage, PlanName)));
+				plan = ReadProtected<InstallPlan>(Path.Combine(stage, PlanName));
 				if (String.IsNullOrEmpty(plan.ExecutableName) || plan.ExecutableName != Path.GetFileName(plan.ExecutableName) ||
 				    !String.Equals(Path.GetExtension(plan.ExecutableName), ".exe", StringComparison.OrdinalIgnoreCase) ||
 				    PackageFiles.Skip(2).Contains(plan.ExecutableName, StringComparer.OrdinalIgnoreCase))
 					throw new InvalidDataException("Invalid application path.");
 				executable = Path.Combine(Path.GetDirectoryName(stage), plan.ExecutableName);
+				if (!EnterUpdate(executable, out gate)) return true;
 				WaitForExit(parentId);
+				using (var instance = new Mutex(false, plan.InstanceMutex)) {
+					try { if (!instance.WaitOne(0)) return true; }
+					catch (AbandonedMutexException) { }
+					instance.ReleaseMutex();
+				}
 				quiet = true;
 				var expectedVersion = Version.Parse(plan.ReleaseVersion);
 				if (System.Reflection.AssemblyName.GetAssemblyName(Path.Combine(stage, ExecutableName)).Version != expectedVersion)
@@ -222,52 +271,247 @@ namespace Mahou {
 					message += russian ? " Предыдущая версия запущена." : " The previous version has been restarted.";
 				MessageBox.Show(message + "\r\n\r\n" + e.Message, "Text Switcher",
 				                MessageBoxButtons.OK, MessageBoxIcon.Error);
+			} finally {
+				if (gate != null) gate.Dispose();
 			}
 			return true;
 		}
 
-		internal static void Install(string stage, string executable, string[] arguments) {
-			var backup = Directory.CreateDirectory(Path.Combine(stage, "backup")).FullName;
-			var applied = new List<string>();
+		// Presence of the handle, including while waiting for the old process, serializes helpers.
+		static string GateName(string executable) {
+			return "Global\\TextSwitcher.Update." + ProfileFiles.Hash(executable.ToUpperInvariant());
+		}
+
+		static bool EnterUpdate(string executable, out Mutex gate) {
+			bool created;
+			gate = new Mutex(false, GateName(executable), out created);
+			return created;
+		}
+
+		static string NormalizeProfileArgument(string[] args) {
+			if (args != null && args.Length > 1) {
+				var option = args[0].ToUpperInvariant();
+				if (option.StartsWith("/C") || option.StartsWith("-C") || option.StartsWith("C")) {
+					args[1] = Path.GetFullPath(args[1]);
+					return ProfileFiles.SettingsPath(args[1]);
+				}
+			}
+			return null;
+		}
+
+		// Never take a path from the journal. A custom /C profile must match the user's launch.
+		static string ResolveProfile(UpdateJournal journal, string directory, string[] args) {
+			var profiles = new[] { ProfileFiles.SettingsPath(directory), ProfileFiles.SettingsPath(ProfileFiles.AppDataDirectory),
+				NormalizeProfileArgument(args) };
+			foreach (var profile in profiles)
+				if (profile != null && ProfileFiles.Hash(profile.ToUpperInvariant()) == journal.ProfileId)
+					return profile;
+			throw new IOException(System.Globalization.CultureInfo.InstalledUICulture.TwoLetterISOLanguageName == "ru"
+				? "Запустите Text Switcher с исходным путём к профилю в параметре /C."
+				: "Restart Text Switcher with the original /C profile to recover the update.");
+		}
+
+		static string[] PackageTargets(string executable) {
 			var directory = Path.GetDirectoryName(executable);
-			var targets = PackageFiles.Select(name => name == ExecutableName ? executable :
+			return PackageFiles.Select(name => name == ExecutableName ? executable :
 				name == ExecutableConfigName ? executable + ".config" : Path.Combine(directory, name)).ToArray();
+		}
+
+		static string HashFile(string path) {
+			if (!File.Exists(path)) return null;
+			if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
+				throw new IOException("Cannot update a redirected file: " + path);
+			using (var sha = SHA256.Create())
+			using (var file = File.OpenRead(path))
+				return BitConverter.ToString(sha.ComputeHash(file));
+		}
+
+		internal static void Install(string stage, string executable, string[] arguments) {
+			var targets = PackageTargets(executable);
+			var backup = Directory.CreateDirectory(Path.Combine(stage, "backup"));
+			if ((backup.Attributes & FileAttributes.ReparsePoint) != 0)
+				throw new IOException("Invalid recovery directory.");
+			var journal = ReadProtected<UpdateJournal>(Path.Combine(stage, "profile"));
+			journal.Originals = targets.Select(HashFile).ToArray();
+			journal.Replacements = PackageFiles.Select(name => HashFile(Path.Combine(stage, name))).ToArray();
+			for (int i = 0; i < targets.Length; i++) {
+				if (journal.Originals[i] == null) continue;
+				var previous = Path.Combine(backup.FullName, PackageFiles[i]);
+				ProfileFiles.WriteAtomic(previous, stream => {
+					using (var input = File.OpenRead(targets[i])) input.CopyTo(stream);
+				});
+				if (HashFile(previous) != journal.Originals[i]) throw new IOException("Backup verification failed.");
+			}
+			// Publish only after all backups are durable. Keep them intact until startup or rollback completes.
+			WriteProtected(executable + PendingSuffix, journal);
+			bool childRunning = false;
 			try {
 				for (int i = 0; i < targets.Length; i++) {
 					var staged = Path.Combine(stage, PackageFiles[i]);
 					if (File.Exists(targets[i]))
-						File.Replace(staged, targets[i], Path.Combine(backup, PackageFiles[i]));
+						File.Replace(staged, targets[i], null);
 					else
 						File.Move(staged, targets[i]);
-					applied.Add(targets[i]);
 				}
 				using (var app = Restart(executable, stage, arguments, true)) {
+					childRunning = true;
 					var timeout = Stopwatch.StartNew();
 					while (timeout.ElapsedMilliseconds < 30000 && !app.WaitForExit(100))
-						if (File.Exists(Path.Combine(stage, ReadyName)))
-							return;
+						if (File.Exists(Path.Combine(stage, ReadyName))) break;
+					if (File.Exists(Path.Combine(stage, ReadyName))) {
+						ClearPending(executable);
+						return;
+					}
 					if (!app.HasExited) {
 						app.Kill();
 						if (!app.WaitForExit(5000))
 							throw new IOException("The new version could not be stopped.");
 					}
+					childRunning = false;
 					throw new IOException("The new version did not finish starting.");
 				}
 			} catch (Exception e) {
-				var failures = new List<Exception> { e };
-				for (int i = applied.Count - 1; i >= 0; i--) {
-					try {
-						var previous = Path.Combine(backup, PackageFiles[i]);
-						if (File.Exists(previous))
-							File.Replace(previous, applied[i], null);
-						else
-							File.Delete(applied[i]);
-					} catch (Exception restoreError) { failures.Add(restoreError); }
+				// Never replace live files. The next normal launch can retry after the child exits.
+				if (childRunning) throw new RollbackException("Update recovery files: " + backup.FullName, new[] { e });
+				try { Restore(stage, executable, arguments, journal); }
+				catch (Exception restoreError) {
+					throw new RollbackException("Update recovery files: " + backup.FullName, new[] { e, restoreError });
 				}
-				if (failures.Count > 1)
-					throw new RollbackException("Update recovery files: " + backup, failures);
 				throw;
 			}
+		}
+
+		static void Restore(string stage, string executable, string[] arguments, UpdateJournal journal) {
+			var profile = ResolveProfile(journal, Path.GetDirectoryName(executable), arguments);
+			var settings = Convert.FromBase64String(journal.Settings);
+			var backup = Path.Combine(stage, "backup");
+			if ((File.GetAttributes(backup) & FileAttributes.ReparsePoint) != 0)
+				throw new IOException("Invalid recovery directory.");
+			var targets = PackageTargets(executable);
+			var current = targets.Select(HashFile).ToArray();
+			// Preflight every changed file before making any changes. Repeated recovery is idempotent.
+			for (int i = 0; i < targets.Length; i++) {
+				if (current[i] == journal.Originals[i]) continue;
+				if (current[i] != null && current[i] != journal.Replacements[i])
+					throw new IOException("Unexpected file version: " + targets[i]);
+				if (journal.Originals[i] != null && HashFile(Path.Combine(backup, PackageFiles[i])) != journal.Originals[i])
+					throw new IOException("Backup verification failed: " + PackageFiles[i]);
+			}
+			for (int i = targets.Length - 1; i >= 0; i--) {
+				if (current[i] == journal.Originals[i]) continue;
+				if (journal.Originals[i] == null) File.Delete(targets[i]);
+				else ProfileFiles.WriteAtomic(targets[i], stream => {
+					using (var input = File.OpenRead(Path.Combine(backup, PackageFiles[i]))) input.CopyTo(stream);
+				});
+			}
+			RestoreProfile(profile, settings, journal.Id);
+			File.Delete(executable + PendingSuffix);
+		}
+
+		static void RestoreProfile(string profile, byte[] settings, Guid updateId) {
+			byte[] current;
+			try { current = File.ReadAllBytes(profile); }
+			catch (FileNotFoundException) {
+				ProfileFiles.WriteAtomic(profile, settings);
+				return;
+			}
+			if (current.SequenceEqual(settings)) return;
+
+			// A user may have edited the INI since the interruption. Keep their version outside the stage.
+			var prefix = profile + ".recovery-" + updateId.ToString("N");
+			for (int index = 0; ; index++) {
+				var copy = prefix + (index == 0 ? "" : "-" + index) + ".bak";
+				if (File.Exists(copy)) {
+					if ((File.GetAttributes(copy) & FileAttributes.ReparsePoint) == 0 &&
+					    File.ReadAllBytes(copy).SequenceEqual(current)) break;
+					continue;
+				}
+				using (var output = new FileStream(copy, FileMode.CreateNew, FileAccess.Write, FileShare.None)) {
+					output.Write(current, 0, current.Length);
+					output.Flush(true);
+				}
+				break;
+			}
+			if (!File.ReadAllBytes(profile).SequenceEqual(current))
+				throw new IOException("The settings changed during recovery.");
+			ProfileFiles.WriteAtomic(profile, settings);
+		}
+
+		static void ClearPending(string executable) {
+			try { File.Delete(executable + PendingSuffix); }
+			catch (IOException) { }
+			catch (UnauthorizedAccessException) { }
+		}
+
+		static string PendingStage(string executable, out UpdateJournal journal) {
+			journal = null;
+			var path = executable + PendingSuffix;
+			if (!File.Exists(path)) return null;
+			try {
+				if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0) return null;
+				journal = ReadProtected<UpdateJournal>(path);
+				if (journal == null || journal.Id == Guid.Empty || journal.Settings == null ||
+				    journal.Originals == null || journal.Originals.Length != PackageFiles.Length ||
+				    journal.Replacements == null || journal.Replacements.Length != PackageFiles.Length)
+					return null;
+				var stage = Path.Combine(Path.GetDirectoryName(executable), StagePrefix + journal.Id.ToString("N"));
+				if (!IsStageDirectory(stage)) return null;
+				if (!File.Exists(Path.Combine(stage, ReadyName))) return stage;
+				ClearPending(executable);
+			} catch (Exception) {
+				// An unrelated or invalid marker is not an instruction to touch the installation.
+			}
+			return null;
+		}
+
+		// Called with the main application mutex held, before loading or writing any profile.
+		internal static bool RecoverOnStartup(string[] args) {
+			var executable = Application.ExecutablePath;
+			Mutex gate;
+			if (Mutex.TryOpenExisting(GateName(executable), out gate)) {
+				gate.Dispose();
+				return true;
+			}
+			UpdateJournal journal;
+			var stage = PendingStage(executable, out journal);
+			if (stage == null) return false;
+			try {
+				ResolveProfile(journal, Path.GetDirectoryName(executable), args);
+				// Never run a file found in the recovery directory. Make our own fresh copy.
+				var helper = Path.Combine(stage, "Recovery-" + Guid.NewGuid().ToString("N") + ".exe");
+				File.Copy(executable, helper);
+				using (var current = Process.GetCurrentProcess())
+				using (var process = Start(helper, new[] { RecoveryFlag, current.Id.ToString(),
+					Path.GetFileName(executable) }.Concat(args))) { }
+			} catch (Exception error) { ShowRecoveryError(stage, error); }
+			return true;
+		}
+
+		static void RunRecovery(string[] args) {
+			var stage = Path.GetFullPath(AppDomain.CurrentDomain.BaseDirectory).TrimEnd(Path.DirectorySeparatorChar);
+			int parentId;
+			if (args.Length < 3 || !Int32.TryParse(args[1], out parentId) || !IsStageDirectory(stage) ||
+			    args[2] != Path.GetFileName(args[2]) || !args[2].EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) return;
+			var executable = Path.Combine(Path.GetDirectoryName(stage), args[2]);
+			Mutex gate = null;
+			try {
+				if (!EnterUpdate(executable, out gate)) return;
+				WaitForExit(parentId);
+				UpdateJournal journal;
+				if (!String.Equals(PendingStage(executable, out journal), stage, StringComparison.OrdinalIgnoreCase)) return;
+				var arguments = args.Skip(3).ToArray();
+				Restore(stage, executable, arguments, journal);
+				using (var restored = Restart(executable, stage, arguments, false)) { }
+			} catch (Exception error) { ShowRecoveryError(stage, error); }
+			finally { if (gate != null) gate.Dispose(); }
+		}
+
+		static void ShowRecoveryError(string stage, Exception error) {
+			string message = System.Globalization.CultureInfo.InstalledUICulture.TwoLetterISOLanguageName == "ru"
+				? "Не удалось восстановить предыдущую версию. Файлы восстановления сохранены."
+				: "Could not restore the previous version. Recovery files have been kept.";
+			MessageBox.Show(message + "\r\n" + stage + "\r\n" + error.Message, Program.DisplayName,
+				MessageBoxButtons.OK, MessageBoxIcon.Error);
 		}
 
 		sealed class RollbackException : AggregateException {
