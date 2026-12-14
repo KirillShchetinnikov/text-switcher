@@ -2517,7 +2517,7 @@ namespace Mahou {
 		public static void ConvertSelection() {
 			Debug.WriteLine("Start CS");
 			try { //Used to catch errors
-				DoSelf(() => WithSelection((ClipStr, clipboard) => {
+				DoSelf(() => WithSelection((ClipStr, clipboard, pasteTarget) => {
 					Logging.Log(()=>"[CS] > Starting Convert selection.");
 					if (!String.IsNullOrEmpty(ClipStr)) {
 						csdoing = true;
@@ -2608,9 +2608,7 @@ namespace Mahou {
 								}
 								index++;
 							}
-							if (q.Count == 0) return;
-							KInputs.MakeInput(KInputs.AddPress(Keys.Back));
-							KInputs.MakeInput(q.ToArray());
+							if (!TryReplaceSelection(q, clipboard, pasteTarget)) return;
 						} else {
 							var l1 = cs_layout_last;
 							if (MahouUI.ConvertSelectionLS) {
@@ -2627,15 +2625,14 @@ namespace Mahou {
 							//Inputs converted text
 							result = Regex.Replace(result, @"(\d+)[,.?бю/](\d+)[,.?бю/](\d+)[,.?бю/](\d+)", "$1.$2.$3.$4");
 							if (MahouUI.UsePaste) {
-								if (!PasteTemporary(result, clipboard, 1)) return;
+								if (!PasteTemporary(result, clipboard, 1, pasteTarget)) return;
 							} else {
 								if (String.IsNullOrEmpty(result)) return;
-								KInputs.MakeInput(KInputs.AddPress(Keys.Back));
-								KInputs.MakeInput(KInputs.AddString(result));
+								if (!TryReplaceSelection(KInputs.AddString(result), clipboard, pasteTarget)) return;
 							}
 							items = result.Length;
 						}
-						ReSelect(items, "N");
+						if (pasteTarget == PasteTarget()) ReSelect(items, "N");
 						MahouUI.hk_result = true;
 					} else { MahouUI.hk_result = false; }
 				}), "convert_selection");
@@ -2656,7 +2653,7 @@ namespace Mahou {
 			var tn = Enum.GetName(typeof(ConvT), t);
 			try { //Used to catch errors
 				Locales.IfLessThan2();
-				DoSelf(() => WithSelection((ClipStr, clipboard) => {
+				DoSelf(() => WithSelection((ClipStr, clipboard, pasteTarget) => {
 					Logging.Log(()=>"["+tn+"] > Starting "+tn+" selection.");
 					var cT = "";
 					if (!String.IsNullOrEmpty(ClipStr)) {
@@ -2684,7 +2681,7 @@ namespace Mahou {
 						}
 						if (String.IsNullOrEmpty(output)) return;
 						if (MahouUI.UsePaste) {
-							if (!PasteTemporary(output, clipboard, 0)) return;
+							if (!PasteTemporary(output, clipboard, 0, pasteTarget)) return;
 						} else {
 							if (output[output.Length-1] == '\n') {
 								var ac = Locales.ActiveWindowProcess().ProcessName.ToLower();
@@ -2708,9 +2705,11 @@ namespace Mahou {
 									output = output + x;
 								}
 							}
-							KInputs.MakeInput(KInputs.AddString(output));
+							var inputs = KInputs.AddString(output);
+							if (!CanSendSelection(clipboard, pasteTarget)) return;
+							KInputs.MakeInput(inputs);
 						}
-						ReSelect(output.Length, cT);
+						if (pasteTarget == PasteTarget()) ReSelect(output.Length, cT);
 						MahouUI.hk_result = true;
 					}
 				}), "selection_convert");
@@ -2747,17 +2746,35 @@ namespace Mahou {
 			}
 		}
 
+		static bool CanSendSelection(NativeClipboard.Snapshot clipboard, IntPtr target) {
+			return target != IntPtr.Zero && target == PasteTarget() && clipboard.Current;
+		}
+
+		static bool TryReplaceSelection(ICollection<WinAPI.INPUT> inputs, NativeClipboard.Snapshot clipboard, IntPtr target) {
+			if (inputs.Count == 0) return false;
+			// Prepare both parts before deleting the selection and submit them together.
+			var back = KInputs.AddPress(Keys.Back);
+			var replacement = new WinAPI.INPUT[back.Length + inputs.Count];
+			back.CopyTo(replacement, 0);
+			inputs.CopyTo(replacement, back.Length);
+			if (!CanSendSelection(clipboard, target)) return false;
+			KInputs.MakeInput(replacement);
+			return true;
+		}
+
 		static bool PasteAutoSwitch(string corrected, int wordLength) {
 			int backspaces = wordLength + (MahouUI.AddOneSpace ? 0 : 1);
 			return PasteText(corrected + (MahouUI.AutoSwitchSpaceAfter ? " " : ""), backspaces);
 		}
 
 		public static bool PasteText(string text, int backspaces = 0) {
+			var pasteTarget = PasteTarget();
 			using (var clipboard = NativeClipboard.Snapshot.Capture(MahouUI.ClipBackOnlyText))
-				return clipboard != null && PasteTemporary(text, clipboard, backspaces);
+				return clipboard != null && PasteTemporary(text, clipboard, backspaces, pasteTarget);
 		}
 
-		static bool PasteTemporary(string text, NativeClipboard.Snapshot clipboard, int backspaces) {
+		static bool PasteTemporary(string text, NativeClipboard.Snapshot clipboard, int backspaces, IntPtr target) {
+			if (!CanSendSelection(clipboard, target)) return false;
 			List<WinAPI.INPUT> a = new List<WinAPI.INPUT>();
 			if (backspaces > 0) a.AddRange(KInputs.AddPress(Keys.Back, backspaces));
 			a.Add(KInputs.AddKey(Keys.LControlKey, true));
@@ -2768,7 +2785,7 @@ namespace Mahou {
 				a.Add(KInputs.AddKey(Keys.LMenu, true));
 			}
 			a.Add(KInputs.AddKey(Keys.V, true));
-			if (!clipboard.SetTemporaryText(text) || !clipboard.Current) return false;
+			if (!clipboard.SetTemporaryText(text) || !CanSendSelection(clipboard, target)) return false;
 			KInputs.MakeInput(a.ToArray());
 			Thread.Sleep(50);
 			a.Clear();
@@ -3091,26 +3108,27 @@ namespace Mahou {
 		}
 		// Copy only from external windows. WPF editors (including passwords)
 		// are not controls of the hidden WinForms hotkey window.
-		static void WithSelection(Action<string, NativeClipboard.Snapshot> action) {
+		static void WithSelection(Action<string, NativeClipboard.Snapshot, IntPtr> action) {
 			IntPtr target = WinAPI.GetForegroundWindow();
 			if (target == IntPtr.Zero || target == MMain.mahou.SettingsHandle) return;
+			var pasteTarget = PasteTarget();
 			Locales.IfLessThan2();
 			using (var clipboard = NativeClipboard.Snapshot.Capture(MahouUI.ClipBackOnlyText)) {
 				if (clipboard == null) return;
 				int tries = MahouUI.SelectedTextGetMoreTries ? MMain.mahou.SelectedTextGetMoreTriesCount : 2;
 				string text = null;
 				for (int i = 0; i < tries && String.IsNullOrEmpty(text); i++) {
-					if (!clipboard.Current || target != WinAPI.GetForegroundWindow()) return;
+					if (!CanSendSelection(clipboard, pasteTarget) || target != WinAPI.GetForegroundWindow()) return;
 					text = MakeCopy(clipboard, target);
 				}
-				if (clipboard.Current && target == WinAPI.GetForegroundWindow())
-					action(String.IsNullOrEmpty(text) ? "" : Regex.Replace(text, "\r?\n|\r", "\n"), clipboard);
+				if (CanSendSelection(clipboard, pasteTarget) && target == WinAPI.GetForegroundWindow())
+					action(String.IsNullOrEmpty(text) ? "" : Regex.Replace(text, "\r?\n|\r", "\n"), clipboard, pasteTarget);
 			}
 		}
 
 		public static string GetClipStr() {
 			string selection = "";
-			WithSelection((text, clipboard) => selection = text);
+			WithSelection((text, clipboard, pasteTarget) => selection = text);
 			return selection;
 		}
 		/// <summary>
