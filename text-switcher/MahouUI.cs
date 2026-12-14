@@ -26,6 +26,7 @@ namespace Mahou {
 			  	      HKTitleCase, HKRandomCase, HKSwapCase, HKTransliteration, HKRestart, 
 			  	      HKToggleLP, HKShowST, HKToggleMahou, HKUpperCase, HKLowerCase, HKCycleCase,
 			  	      HKSelCustConv, HKShCMenuUM;
+		Hotkey[] activeHotkeys = new Hotkey[0];
 		public List<Hotkey> SpecificSwitchHotkeys = new List<Hotkey>();
 		/// <summary>
 		/// Hotkey OK to fire action bools.
@@ -410,6 +411,7 @@ namespace Mahou {
 //			Logging.Log(()=>"MSG: "+m.Msg+", LP: "+m.LParam+", WP: "+m.WParam+", KMS: "+KMHook.self+" 0x312");
 			if (m.Msg == WinAPI.WM_HOTKEY) {
 				int hotkeyId = m.WParam.ToInt32();
+				if (HKToggleMahou == null || (!ENABLED && hotkeyId != HKToggleMahou.ID)) return;
 				var exclusions = ENABLED ? KMHook.GetProgramExclusions() : ExcludedFeatures.None;
 				if (IsProgramHotkeyExcluded(hotkeyId, exclusions))
 					return;
@@ -501,20 +503,16 @@ namespace Mahou {
 				}
 				#endregion
 				if ((exclusions & ExcludedFeatures.Conversion) == 0 && !specific) {
-					var clcs = Hotkey.GetMods(HKCSelection_tempMods) == Hotkey.GetMods(HKCLast_tempMods) &&
-								HKCSelection_tempKey == HKCLast_tempKey && 
-								HKCLast_tempEnabled && HKCSelection_tempEnabled;
-					var cllcs = Hotkey.GetMods(HKCSelection_tempMods) == Hotkey.GetMods(HKCLine_tempMods) &&
-								HKCSelection_tempKey == HKCLine_tempKey && 
-								HKCSelection_tempEnabled && HKCLine_tempEnabled;
-					if (clcs && HKCSelection_tempDouble == HKCLast_tempDouble)
+					var clcs = ShareShortcut(HKCSelection, HKCLast);
+					var cllcs = ShareShortcut(HKCSelection, HKCLine);
+					if (clcs && HKCSelection.Double == HKCLast.Double)
 						Hotkey.CallHotkey(HKCLast, id, ref hksOK, KMHook.ConvertSelection); // Use HKCLast id for cs if hotkeys are the same
 					else if (!cllcs)
 						Hotkey.CallHotkey(HKCSelection, id, ref hksOK, KMHook.ConvertSelection);
 					var clcl = false; // Convert Line + Convert Last
 					var conv = false;
-					if (Hotkey.GetMods(HKCLine_tempMods) == Hotkey.GetMods(HKCLast_tempMods) &&
-					    HKCLine_tempKey == HKCLast_tempKey && HKCLine_tempDouble != HKCLast_tempDouble) {
+					if (ShareShortcut(HKCLine, HKCLast) && HKCLine.Double != HKCLast.Double &&
+					    (id == Hotkey.HKID.ConvertLastWord || id == Hotkey.HKID.ConvertLastLine)) {
 						clcl = true;
 						var lastcl = hklineOK;
 						Hotkey.CallHotkey(HKCLine, Hotkey.HKID.ConvertLastLine, ref hklineOK, () => {
@@ -539,14 +537,14 @@ namespace Mahou {
 						}
 					}
 					if (!clcl && !clcs && cllcs && (id == Hotkey.HKID.ConvertSelection || id == Hotkey.HKID.ConvertLastLine)) {
-						if (HKCSelection_tempDouble == HKCLine_tempDouble) {
+						if (HKCSelection.Double == HKCLine.Double) {
 							Hotkey.CallHotkey(HKCSelection, id, ref hksOK, KMHook.ConvertSelection);
 							Debug.WriteLine("HAAAAAAAAAA!" + hk_result);
 							if (!hk_result) {
 								Hotkey.CallHotkey(HKCSelection, id, ref hksOK, ConvertLastLine);
 								Debug.WriteLine("HAAAAAAAAAAX!" + hk_result);
 							}
-						} else if (HKCSelection_tempDouble && !HKCLine_tempDouble) {
+						} else if (HKCSelection.Double && !HKCLine.Double) {
 							if (!hkCLLCS_toOK) {
 								hksOK = true;
 								hkCLLCS_toOK = true;
@@ -575,7 +573,7 @@ namespace Mahou {
 						Hotkey.CallHotkey(HKCLine, id, ref hklineOK, ConvertLastLine);
 					}
 					if (!clcl && !cllcs) {
-						if (clcs && HKCSelection_tempDouble && !HKCLast_tempDouble) {
+						if (clcs && HKCSelection.Double && !HKCLast.Double && id == Hotkey.HKID.ConvertLastWord) {
 							if (!hklOK) {
 								hklOK = true;
 //								Debug.WriteLine("hklOK NOT");
@@ -2264,7 +2262,7 @@ namespace Mahou {
 		/// </summary>
 		public void RefreshAllIcons(bool force = false) {
 			// WinForms NotifyIcon handles TaskbarCreated and restores each visible icon.
-			bool symbolIgnore = ENABLED && HKSymIgn_tempEnabled && SymIgnEnabled;
+			bool symbolIgnore = ENABLED && HKSymIgn != null && HKSymIgn.Enabled && SymIgnEnabled;
 			if (ENABLED && (TrayFlags || TrayText)) {
 				ChangeTrayIconToFlag(force);
 			} else {
@@ -2769,31 +2767,25 @@ namespace Mahou {
 			    Hotkey.GetMods(HKSelCustConv_tempMods), (int)Hotkey.HKID.CustomConversion, HKSelCustConv_tempDouble);
 			HKShCMenuUM = new Hotkey(HKShCMenuUM_tempEnabled, (uint)HKShCMenuUM_tempKey, 
 			    Hotkey.GetMods(HKShCMenuUM_tempMods), (int)Hotkey.HKID.ShowCMenuUnderMouse, HKShCMenuUM_tempDouble);
+			// Preserve registration order for commands that share a shortcut.
+			activeHotkeys = new[] {
+				HKCLast, HKCSelection, HKCLine, HKConMorWor, HKTitleCase, HKSwapCase,
+				HKUpperCase, HKLowerCase, HKRandomCase, HKTransliteration, HKSymIgn, Mainhk,
+				ExitHk, HKRestart, HKToggleLP, HKShowST, HKCycleCase, HKSelCustConv, HKShCMenuUM
+			};
 			Logging.Log(()=>"Hotkeys initialized.");
 		}
+		static bool ShareShortcut(Hotkey first, Hotkey second) {
+			return first.Enabled && second.Enabled && first.VirtualKeyCode == second.VirtualKeyCode &&
+				first.Modifiers == second.Modifiers;
+		}
 		public bool HasHotkey(Hotkey thishk) {
-			if (thishk == Mainhk || 
-				thishk == HKCLast ||
-				thishk == HKCSelection ||
-				thishk == HKCLine ||
-				thishk == HKSymIgn ||
-				thishk == HKConMorWor ||
-				thishk == HKTitleCase ||
-				thishk == HKRandomCase ||
-				thishk == HKSwapCase ||		
-				thishk == HKUpperCase ||	
-				thishk == HKLowerCase ||	
-				thishk == HKTransliteration ||
-				thishk == ExitHk ||
-				thishk == HKRestart ||
-				thishk == HKToggleLP ||
-				thishk == HKShowST)
-				return true;
-			foreach (Hotkey hk in SpecificSwitchHotkeys) {
-				if (thishk == hk)
-					return true;
-				
-			}
+			if (HKToggleMahou != null && HKToggleMahou.Enabled && thishk == HKToggleMahou) return true;
+			if (!ENABLED) return false;
+			foreach (var hk in activeHotkeys)
+				if (hk.Enabled && thishk == hk) return true;
+			foreach (var hk in SpecificSwitchHotkeys)
+				if (thishk == hk) return true;
 			return false;
 		}
 		void WrongColorLog(string color, string err = "") {
@@ -3481,19 +3473,13 @@ namespace Mahou {
 			Logging.Log(()=>"Hotkey registration successful: " + ok);
 		}
 		public void RegisterHotkeys(IntPtr hwnd = default(IntPtr)) {
-			if (capturingSnippetExpansion) return;
+			if (capturingSnippetExpansion || HKToggleMahou == null) return;
 			var exclusions = ENABLED ? KMHook.GetProgramExclusions(hwnd) : ExcludedFeatures.None;
-			Action<int, uint, int> register = (id, mods, key) => {
-				WinAPI.UnregisterHotKey(Handle, id);
-				if (!IsProgramHotkeyExcluded(id, exclusions))
-					_regHK(Handle, id, mods, key);
-			};
-			if (HKToggleMahou_tempEnabled) {
-				int id = (int)Hotkey.HKID.ToggleMahou;
-				WinAPI.UnregisterHotKey(Handle, id);
-				if (!IsProgramHotkeyExcluded(id, exclusions))
-					WinAPI.RegisterHotKey(Handle, id,
-						WinAPI.MOD_NO_REPEAT + Hotkey.GetMods(HKToggleMahou_tempMods), HKToggleMahou_tempKey);
+			if (HKToggleMahou.Enabled) {
+				WinAPI.UnregisterHotKey(Handle, HKToggleMahou.ID);
+				if (!IsProgramHotkeyExcluded(HKToggleMahou.ID, exclusions))
+					WinAPI.RegisterHotKey(Handle, HKToggleMahou.ID,
+						WinAPI.MOD_NO_REPEAT + HKToggleMahou.Modifiers, (int)HKToggleMahou.VirtualKeyCode);
 			}
 			if (ENABLED) {
 				if (!String.IsNullOrEmpty(tas)) {
@@ -3506,63 +3492,12 @@ namespace Mahou {
 						Logging.Log(()=>"AutoSwitch hotkey parse error: " + e.GetType().Name);
 					}
 				}
-				if (HKCLast_tempEnabled)
-					register((int)Hotkey.HKID.ConvertLastWord,
-					                      WinAPI.MOD_NO_REPEAT + Hotkey.GetMods(HKCLast_tempMods), HKCLast_tempKey);
-				if (HKCSelection_tempEnabled)
-					register((int)Hotkey.HKID.ConvertSelection,
-					                      WinAPI.MOD_NO_REPEAT + Hotkey.GetMods(HKCSelection_tempMods), HKCSelection_tempKey);
-				if (HKCLine_tempEnabled)
-					register((int)Hotkey.HKID.ConvertLastLine,
-					                      WinAPI.MOD_NO_REPEAT + Hotkey.GetMods(HKCLine_tempMods), HKCLine_tempKey);
-				if (HKConMorWor_tempEnabled)
-					register((int)Hotkey.HKID.ConvertMultipleWords,
-					                      WinAPI.MOD_NO_REPEAT + Hotkey.GetMods(HKConMorWor_tempMods), HKConMorWor_tempKey);
-				if (HKTitleCase_tempEnabled)
-					register((int)Hotkey.HKID.ToTitleSelection,
-					                      WinAPI.MOD_NO_REPEAT + Hotkey.GetMods(HKTitleCase_tempMods), HKTitleCase_tempKey);
-				if (HKSwapCase_tempEnabled)
-					register((int)Hotkey.HKID.ToSwapSelection,
-					                      WinAPI.MOD_NO_REPEAT + Hotkey.GetMods(HKSwapCase_tempMods), HKSwapCase_tempKey);
-				if (HKToUpper_tempEnabled)
-					register((int)Hotkey.HKID.ToUpperSelection,
-					                      WinAPI.MOD_NO_REPEAT + Hotkey.GetMods(HKToUpper_tempMods), HKToUpper_tempKey);
-				if (HKToLower_tempEnabled)
-					register((int)Hotkey.HKID.ToLowerSelection,
-					                      WinAPI.MOD_NO_REPEAT + Hotkey.GetMods(HKToLower_tempMods), HKToLower_tempKey);
-				if (HKRandomCase_tempEnabled)
-					register((int)Hotkey.HKID.ToRandomSelection,
-					                      WinAPI.MOD_NO_REPEAT + Hotkey.GetMods(HKRandomCase_tempMods), HKRandomCase_tempKey);
-				if (HKTransliteration_tempEnabled)
-					register((int)Hotkey.HKID.TransliterateSelection,
-					                      WinAPI.MOD_NO_REPEAT + Hotkey.GetMods(HKTransliteration_tempMods), HKTransliteration_tempKey);
-				if (HKSymIgn_tempEnabled)
-					register((int)Hotkey.HKID.ToggleSymbolIgnoreMode,
-					                      WinAPI.MOD_NO_REPEAT + Hotkey.GetMods(HKSymIgn_tempMods), HKSymIgn_tempKey);
-				if (Mainhk_tempEnabled)
-					register((int)Hotkey.HKID.ToggleVisibility,
-					                      WinAPI.MOD_NO_REPEAT + Hotkey.GetMods(Mainhk_tempMods), Mainhk_tempKey);
-				if (ExitHk_tempEnabled) 
-					register((int)Hotkey.HKID.Exit,
-					                      WinAPI.MOD_NO_REPEAT + Hotkey.GetMods(ExitHk_tempMods), ExitHk_tempKey);
-				if (HKRestart_tempEnabled)
-					register((int)Hotkey.HKID.Restart,
-					                      WinAPI.MOD_NO_REPEAT + Hotkey.GetMods(HKRestart_tempMods), HKRestart_tempKey);
-				if (HKToggleLangPanel_tempEnabled)
-					register((int)Hotkey.HKID.ToggleLangPanel,
-					                      WinAPI.MOD_NO_REPEAT + Hotkey.GetMods(HKToggleLangPanel_tempMods), HKToggleLangPanel_tempKey);
-				if (HKShowSelectionTranslate_tempEnabled)
-					register((int)Hotkey.HKID.ShowSelectionTranslation,
-					                      WinAPI.MOD_NO_REPEAT + Hotkey.GetMods(HKShowSelectionTranslate_tempMods), HKShowSelectionTranslate_tempKey);
-				if (HKCycleCase_tempEnabled)
-					register((int)Hotkey.HKID.CycleCase,
-					                      WinAPI.MOD_NO_REPEAT + Hotkey.GetMods(HKCycleCase_tempMods), HKCycleCase_tempKey);
-				if (HKSelCustConv_tempEnabled)
-					register((int)Hotkey.HKID.CustomConversion,
-					                      WinAPI.MOD_NO_REPEAT + Hotkey.GetMods(HKSelCustConv_tempMods),HKSelCustConv_tempKey);
-				if (HKShCMenuUM_tempEnabled)
-					register((int)Hotkey.HKID.ShowCMenuUnderMouse,
-					                      WinAPI.MOD_NO_REPEAT + Hotkey.GetMods(HKShCMenuUM_tempMods),HKShCMenuUM_tempKey);
+				foreach (var hotkey in activeHotkeys) {
+					if (!hotkey.Enabled) continue;
+					WinAPI.UnregisterHotKey(Handle, hotkey.ID);
+					if (!IsProgramHotkeyExcluded(hotkey.ID, exclusions))
+						_regHK(Handle, hotkey.ID, WinAPI.MOD_NO_REPEAT + hotkey.Modifiers, (int)hotkey.VirtualKeyCode);
+				}
 				foreach (var hotkey in SpecificSwitchHotkeys)
 					WinAPI.UnregisterHotKey(Handle, hotkey.ID);
 				SpecificSwitchHotkeys.Clear();
