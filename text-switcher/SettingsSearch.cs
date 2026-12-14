@@ -4,7 +4,10 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Threading;
 
 namespace Mahou {
@@ -13,6 +16,53 @@ namespace Mahou {
 		readonly ListBox searchResults = new ListBox { ItemTemplate = null, Visibility = Visibility.Collapsed };
 		readonly TextBlock noMatches = SecondaryText();
 		string[] shortcutNames;
+		SearchHighlight searchHighlight;
+
+		// Draw above the row without changing its layout, theme bindings or keyboard focus.
+		sealed class SearchHighlight : Adorner {
+			internal SearchHighlight(FrameworkElement target) : base(target) {
+				IsHitTestVisible = false;
+				Focusable = false;
+			}
+
+			protected override void OnRender(DrawingContext dc) {
+				var accent = (AdornedElement as FrameworkElement).TryFindResource("Accent") as Brush
+					?? SystemColors.HighlightBrush;
+				var bounds = new Rect(AdornedElement.RenderSize);
+				bounds.Inflate(2, 1);
+				if (!SystemParameters.HighContrast) {
+					dc.PushOpacity(0.14);
+					dc.DrawRoundedRectangle(accent, null, bounds, 6, 6);
+					dc.Pop();
+				}
+				dc.DrawRoundedRectangle(null, new Pen(accent, 2), bounds, 6, 6);
+			}
+		}
+
+		void ClearSearchHighlight() {
+			if (searchHighlight == null) return;
+			var layer = VisualTreeHelper.GetParent(searchHighlight) as AdornerLayer;
+			if (layer != null) layer.Remove(searchHighlight);
+			searchHighlight = null;
+		}
+
+		void HighlightSearchTarget(FrameworkElement target) {
+			ClearSearchHighlight();
+			if (target == null || !target.IsVisible) return;
+			var layer = AdornerLayer.GetAdornerLayer(target);
+			if (layer == null) return;
+			var highlight = new SearchHighlight(target);
+			searchHighlight = highlight;
+			layer.Add(highlight);
+			bool fade = SystemParameters.ClientAreaAnimation && !SystemParameters.HighContrast;
+			var animation = new DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(fade ? 500 : 0)) {
+				BeginTime = TimeSpan.FromSeconds(2)
+			};
+			animation.Completed += (_, __) => {
+				if (searchHighlight == highlight) ClearSearchHighlight();
+			};
+			highlight.BeginAnimation(UIElement.OpacityProperty, animation);
+		}
 
 		Grid SearchBox(TextBox editor, string ru, string en, bool global = false) {
 			transientFields.Add(editor);
@@ -79,8 +129,9 @@ namespace Mahou {
 			searchResults.PreviewKeyDown += (_, e) => {
 				if (e.Key == Key.Enter) { OpenSearchResult(); e.Handled = true; }
 			};
-			settingsSections.SelectionChanged += (_, __) => settingsQuery.Clear();
-			settingsSubsections.SelectionChanged += (_, __) => settingsQuery.Clear();
+			settingsSections.SelectionChanged += (_, __) => { ClearSearchHighlight(); settingsQuery.Clear(); };
+			settingsSubsections.SelectionChanged += (_, __) => { ClearSearchHighlight(); settingsQuery.Clear(); };
+			settingsWindow.IsVisibleChanged += (_, __) => ClearSearchHighlight();
 		}
 
 		void OpenSearchResult() {
@@ -107,6 +158,7 @@ namespace Mahou {
 		}
 
 		void SearchSettings() {
+			ClearSearchHighlight();
 			string query = settingsQuery.Text.Trim();
 			searchResults.Items.Clear();
 			noMatches.Visibility = Visibility.Collapsed;
@@ -184,13 +236,36 @@ namespace Mahou {
 					ancestor = LogicalTreeHelper.GetParent(ancestor) as FrameworkElement;
 				}
 				settingsWindow.Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() => {
-					if (target == page) { page.ScrollToTop(); page.Focus(); return; }
-					if (shortcut >= 0) lsb_Hotkeys.ScrollIntoView(lsb_Hotkeys.SelectedItem);
+					if (CurrentSettingsPage != page || !page.IsVisible) return;
+					if (target == page) {
+						page.ScrollToTop();
+						page.Focus();
+						HighlightSearchTarget(settingsSubsections.IsVisible
+							? settingsSubsections.SelectedItem as FrameworkElement : sectionTitle);
+						return;
+					}
+					if (shortcut >= 0) {
+						var item = (ListBoxItem)lsb_Hotkeys.Items[shortcut];
+						lsb_Hotkeys.ScrollIntoView(item);
+						// The list may not have realized the selected row yet.
+						settingsWindow.Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(() => {
+							if (!item.IsVisible || lsb_Hotkeys.SelectedItem != item) return;
+							item.Focus();
+							item.BringIntoView();
+							HighlightSearchTarget(item);
+						}));
+						return;
+					}
 					if (target is Expander) {
 						var group = (Expander)target;
 						group.ApplyTemplate();
 						var header = group.Template.FindName("HeaderSite", group) as Control;
-						if (header != null) { header.Focus(); header.BringIntoView(); return; }
+						if (header != null) {
+							header.Focus();
+							header.BringIntoView();
+							HighlightSearchTarget(header);
+							return;
+						}
 					}
 					if (target.Focusable && target.IsEnabled) target.Focus();
 					else {
@@ -200,7 +275,16 @@ namespace Mahou {
 							if (control != null) control.Focus();
 						}
 					}
-					target.BringIntoView();
+					var destination = target;
+					if ((target is TextBlock || target is SettingsToggle) && target.Parent is Grid)
+						destination = (Grid)target.Parent;
+					if (target is GroupBox) {
+						var group = (GroupBox)target;
+						group.ApplyTemplate();
+						destination = group.Template.FindName("Heading", group) as FrameworkElement ?? group;
+					}
+					destination.BringIntoView();
+					HighlightSearchTarget(destination);
 				}));
 			});
 			row.MouseLeftButtonUp += (_, e) => { ((Action)row.Tag)(); e.Handled = true; };
