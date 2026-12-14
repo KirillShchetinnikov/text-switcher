@@ -4,6 +4,9 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using System.Windows.Media;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -51,9 +54,99 @@ namespace Mahou {
 			}
 		}
 
+		readonly TextBox exclusionSearch = new TextBox();
+		readonly ComboBox exclusionFilter = new ComboBox { Width = 172 };
+		readonly Dictionary<string, string> pickedExecutables = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+		readonly Dictionary<string, ImageSource> programImages = new Dictionary<string, ImageSource>(StringComparer.OrdinalIgnoreCase);
+
+		void FilterPrograms() {
+			string query = exclusionSearch.Text.Trim();
+			int feature = exclusionFilter.SelectedIndex - 1;
+			excludedProgramsGrid.Items.Filter = item => {
+				var row = (ExclusionRow)item;
+				return row.ProgramName.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0 &&
+					(feature < 0 || row[exclusionColumns[feature].ToString()]);
+			};
+		}
+
+		static ImageSource ProgramImage(string file) {
+			if (String.IsNullOrEmpty(file) || file.StartsWith(@"\\", StringComparison.Ordinal)) return null;
+			using (var icon = GetPathIcon(file))
+			using (var bitmap = icon.ToBitmap()) return SettingsControls.Image(bitmap);
+		}
+
+		static ImageSource FindProgramImage(string name, string file) {
+			try {
+				if (file != null) return ProgramImage(file);
+				var processes = Process.GetProcessesByName(name);
+				try {
+					foreach (var process in processes) {
+						try { return ProgramImage(process.MainModule.FileName); }
+						catch (Win32Exception) { }
+						catch (InvalidOperationException) { }
+					}
+				} finally { foreach (var process in processes) process.Dispose(); }
+			} catch (IOException) { }
+			catch (UnauthorizedAccessException) { }
+			catch (ArgumentException) { }
+			catch (System.Runtime.InteropServices.ExternalException) { }
+			catch (NotSupportedException) { }
+			return null;
+		}
+
+		async void LoadProgramImage(object sender, RoutedEventArgs e) {
+			var image = (Image)sender;
+			var row = image.DataContext as ExclusionRow;
+			if (row == null) return;
+			string name = row.Entry.ProcessName;
+			ImageSource source;
+			if (!programImages.TryGetValue(name, out source)) {
+				string path;
+				pickedExecutables.TryGetValue(name, out path);
+				source = await Task.Run(() => FindProgramImage(name, path));
+				if (IsDisposed) return;
+				if (source != null) programImages[name] = source;
+			}
+			if (image.DataContext == row) image.Source = source ?? defaultProgramImage;
+		}
+
+		ImageSource defaultProgramImage;
+		void BuildProgramColumn() {
+			using (var bitmap = System.Drawing.SystemIcons.Application.ToBitmap())
+				defaultProgramImage = SettingsControls.Image(bitmap);
+			var panel = new FrameworkElementFactory(typeof(DockPanel));
+			var image = new FrameworkElementFactory(typeof(Image));
+			image.SetValue(FrameworkElement.WidthProperty, 16d);
+			image.SetValue(FrameworkElement.HeightProperty, 16d);
+			image.SetValue(FrameworkElement.MarginProperty, new Thickness(0, 0, 6, 0));
+			image.AddHandler(FrameworkElement.LoadedEvent, new RoutedEventHandler(LoadProgramImage));
+			panel.AppendChild(image);
+			var name = new FrameworkElementFactory(typeof(TextBlock));
+			name.SetBinding(TextBlock.TextProperty, new Binding("ProgramName"));
+			name.SetBinding(FrameworkElement.ToolTipProperty, new Binding("ProgramName"));
+			name.SetValue(TextBlock.TextTrimmingProperty, TextTrimming.CharacterEllipsis);
+			name.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
+			panel.AppendChild(name);
+			excludedProgramsGrid.Columns.RemoveAt(0);
+			excludedProgramsGrid.Columns.Add(new DataGridTemplateColumn {
+				CellTemplate = new DataTemplate { VisualTree = panel },
+				Width = new DataGridLength(1.7, DataGridLengthUnitType.Star), MinWidth = 142
+			});
+		}
+
 		void InitializeProgramExclusionEditor() {
 			excludedProgramsLabel = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
-			excludedProgramsGrid = CreateProgramGrid(excludedPrograms, "ProgramName", 235);
+			excludedProgramsGrid = CreateProgramGrid(excludedPrograms, "ProgramName", 280);
+			BuildProgramColumn();
+			excludedProgramsGrid.EnableRowVirtualization = true;
+			VirtualizingPanel.SetVirtualizationMode(excludedProgramsGrid, VirtualizationMode.Standard);
+			transientFields.Add(exclusionFilter);
+			exclusionSearch.TextChanged += (_, __) => FilterPrograms();
+			exclusionFilter.SelectionChanged += (_, __) => FilterPrograms();
+			excludedProgramsGrid.AddHandler(CheckBox.ClickEvent, new RoutedEventHandler((_, e) => {
+				if (e.OriginalSource is CheckBox && exclusionFilter.SelectedIndex > 0)
+					excludedProgramsGrid.Dispatcher.BeginInvoke(new Action(FilterPrograms));
+			}));
 			foreach (var feature in exclusionColumns) {
 				var checkbox = new FrameworkElementFactory(typeof(CheckBox));
 				checkbox.SetValue(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Center);
@@ -78,6 +171,12 @@ namespace Mahou {
 				executable => AddProgramExclusion(ProgramExclusions.FromExecutableName(executable)), RemoveSelectedProgram);
 			programExclusionEditor = new StackPanel();
 			programExclusionEditor.Children.Add(excludedProgramsLabel);
+			var filters = new DockPanel { Margin = new Thickness(0, 4, 0, 0) };
+			exclusionFilter.Margin = new Thickness(8, 0, 0, 10);
+			DockPanel.SetDock(exclusionFilter, System.Windows.Controls.Dock.Right);
+			filters.Children.Add(exclusionFilter);
+			filters.Children.Add(SearchBox(exclusionSearch, "Найти программу", "Find an app"));
+			programExclusionEditor.Children.Add(filters);
 			programExclusionEditor.Children.Add(excludedProgramsGrid);
 			programExclusionEditor.Children.Add(exclusionPicker.Panel);
 		}
@@ -147,6 +246,12 @@ namespace Mahou {
 			ExclusionHeaderHint(3, Languages.Element.TT_Change1KeyLayoutInExcluded);
 			ExclusionHeaderHint(6, Languages.Element.TT_ExclusionCaret);
 			ExclusionHeaderHint(7, Languages.Element.TT_ExclusionOverlay);
+			int previous = exclusionFilter.SelectedIndex;
+			exclusionFilter.Items.Clear();
+			exclusionFilter.Items.Add(SyncText("Все функции", "All features"));
+			foreach (var header in headers.Skip(1)) exclusionFilter.Items.Add(lang[header].Replace("\n", " "));
+			exclusionFilter.SelectedIndex = Math.Max(0, previous);
+			AutomationProperties.SetName(exclusionFilter, SyncText("Фильтр по функции", "Filter by feature"));
 			exclusionPicker.RefreshLabels();
 		}
 
@@ -218,6 +323,8 @@ namespace Mahou {
 
 		void AddProgramExclusion(ProgramExclusions.Entry entry) {
 			if (entry == null) return;
+			exclusionSearch.Clear();
+			exclusionFilter.SelectedIndex = 0;
 			var row = FindExcludedProgram(entry.ProcessName);
 			if (row == null) {
 				row = new ExclusionRow(entry);
@@ -231,9 +338,10 @@ namespace Mahou {
 		void RemoveSelectedProgram() {
 			var row = excludedProgramsGrid.SelectedItem as ExclusionRow;
 			if (row == null) return;
-			int index = excludedPrograms.IndexOf(row);
-			excludedPrograms.RemoveAt(index);
-			if (excludedPrograms.Count > 0) excludedProgramsGrid.SelectedIndex = Math.Min(index, excludedPrograms.Count - 1);
+			int index = excludedProgramsGrid.SelectedIndex;
+			excludedPrograms.Remove(row);
+			if (excludedProgramsGrid.Items.Count > 0) excludedProgramsGrid.SelectedIndex = Math.Min(index, excludedProgramsGrid.Items.Count - 1);
+			QueueSettingsRefresh(null, null);
 			excludedProgramsGrid.Focus();
 		}
 
@@ -246,8 +354,12 @@ namespace Mahou {
 				InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles)
 			};
 			if (chooser.ShowDialog(settingsWindow) != true) return null;
-			if (String.Equals(Path.GetExtension(chooser.FileName), ".exe", StringComparison.OrdinalIgnoreCase))
+			if (String.Equals(Path.GetExtension(chooser.FileName), ".exe", StringComparison.OrdinalIgnoreCase)) {
+				var name = Path.GetFileNameWithoutExtension(chooser.FileName);
+				pickedExecutables[name] = chooser.FileName;
+				programImages.Remove(name);
 				return Path.GetFileName(chooser.FileName);
+			}
 			System.Windows.MessageBox.Show(settingsWindow, lang[Languages.Element.ExclusionOnlyExecutable], chooser.Title,
 				MessageBoxButton.OK, MessageBoxImage.Warning);
 			return null;
