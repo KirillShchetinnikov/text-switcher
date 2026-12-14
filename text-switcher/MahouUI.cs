@@ -148,8 +148,7 @@ namespace Mahou {
 		int txt_Hotkey_tempKey;
 		/// <summary> Temporary hotkey modifiers of hotkey in txt_Hotkey. </summary>
 		string txt_Hotkey_tempModifiers;
-		/// <summary> Temporary persistent layout's processes. </summary>
-		public string PersistentLayout1Processes, PersistentLayout2Processes;
+		internal HashSet<string> PersistentLayout1Processes, PersistentLayout2Processes;
 		/// <summary> Temporary layouts, etc.. </summary>
 		public static string Layout1, Layout2, Layout3, Layout4, 
 			MainLayout1, MainLayout2, EmulateLSType, Layout1TText, Layout2TText;
@@ -1718,10 +1717,8 @@ namespace Mahou {
 			PersistentLayoutForLayout2 = chk_PersistentLayout2Active.IsOn = MMain.MyConfs.ReadBool("PersistentLayout", "ActivateForLayout2");
 			nud_PersistentLayout1Interval.Value = MMain.MyConfs.ReadInt("PersistentLayout", "Layout1CheckInterval");
 			nud_PersistentLayout2Interval.Value = MMain.MyConfs.ReadInt("PersistentLayout", "Layout2CheckInterval");
-			PersistentLayout1Processes = MMain.MyConfs.Read("PersistentLayout", "Layout1Processes").Replace("^cr^lf", Environment.NewLine);
-			PersistentLayout2Processes = MMain.MyConfs.Read("PersistentLayout", "Layout2Processes").Replace("^cr^lf", Environment.NewLine);
-			persistentLayout1Programs.Load(PersistentLayout1Processes);
-			persistentLayout2Programs.Load(PersistentLayout2Processes);
+			PersistentLayout1Processes = persistentLayout1Programs.Load(MMain.MyConfs.Read("PersistentLayout", "Layout1Processes"));
+			PersistentLayout2Processes = persistentLayout2Programs.Load(MMain.MyConfs.Read("PersistentLayout", "Layout2Processes"));
 			#endregion
 			#region Appearence
 			LDForMouseOnChange = chk_LangTTMouseOnChange.IsOn = MMain.MyConfs.ReadBool("Appearence", "DisplayLangTooltipForMouseOnChange");
@@ -3039,7 +3036,7 @@ namespace Mahou {
 					UpdateMouseLD();
 //			}
 		}
-		public void PersistentLayoutCheck(string ProcessNames, uint Layout, string ProcName = "") {
+		internal void PersistentLayoutCheck(HashSet<string> ProcessNames, uint Layout, string ProcName = "") {
 			try {
 				var actProcName = "";
 				var plh = PERSISTENT_LAYOUT1_HWNDs;
@@ -3058,9 +3055,9 @@ namespace Mahou {
 						actProcName = ProcName;
 					else 
 						actProcName = Locales.ActiveWindowProcess().ProcessName;
-					actProcName = actProcName.ToLower().Replace(" ", "_") + ".exe";
-					Logging.Log(()=>"Checking active window's process name: ["+actProcName+"] with processes: ["+ProcessNames+"], for layout: ["+Layout+"].");
-					if (ProcessNames.ToLower().Replace(Environment.NewLine, " ").Contains(actProcName)) {
+					actProcName = actProcName.Replace(' ', '_') + ".exe";
+					Logging.Log(()=>"Checking active window's process name: ["+actProcName+"] for layout: ["+Layout+"].");
+					if (ProcessNames.Contains(actProcName)) {
 						SetPersistentLayout(Layout);
 						plh.Add(hwnd);
 					} else {

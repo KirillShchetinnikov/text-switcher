@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows;
@@ -42,13 +43,14 @@ namespace Mahou {
 				buttons.RefreshLabels();
 			}
 
-			internal void Load(string text) {
+			internal HashSet<string> Load(string text) {
 				var selected = grid.SelectedItem;
 				programs.Clear();
-				foreach (var program in text.Split(new[] { ' ', '\r', '\n', '\t' }, StringSplitOptions.RemoveEmptyEntries)
-					.Distinct(StringComparer.OrdinalIgnoreCase))
-					programs.Add(program);
+				var applied = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+				foreach (var program in text.Replace("^cr^lf", "\n").Split(new[] { ' ', '\r', '\n', '\t' }, StringSplitOptions.RemoveEmptyEntries))
+					if (applied.Add(program)) programs.Add(program);
 				grid.SelectedItem = selected;
+				return applied;
 			}
 
 			internal string Save() {
