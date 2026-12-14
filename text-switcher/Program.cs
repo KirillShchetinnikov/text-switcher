@@ -89,7 +89,6 @@ namespace Mahou
 		public static IntPtr MAHOU_HANDLE;
 		public static RawInputForm rif;
 		internal static string[] StartupArguments { get; private set; }
-		public static System.Threading.Timer _logTimer = new System.Threading.Timer((_) => { try { Logging.UpdateLog(); } catch (Exception e) { Logging.Log(()=>"Error updating log, details:\r\n" + e.Message);}}, null, 20, 300);
 		public static List<string> lcnmid = new List<string>();
 		#endregion
 		internal static void Run(string[] args, string updateStage, int installerId, bool signalReady) {
@@ -99,7 +98,7 @@ namespace Mahou
 			//Catch any error during program runtime
 			AppDomain.CurrentDomain.UnhandledException += (obj, arg) => {
 				var e = (Exception)arg.ExceptionObject;
-				Logging.Log(()=>"Unexpected error occurred, " + Program.DisplayName + " exited, error details:\r\n" + e.Message+"\r\n" + e.StackTrace, 1);
+				Logging.Log(()=>"Unexpected error occurred, " + Program.DisplayName + " exited: " + e.GetType().Name, 1);
 			};
 			Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
 			if (System.Globalization.CultureInfo.InstalledUICulture.TwoLetterISOLanguageName == "ru")
@@ -243,7 +242,8 @@ namespace Mahou
 					};
 					Application.Idle += startupComplete;
 				}
-				Application.Run();
+				try { Application.Run(); }
+				finally { Logging.Shutdown(); }
 				mutex.ReleaseMutex();
 			}
 		}

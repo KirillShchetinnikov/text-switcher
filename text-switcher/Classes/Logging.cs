@@ -1,61 +1,91 @@
-﻿// Created by BladeMight in 05.12.2016-18:55
+// Created by BladeMight in 05.12.2016-18:55
 using System;
-using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Text;
+using System.Threading;
 
 namespace Mahou
 {
 	public static class Logging {
-		public static string logdir = Path.Combine(MahouUI.nPath, "Logs");
-		public static string log = Path.Combine(logdir, DateTime.Today.ToString("yyyy.MM.dd") + ".txt");
-		static object locky = new Object(); // To prevent `file in use` error in multi-threads
-		static BlockingCollection<string> _logMessages = new BlockingCollection<string>();
-		/// <summary>
-		/// Write message to log.
-		/// </summary>
-		/// <param name="logmsgf">Function that will be called to get the message that will be written.</param>
-		/// <param name="msgtype">Type of message: 0(or nothing) = Info, 1 = Error, 2 = Warning.</param>
-		public static void Log(Func<string> logmsgf, int msgtype = 0) {			
-			if (!MahouUI.LoggingEnabled) return;
-			// Doing it through a function eliminates potential performance cost
-			// due to data-functions being always executed even when the
-			// Logging is turned off.
-			// Example:
-			// Logging.Log(()=>"ActiveWindow: " + Locales.ActiveWindow());
-			// will not execute Locales.ActiveWindow when Logging is disabled.
-			// Previously:
-			// Logging.Log("ActiveWindow: " + Locales.ActiveWindow());
-			// Locales.ActiveWindow will be executed all the time
-			var logmsg = logmsgf();
-			if (!File.Exists(Configs.filePath)) 
-				MMain.MyConfs = new Configs();	
-			if (!Directory.Exists(Path.Combine(MahouUI.nPath, "Logs")))
-				Directory.CreateDirectory(logdir);
-			var messagetype = "I";
-			var msgtime = DateTime.Now.ToString("hh:mm:ss.fff");
-			switch (msgtype) {
-				case 1:
-					messagetype = "E";
-					break;
-				case 2:
-					messagetype = "W";
-					break;
-			}
-			var tologmsg = msgtime + " [" + messagetype + "]: " + logmsg + "\r\n";
-			_logMessages.Add(tologmsg);
+		public static string log { get { return LogPath(MahouUI.nPath, DateTime.Today); } }
+
+		const int BatchDelay = 300;
+		const int MaxPending = 1024;
+		static readonly object gate = new object();
+		static readonly Timer timer = new Timer(Flush, null, Timeout.Infinite, Timeout.Infinite);
+		static List<Entry> pending = new List<Entry>();
+		static bool scheduled, stopping;
+
+		struct Entry {
+			public string Profile, Text;
+			public DateTime Time;
 		}
-		public static void UpdateLog() {
-			lock (locky) {
-				foreach (var msg in _logMessages.GetConsumingEnumerable()) {
+
+		static string LogPath(string directory, DateTime day) {
+			return Path.Combine(directory, "Logs", day.ToString("yyyy.MM.dd") + ".txt");
+		}
+
+		// Record only diagnostics. Never include typed text, key codes, clipboard or snippet data.
+		public static void Log(Func<string> logmsgf, int msgtype = 0) {
+			if (!MahouUI.LoggingEnabled) return;
+			var now = DateTime.Now;
+			var severity = msgtype == 1 ? "E" : msgtype == 2 ? "W" : "I";
+			var text = now.ToString("HH:mm:ss.fff") + " [" + severity + "]: " + logmsgf();
+			lock (gate) {
+				if (stopping || pending.Count >= MaxPending) return;
+				if (pending.Count == MaxPending - 1)
+					text = "[W]: Log queue full. Further messages in this batch were skipped.";
+				pending.Add(new Entry { Profile = MahouUI.nPath, Time = now, Text = text });
+				if (scheduled) return;
+				scheduled = true;
+				timer.Change(BatchDelay, Timeout.Infinite);
+			}
+		}
+
+		// Only one writer at a time. Never hold the producer lock during disk I/O.
+		static void Flush(object state) {
+			List<Entry> batch;
+			lock (gate) {
+				batch = pending;
+				pending = new List<Entry>();
+			}
+			try {
+				var output = new StringBuilder();
+				for (int i = 0; i < batch.Count; i++) {
+					var entry = batch[i];
+					output.AppendLine(entry.Text);
+					if (i + 1 < batch.Count && entry.Profile == batch[i + 1].Profile &&
+					    entry.Time.Date == batch[i + 1].Time.Date) continue;
 					#if VSCDEBUG
-						Console.Write(msg);
-					#elif DEBUG 
-						Debug.Write(msg);
+					Console.Write(output.ToString());
+					#elif DEBUG
+					Debug.Write(output.ToString());
 					#else
-						File.AppendAllText(log, msg);
+					Directory.CreateDirectory(Path.Combine(entry.Profile, "Logs"));
+					File.AppendAllText(LogPath(entry.Profile, entry.Time), output.ToString());
 					#endif
+					output.Clear();
 				}
+			} catch (Exception error) {
+				// Don't feed failures back into the same queue.
+				Debug.WriteLine("Log write failed: " + error.GetType().Name);
+			} finally {
+				lock (gate) {
+					scheduled = pending.Count != 0;
+					if (scheduled) timer.Change(stopping ? 0 : BatchDelay, Timeout.Infinite);
+					else Monitor.PulseAll(gate);
+				}
+			}
+		}
+
+		internal static void Shutdown() {
+			lock (gate) {
+				stopping = true;
+				// A slow or unreachable profile directory must not prevent exit.
+				if (scheduled) Monitor.Wait(gate, 750);
+				if (!scheduled) timer.Dispose();
 			}
 		}
 	}

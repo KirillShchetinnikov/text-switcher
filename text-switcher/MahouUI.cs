@@ -35,7 +35,8 @@ namespace Mahou {
 					hkSCCok, hkSCMUM, hkCLLCS_toOK;
 		public static string nPath = AppDomain.CurrentDomain.BaseDirectory, CustomSound, CustomSound2, Redefines;
 		public static int ACT_Match = 0, TrayHoverMahouMM = 0, explorer_pid = -1, explorer_not_found_tries = 0;
-		public static bool LoggingEnabled, dummy, CapsLockDisablerTimer, LangPanelUpperArrow, mouseLTUpperArrow, caretLTUpperArrow,
+		public static volatile bool LoggingEnabled;
+		public static bool dummy, CapsLockDisablerTimer, LangPanelUpperArrow, mouseLTUpperArrow, caretLTUpperArrow,
 						   ShiftInHotkey, AltInHotkey, CtrlInHotkey, WinInHotkey, AutoStartAsAdmin, UseJKL, AutoSwitchEnabled, ReadOnlyNA,
 						   SoundEnabled, UseCustomSound, SoundOnAutoSwitch, SoundOnConvLast, SoundOnSnippets, SoundOnLayoutSwitch,
 						   UseCustomSound2, SoundOnAutoSwitch2, SoundOnConvLast2, SoundOnSnippets2, SoundOnLayoutSwitch2, TrOnDoubleClick,
@@ -1100,8 +1101,6 @@ namespace Mahou {
 			}
 			snipfile = Path.Combine(nPath, "snippets.txt");
 			AS_dictfile = Path.Combine(nPath, "AS_dict.txt");
-			Logging.logdir = Path.Combine(nPath, "Logs");
-			Logging.log = Path.Combine(Logging.logdir, DateTime.Today.ToString("yyyy.MM.dd") + ".txt");
 			Configs.filePath = ProfileFiles.SettingsPath(nPath);
 			MMain.MyConfs = new Configs();
 		}
@@ -1593,10 +1592,6 @@ namespace Mahou {
 			ScrollTip = chk_HighlightScroll.IsOn = MMain.MyConfs.ReadBool("Functions", "ScrollTip");
 			chk_StartupUpdatesCheck.IsOn = !MMain.IsDevelopment && MMain.MyConfs.ReadBool("Updates", "CheckAtStartup");
 			latest_save_dir = nPath;
-			if (LoggingEnabled) 
-				MMain._logTimer.Change(300, 0);
-			else 
-				MMain._logTimer.Change(0, 0);
 			TrayFlags = MMain.MyConfs.ReadBool("Functions", "TrayFlags");
 			TrayText = MMain.MyConfs.ReadBool("Functions", "TrayText");
 			CapsLockDisablerTimer = chk_CapsLockDTimer.IsOn = MMain.MyConfs.ReadBool("Functions", "CapsLockTimer");
