@@ -285,14 +285,14 @@ namespace Mahou {
 		private TextBlock Hlbl_SymbolClear;
 		private TextBox Htxt_AutoSwitchHotkeyStr;
 		private TextBlock Hlbl_AutoSwitchHotkey;
-		private TextBox Htxt_ReselectCustoms;
+		private SettingsChoices Htxt_ReselectCustoms;
 		private TextBlock Hlbl_ReselectCustoms;
-		private TextBox Htxt_CycleCaseOrder;
+		private SettingsChoices Htxt_CycleCaseOrder;
 		private TextBlock Hlbl_CycleCaseOrder;
 		private SettingsToggle Hchk_CycleCaseReset;
 		private SettingsToggle Hchk___setlayoutForce;
 		private SettingsToggle Hchk___setlayoutOnlyWM;
-		private TextBox Htxt_AutoSwitchIngoreRules;
+		private SettingsChoices Htxt_AutoSwitchIngoreRules;
 		private TextBlock Hlbl_AutoSwitchIngoreRules;
 		private SettingsToggle Hchk_ASIgnoreLS;
 		private SettingsToggle Hchk_ASIgnoreDel;
@@ -679,14 +679,20 @@ namespace Mahou {
 			Hlbl_SymbolClear = new TextBlock() { Text = "Symbols which clear Last Word/Line:" };
 			Htxt_AutoSwitchHotkeyStr = new TextBox() { Width = 224 };
 			Hlbl_AutoSwitchHotkey = new TextBlock() { Text = "Toggle AutoSwitch hotkey: (format: modifiers|key, example: alt+ctrl|k)" };
-			Htxt_ReselectCustoms = new TextBox() { Width = 224 };
+			Htxt_ReselectCustoms = new SettingsChoices("NtTULSRCB",
+				"Исправления раскладки|Транслитерации|Замены первых букв на заглавные|Перевода в верхний регистр|Перевода в нижний регистр|Инверсии регистра|Случайной смены регистра|Замены по своим правилам|Восстановления исходного текста",
+				"Layout correction|Transliteration|Capitalization|Uppercase|Lowercase|Inverting case|Randomizing case|Custom replacement|Restoring original text");
 			Hlbl_ReselectCustoms = new TextBlock() { Text = "Use reselect only in these convert selection hotkeys: (tTRSULCN)" };
-			Htxt_CycleCaseOrder = new TextBox() { Width = 224 };
+			Htxt_CycleCaseOrder = new SettingsChoices("TULSRB",
+				"Каждое Слово С Заглавной Буквы|ВСЕ БУКВЫ ЗАГЛАВНЫЕ|все буквы строчные|Обратить регистр букв|Случайный регистр|Восстановить исходный текст",
+				"Capitalize Each Word|UPPERCASE|lowercase|Invert case|Random case|Restore original text", true);
 			Hlbl_CycleCaseOrder = new TextBlock() { Text = "Cycle Case Hotkey order: ([T]itle [U]pper [L]ower [S]wap [R]andom)" };
 			Hchk_CycleCaseReset = new SettingsToggle() { Text = "Reset Cycle Case Order after caret position/window changed." };
 			Hchk___setlayoutForce = new SettingsToggle() { Text = "Snippet __setlayout() will force layout, ignoring the \"Switch to guess layout after snippet\"." };
 			Hchk___setlayoutOnlyWM = new SettingsToggle() { Text = "Snippet __setlayout() will use only Window Messages ignoring \"emulate layout switching\"." };
-			Htxt_AutoSwitchIngoreRules = new TextBox() { Width = 224 };
+			Htxt_AutoSwitchIngoreRules = new SettingsChoices("SWMCLT",
+				"После пробела|При смене окна|После щелчка мышью|При перемещении текстового курсора|При повторной смене раскладки|По таймеру после смены раскладки",
+				"After Space|On window change|After a mouse click|When the text cursor moves|On the next layout change|After a layout change timeout");
 			Hlbl_AutoSwitchIngoreRules = new TextBlock() { Text = "AutoSwitch ignore rules ([S]pace [W]indow [M]ouse [C]aret [L]ayout [T]imer):" };
 			Hchk_ASIgnoreLS = new SettingsToggle() { Text = "Auto Switch ignore: [Changed Layout Manually <LC>]" };
 			Hchk_ASIgnoreDel = new SettingsToggle() { Text = "Auto Switch ignore: [Pressed Delete <Del>]" };

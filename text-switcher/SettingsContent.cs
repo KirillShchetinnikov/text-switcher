@@ -111,8 +111,8 @@ namespace Mahou {
 				chk_CSLayoutSwitching, chk_CSLayoutSwitchingPlus, chk_OneLayoutWholeWord, chk_ReSelect);
 			tab_manual.AddCard("Последнее слово и строка", "Last word and line", chk_AddOneSpace, chk_Add1NL);
 			tab_manual.AddExpandableCard("Смена регистра и повторное выделение", "Change case and reselect",
-				Field(Hlbl_CycleCaseOrder, Htxt_CycleCaseOrder), Hchk_SaveBase, Hchk_CycleCaseReset,
-				Field(Hlbl_ReselectCustoms, Htxt_ReselectCustoms));
+				ChoiceGroup(Hlbl_CycleCaseOrder, Htxt_CycleCaseOrder), Hchk_SaveBase, Hchk_CycleCaseReset,
+				ChoiceGroup(Hlbl_ReselectCustoms, Htxt_ReselectCustoms));
 			tab_manual.AddExpandableCard("Вставка и совместимость", "Paste and compatibility",
 				Field(Hlbl_SymbolClear, Htxt_SymbolClear), ToggleField(chk_SelectedTextGetMoreTries, nud_SelectedTextGetTriesCount),
 				ToggleField(chk_UseDelayAfterBackspaces, nud_DelayAfterBackspaces), chk_CSUsePaste,
@@ -134,7 +134,7 @@ namespace Mahou {
 			AutomationProperties.SetLabeledBy(txt_AutoSwitchDictionary, chk_AutoSwitch);
 			tab_autoswitch.AddExpandableCard("Паузы и условия срабатывания", "Pauses and activation rules",
 				Field(Hlbl_ASEndSymbols, Htxt_ASEndSymbols), Field(Hlbl_AutoSwitchHotkey, Htxt_AutoSwitchHotkeyStr),
-				Hchk_ASIgnoreBack, Hchk_ASIgnoreDel, Hchk_ASIgnoreLS, Field(Hlbl_AutoSwitchIngoreRules, Htxt_AutoSwitchIngoreRules),
+				Hchk_ASIgnoreBack, Hchk_ASIgnoreDel, Hchk_ASIgnoreLS, ChoiceGroup(Hlbl_AutoSwitchIngoreRules, Htxt_AutoSwitchIngoreRules),
 				Field(Hlbl_ASIgnoreTimeout, Hnud_ASIgnoreTimeout));
 
 			tab_snippets.AddCard("Подстановка текста", "Text expansion", chk_Snippets, chk_SnippetsSpaceAfter,
@@ -404,19 +404,10 @@ namespace Mahou {
 			Hchk_ASIgnoreBack.Text = ru ? "Приостанавливать после Backspace" : "Pause after Backspace";
 			Hchk_ASIgnoreDel.Text = ru ? "Приостанавливать после Delete" : "Pause after Delete";
 			Hchk_ASIgnoreLS.Text = ru ? "Приостанавливать после ручной смены раскладки" : "Pause after manually switching layout";
-			Hlbl_AutoSwitchIngoreRules.Text = ru ? "Когда возобновлять автоисправление (S/W/M/C/L/T)" : "When to resume auto switch (S/W/M/C/L/T)";
 			Hlbl_ASIgnoreTimeout.Text = ru ? "Пауза после смены раскладки (мс)" : "Pause after switching layout (ms)";
-			Hlbl_CycleCaseOrder.Text = ru ? "Порядок смены регистра (T/U/L/S/R/B)" : "Cycle case order (T/U/L/S/R/B)";
-			Hchk_SaveBase.Text = ru ? "Запоминать исходный текст для восстановления (B)" : "Save original text so it can be restored (B)";
 			Hchk_CycleCaseReset.Text = ru ? "Сбрасывать цикл при перемещении курсора или смене окна" : "Reset the cycle when the caret moves or the window changes";
-			Hlbl_ReselectCustoms.Text = ru ? "Коды горячих клавиш (например, tTRSULCN)" : "Hotkey codes (for example, tTRSULCN)";
 			Hlbl_AutoCopyTranslation.Text = ru ? "Копировать перевод на язык (код, например ja)" : "Copy translations into the clipboard for language (e.g. ja)";
-			SettingsControls.SetToolTip(Hlbl_AutoSwitchIngoreRules, ru
-				? "S — пробел, W — смена окна, M — клик мышью, C — перемещение курсора, L — смена раскладки, T — таймер."
-				: "S — Space, W — window change, M — mouse click, C — caret movement, L — layout change, T — timer.");
-			SettingsControls.SetToolTip(Hlbl_CycleCaseOrder, ru
-				? "T — начальные заглавные, U — верхний, L — нижний, S — инверсия, R — случайный регистр, B — исходный текст."
-				: "T — title, U — upper, L — lower, S — swap, R — random, B — original text.");
+			RefreshChoiceLabels(ru);
 		}
 	}
 }

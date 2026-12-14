@@ -197,6 +197,7 @@
     <Compile Include="LangPanel.Designer.cs">
       <DependentUpon>LangPanel.cs</DependentUpon>
     </Compile>
+    <Compile Include="SettingsChoices.cs" />
     <Compile Include="SettingsWindow.cs" />
     <Compile Include="SettingsContent.cs" />
     <Compile Include="GoogleDriveSettings.cs" />
