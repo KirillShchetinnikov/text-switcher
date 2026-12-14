@@ -13,10 +13,47 @@ using System.Windows.Threading;
 namespace Mahou {
 	public partial class MahouUI {
 		readonly TextBox settingsQuery = new TextBox();
-		readonly ListBox searchResults = new ListBox { ItemTemplate = null, Visibility = Visibility.Collapsed };
+		readonly ListBox searchResults = new ListBox { Visibility = Visibility.Collapsed };
 		readonly TextBlock noMatches = SecondaryText();
 		string[] shortcutNames;
 		SearchHighlight searchHighlight;
+		List<SearchEntry> searchIndex;
+
+		sealed class SearchEntry {
+			internal readonly SettingsPage Page;
+			internal readonly FrameworkElement Target;
+			internal readonly int Shortcut;
+			readonly string normalizedKeys;
+			string searchable;
+			public string Title { get; private set; }
+			public string Path { get; private set; }
+			public string AccessibleName { get { return Title + " " + Path; } }
+
+			internal SearchEntry(string title, string path, string help, SettingsPage page, FrameworkElement target, int shortcut) {
+				Title = title;
+				Path = path;
+				Page = page;
+				Target = target;
+				Shortcut = shortcut;
+				searchable = SearchTerm(title + " " + help);
+				if (shortcut >= 0) normalizedKeys = NormalizedShortcut(help);
+			}
+
+			internal bool Matches(string[] words, string keys) {
+				if (Target.Visibility == Visibility.Collapsed) return false;
+				// Update and sync buttons may change labels while a query is open.
+				var button = Target as Button;
+				if (button != null && Title != (button.Content as string)) {
+					Title = button.Content as string;
+					searchable = SearchTerm(Title + " " + AutomationProperties.GetHelpText(button));
+				}
+				if (String.IsNullOrWhiteSpace(Title)) return false;
+				if (normalizedKeys != null && keys.Length > 0 && normalizedKeys.Contains(keys)) return true;
+				foreach (string word in words)
+					if (!searchable.Contains(word)) return false;
+				return true;
+			}
+		}
 
 		// Draw above the row without changing its layout, theme bindings or keyboard focus.
 		sealed class SearchHighlight : Adorner {
@@ -92,6 +129,11 @@ namespace Mahou {
 		}
 
 		void InstallSearch(DockPanel navigation, Grid layout) {
+			transientFields.Add(searchResults);
+			searchResults.SetResourceReference(ItemsControl.ItemTemplateProperty, "SettingsSearchResult");
+			searchResults.SetResourceReference(ItemsControl.ItemContainerStyleProperty, "SettingsSearchRow");
+			VirtualizingPanel.SetIsVirtualizing(searchResults, true);
+			VirtualizingPanel.SetVirtualizationMode(searchResults, VirtualizationMode.Recycling);
 			var field = SearchBox(settingsQuery, "Поиск настроек", "Find settings", true);
 			field.Margin = new Thickness(14, 8, 14, 10);
 			DockPanel.SetDock(field, System.Windows.Controls.Dock.Top);
@@ -119,7 +161,13 @@ namespace Mahou {
 			settingsQuery.PreviewKeyDown += (_, e) => {
 				if (searchResults.Items.Count == 0) return;
 				if (e.Key == Key.Down) {
-					((ListBoxItem)searchResults.Items[0]).Focus();
+					searchResults.SelectedIndex = 0;
+					searchResults.ScrollIntoView(searchResults.Items[0]);
+					searchResults.Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() => {
+						if (!settingsQuery.IsKeyboardFocused || !searchResults.IsVisible) return;
+						var item = searchResults.ItemContainerGenerator.ContainerFromIndex(0) as ListBoxItem;
+						if (item != null) item.Focus();
+					}));
 					e.Handled = true;
 				} else if (e.Key == Key.Enter) {
 					OpenSearchResult();
@@ -129,14 +177,15 @@ namespace Mahou {
 			searchResults.PreviewKeyDown += (_, e) => {
 				if (e.Key == Key.Enter) { OpenSearchResult(); e.Handled = true; }
 			};
+			searchResults.MouseLeftButtonUp += (_, e) => {
+				var row = ItemsControl.ContainerFromElement(searchResults, e.OriginalSource as DependencyObject) as ListBoxItem;
+				if (row == null) return;
+				OpenSearchResult(row.Content as SearchEntry);
+				e.Handled = true;
+			};
 			settingsSections.SelectionChanged += (_, __) => { ClearSearchHighlight(); settingsQuery.Clear(); };
 			settingsSubsections.SelectionChanged += (_, __) => { ClearSearchHighlight(); settingsQuery.Clear(); };
 			settingsWindow.IsVisibleChanged += (_, __) => ClearSearchHighlight();
-		}
-
-		void OpenSearchResult() {
-			var row = searchResults.SelectedItem as ListBoxItem;
-			if (row != null) ((Action)row.Tag)();
 		}
 
 		string SearchAliases(SettingsPage page) {
@@ -160,27 +209,47 @@ namespace Mahou {
 		void SearchSettings() {
 			ClearSearchHighlight();
 			string query = settingsQuery.Text.Trim();
-			searchResults.Items.Clear();
 			noMatches.Visibility = Visibility.Collapsed;
-			searchResults.Visibility = Visibility.Collapsed;
 			settingsPageHost.Visibility = query.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
-			if (query.Length == 0) return;
-			bool ru = MMain.Lang == Languages.Russian;
+			if (query.Length == 0) {
+				searchResults.ItemsSource = null;
+				searchResults.Visibility = Visibility.Collapsed;
+				searchIndex = null;
+				return;
+			}
+			// Cache captions and targets only while typing. The next search sees rebuilt rows and translated controls.
+			if (searchIndex == null) searchIndex = BuildSearchIndex();
 			string[] words = SearchTerm(query).Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+			string keys = NormalizedShortcut(query);
+			searchResults.ItemsSource = searchIndex.Where(entry => entry.Matches(words, keys)).ToList();
+			if (searchResults.Items.Count > 0) {
+				searchResults.Visibility = Visibility.Visible;
+				searchResults.SelectedIndex = 0;
+				searchResults.ScrollIntoView(searchResults.Items[0]);
+			} else {
+				searchResults.Visibility = Visibility.Collapsed;
+				noMatches.Text = SyncText("Настройки не найдены. Попробуйте другое слово.", "No settings found. Try another word.");
+				noMatches.Visibility = Visibility.Visible;
+			}
+		}
+
+		List<SearchEntry> BuildSearchIndex() {
+			bool ru = MMain.Lang == Languages.Russian;
+			var entries = new List<SearchEntry>();
 			foreach (var section in settingsNavigation)
 			foreach (var page in section.Pages) {
 				string path = section.Title(ru) + (section.Pages.Length == 1 ? "" : " → " + page.Text);
-				AddSearchHit(words, path, "", SearchAliases(page), page, page, -1);
+				entries.Add(new SearchEntry(path, "", SearchAliases(page), page, page, -1));
 				if (page == tab_hotkeys && shortcutNames != null)
 					for (int i = 0; i < shortcutNames.Length; i++)
-						AddSearchHit(words, shortcutNames[i], path, AutomationProperties.GetHelpText((ListBoxItem)lsb_Hotkeys.Items[i]), page, lsb_Hotkeys, i);
+						entries.Add(new SearchEntry(shortcutNames[i], path, AutomationProperties.GetHelpText((ListBoxItem)lsb_Hotkeys.Items[i]), page, lsb_Hotkeys, i));
 				foreach (var element in SettingsElements(page.Cards)) {
 					// Only index captions and explanations, never editable values or profile paths.
 					var choices = element as SettingsChoices;
 					if (choices != null) {
 						foreach (var row in choices.Children.OfType<DockPanel>())
 							foreach (var check in row.Children.OfType<CheckBox>())
-								AddSearchHit(words, check.Content as string, path, "", page, check, -1);
+								entries.Add(new SearchEntry(check.Content as string, path, "", page, check, -1));
 						continue;
 					}
 					string name = null;
@@ -193,102 +262,83 @@ namespace Mahou {
 					else if (button != null && !(button is SettingsLink)) name = button.Content as string;
 					else if (block != null && (block.Tag as string == "SearchLabel" || block.Tag as string == "Description"))
 						name = block.Text;
-					if (String.IsNullOrWhiteSpace(name) || element.Visibility == Visibility.Collapsed) continue;
+					if (String.IsNullOrWhiteSpace(name)) continue;
 					var description = AutomationProperties.GetHelpText(element);
-					AddSearchHit(words, name, path, description, page, element, -1);
+					entries.Add(new SearchEntry(name, path, description, page, element, -1));
 				}
 			}
-			if (searchResults.Items.Count > 0) {
-				searchResults.Visibility = Visibility.Visible;
-				searchResults.SelectedIndex = 0;
-				searchResults.ScrollIntoView(searchResults.Items[0]);
-			} else {
-				noMatches.Text = SyncText("Настройки не найдены. Попробуйте другое слово.", "No settings found. Try another word.");
-				noMatches.Visibility = Visibility.Visible;
-			}
+			return entries;
 		}
 
-		void AddSearchHit(string[] words, string title, string path, string help, SettingsPage page, FrameworkElement target, int shortcut) {
-			string searchable = SearchTerm(title + " " + help);
-			if (!words.All(w => searchable.Contains(w)) &&
-				(shortcut < 0 || !NormalizedShortcut(help).Contains(NormalizedShortcut(String.Join(" ", words))))) return;
-			var label = new TextBlock { Text = title, TextWrapping = TextWrapping.Wrap };
-			var column = new StackPanel();
-			column.Children.Add(label);
-			if (path.Length > 0) {
-				var detail = SecondaryText();
-				detail.Text = path;
-				column.Children.Add(detail);
+		void OpenSearchResult(SearchEntry entry = null) {
+			if (entry == null) entry = searchResults.SelectedItem as SearchEntry;
+			if (entry == null) return;
+			var page = entry.Page;
+			var target = entry.Target;
+			int shortcut = entry.Shortcut;
+			settingsQuery.Clear();
+			SelectSettingsPage(page);
+			if (shortcut >= 0) {
+				shortcutQuery.Clear();
+				lsb_Hotkeys.SelectedIndex = shortcut;
 			}
-			var row = new ListBoxItem { Content = column, Padding = new Thickness(10, 7, 10, 7) };
-			AutomationProperties.SetName(row, title + " " + path);
-			row.Tag = new Action(() => {
-				settingsQuery.Clear();
-				SelectSettingsPage(page);
+			FrameworkElement ancestor = target;
+			while (ancestor != null && ancestor != page) {
+				var group = ancestor as Expander;
+				if (group != null) group.IsExpanded = true;
+				ancestor = LogicalTreeHelper.GetParent(ancestor) as FrameworkElement;
+			}
+			settingsWindow.Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() => {
+				if (CurrentSettingsPage != page || !page.IsVisible) return;
+				if (target == page) {
+					page.ScrollToTop();
+					page.Focus();
+					HighlightSearchTarget(settingsSubsections.IsVisible
+						? settingsSubsections.SelectedItem as FrameworkElement : sectionTitle);
+					return;
+				}
 				if (shortcut >= 0) {
-					shortcutQuery.Clear();
-					lsb_Hotkeys.SelectedIndex = shortcut;
+					var item = (ListBoxItem)lsb_Hotkeys.Items[shortcut];
+					lsb_Hotkeys.ScrollIntoView(item);
+					// The list may not have realized the selected row yet.
+					settingsWindow.Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(() => {
+						if (!item.IsVisible || lsb_Hotkeys.SelectedItem != item) return;
+						item.Focus();
+						item.BringIntoView();
+						HighlightSearchTarget(item);
+					}));
+					return;
 				}
-				FrameworkElement ancestor = target;
-				while (ancestor != null && ancestor != page) {
-					var group = ancestor as Expander;
-					if (group != null) group.IsExpanded = true;
-					ancestor = LogicalTreeHelper.GetParent(ancestor) as FrameworkElement;
-				}
-				settingsWindow.Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() => {
-					if (CurrentSettingsPage != page || !page.IsVisible) return;
-					if (target == page) {
-						page.ScrollToTop();
-						page.Focus();
-						HighlightSearchTarget(settingsSubsections.IsVisible
-							? settingsSubsections.SelectedItem as FrameworkElement : sectionTitle);
+				if (target is Expander) {
+					var group = (Expander)target;
+					group.ApplyTemplate();
+					var header = group.Template.FindName("HeaderSite", group) as Control;
+					if (header != null) {
+						header.Focus();
+						header.BringIntoView();
+						HighlightSearchTarget(header);
 						return;
 					}
-					if (shortcut >= 0) {
-						var item = (ListBoxItem)lsb_Hotkeys.Items[shortcut];
-						lsb_Hotkeys.ScrollIntoView(item);
-						// The list may not have realized the selected row yet.
-						settingsWindow.Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(() => {
-							if (!item.IsVisible || lsb_Hotkeys.SelectedItem != item) return;
-							item.Focus();
-							item.BringIntoView();
-							HighlightSearchTarget(item);
-						}));
-						return;
+				}
+				if (target.Focusable && target.IsEnabled) target.Focus();
+				else {
+					var parent = target.Parent as FrameworkElement;
+					if (parent != null) {
+						var control = SettingsElements(parent).FirstOrDefault(c => c.Focusable && c.IsEnabled && c.IsVisible);
+						if (control != null) control.Focus();
 					}
-					if (target is Expander) {
-						var group = (Expander)target;
-						group.ApplyTemplate();
-						var header = group.Template.FindName("HeaderSite", group) as Control;
-						if (header != null) {
-							header.Focus();
-							header.BringIntoView();
-							HighlightSearchTarget(header);
-							return;
-						}
-					}
-					if (target.Focusable && target.IsEnabled) target.Focus();
-					else {
-						var parent = target.Parent as FrameworkElement;
-						if (parent != null) {
-							var control = SettingsElements(parent).FirstOrDefault(c => c.Focusable && c.IsEnabled && c.IsVisible);
-							if (control != null) control.Focus();
-						}
-					}
-					var destination = target;
-					if ((target is TextBlock || target is SettingsToggle) && target.Parent is Grid)
-						destination = (Grid)target.Parent;
-					if (target is GroupBox) {
-						var group = (GroupBox)target;
-						group.ApplyTemplate();
-						destination = group.Template.FindName("Heading", group) as FrameworkElement ?? group;
-					}
-					destination.BringIntoView();
-					HighlightSearchTarget(destination);
-				}));
-			});
-			row.MouseLeftButtonUp += (_, e) => { ((Action)row.Tag)(); e.Handled = true; };
-			searchResults.Items.Add(row);
+				}
+				var destination = target;
+				if ((target is TextBlock || target is SettingsToggle) && target.Parent is Grid)
+					destination = (Grid)target.Parent;
+				if (target is GroupBox) {
+					var group = (GroupBox)target;
+					group.ApplyTemplate();
+					destination = group.Template.FindName("Heading", group) as FrameworkElement ?? group;
+				}
+				destination.BringIntoView();
+				HighlightSearchTarget(destination);
+			}));
 		}
 	}
 }

@@ -30,6 +30,7 @@ namespace Mahou {
 
 		void RefreshPresentation() {
 			if (settingsNavigation == null) return;
+			searchIndex = null;
 			foreach (var update in presentationUpdates) update();
 			foreach (var section in settingsNavigation)
 				foreach (var page in section.Pages) page.RefreshSummaries();

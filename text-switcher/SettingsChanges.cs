@@ -101,6 +101,7 @@ namespace Mahou {
 
 		void QueueSettingsRefresh(object sender, RoutedEventArgs e) {
 			if (configs_loading || refreshPending || settingsWindow == null || disposingSettingsWindow) return;
+			if (e != null && transientFields.Contains(e.OriginalSource as FrameworkElement)) return;
 			refreshPending = true;
 			settingsWindow.Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => {
 				try {
