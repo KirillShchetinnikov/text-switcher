@@ -3,7 +3,6 @@ using System.Reflection;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
 using System.Windows.Documents;
 using System.Windows.Forms.Integration;
 using System.Windows.Input;
@@ -293,13 +292,6 @@ namespace Mahou {
 			if (MMain.mahou != null && ENABLED) KMHook.ClearModifiers();
 			icon.CheckShHi(visible);
 			Memory.Flush();
-		}
-
-		internal bool SettingsEditorHasFocus {
-			get {
-				var focused = System.Windows.Input.Keyboard.FocusedElement;
-				return focused is TextBoxBase || focused is PasswordBox;
-			}
 		}
 
 		string ReadSnippetExpansionKey() {

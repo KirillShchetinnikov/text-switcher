@@ -1,195 +1,179 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Runtime.InteropServices;
+using System.Text;
+using System.Threading;
 
-namespace Mahou
-{
-    public static class NativeClipboard {
-    	/// <summary>
-    	/// Clears clipboard.
-    	/// </summary>
-        public static void Clear() {
-            WinAPI.OpenClipboard(IntPtr.Zero);
-            WinAPI.EmptyClipboard();
-            WinAPI.CloseClipboard();
-        }
-        /// <summary>
-        /// Gets clipboard text if clipboard data contains text(CF_UNICODETEXT).
-        /// </summary>
-        /// <returns>string</returns>
-        public static string GetText(uint format=WinAPI.CF_UNICODETEXT, bool wide=true)  { // Gets text data from clipboard
-            if (!WinAPI.IsClipboardFormatAvailable(format))
-                return null;
-            int Tries = 0;
-            var opened = false;
-            string data = null;
-            while (true) {
-                ++Tries;
-                opened = WinAPI.OpenClipboard(IntPtr.Zero);
-                var hGlobal = WinAPI.GetClipboardData(format);
-                var lpwcstr = WinAPI.GlobalLock(hGlobal);
-                if (wide)
-                	data = Marshal.PtrToStringUni(lpwcstr);
-                else
-                	data = Marshal.PtrToStringAnsi(lpwcstr);
-                if (opened) {
-                    WinAPI.GlobalUnlock(hGlobal);
-                    break;
-                }
-                System.Threading.Thread.Sleep(1);
-            }
-            WinAPI.CloseClipboard();
-            Logging.Log(()=>"Clipboard text was get.");
-            return data;
-        }
-        /// <summary> Clipboard data/formats in two lists.</summary>
-		public class clip {
-			public int Count;
-			public List<uint> f;
-			public List<byte[]> d;
-			public clip() {
-				f = new List<uint>();
-				d = new List<byte[]>();
-				Count = 0;
+namespace Mahou {
+	public static class NativeClipboard {
+		static bool Open() {
+			var owner = MMain.MAHOU_HANDLE;
+			if (owner == IntPtr.Zero) return false;
+			var wait = Stopwatch.StartNew();
+			while (!WinAPI.OpenClipboard(owner)) {
+				if (wait.ElapsedMilliseconds >= 150) return false;
+				Thread.Sleep(5);
 			}
-			public byte[] this[uint f] {
-				get { return get(f); }
-				set { set(f, value); }
-			}
-			public int findex(uint format) {
-				for (int i = 0; i < Count; i++) { if (f[i] == format) { return i; } }
-				return -1;
-			}
-			public byte[] get(uint format) {
-				int fi = findex(format);
-				if (fi != -1) { return d[fi]; }
-				//return null;
-				throw new Exception("No such format:" +format);
-			}
-			public void set(uint format, byte[] data, bool add_missing = false) {
-				int fi = findex(format);
-				if (fi == -1 /*&& add_missing*/) {
-					f.Add(format);
-					d.Add(data);
-				} else {
-					//formats[fi] = format;
-					d[fi] = data;
-				}
-				Count = f.Count;
-			}
-//			public void rem(uint format) {
-//				int fi = findex(format);
-//				if (fi != -1) {
-//					f.RemoveAt(fi);
-//					d.RemoveAt(fi);
-//				}
-//			}
+			return true;
 		}
-		public static void clip_set(clip c) {
-        	if (c == null) return;
-        	if (c.Count == 0) return;
-			WinAPI.OpenClipboard(IntPtr.Zero);
-			WinAPI.EmptyClipboard();
-			for (int i = 0; i < c.Count; i++) {
-				Logging.Log(()=>"[clip] Setting: "+ c.f[i] + " format.");
-//				IntPtr hglob = Marshal.AllocHGlobal(c.d[i].Length);
-				IntPtr alloc = WinAPI.GlobalAlloc(WinAPI.GMEM_MOVEABLE | WinAPI.GMEM_DDESHARE, new UIntPtr(Convert.ToUInt32(c.d[i].GetLength(0))));
-				IntPtr glock = WinAPI.GlobalLock(alloc);
-				Marshal.Copy(c.d[i], 0, glock, c.d[i].Length);
-				WinAPI.GlobalUnlock(glock);
-				WinAPI.SetClipboardData(c.f[i], alloc);
-				WinAPI.GlobalFree(alloc);
-//				Marshal.FreeHGlobal(hglob);
+
+		// The caller holds the clipboard open. Only HGLOBAL formats belong here.
+		static byte[] ReadBytes(uint format) {
+			var handle = WinAPI.GetClipboardData(format);
+			if (handle == IntPtr.Zero) return null;
+			var size = WinAPI.GlobalSize(handle).ToUInt64();
+			if (size == 0 || size > Int32.MaxValue) return null;
+			var pointer = WinAPI.GlobalLock(handle);
+			if (pointer == IntPtr.Zero) return null;
+			try {
+				var data = new byte[(int)size];
+				Marshal.Copy(pointer, data, 0, data.Length);
+				return data;
+			} finally {
+				WinAPI.GlobalUnlock(handle);
 			}
-			WinAPI.CloseClipboard();
 		}
-		public static clip clip_get() {
-        	clip c;
-    		var open = WinAPI.OpenClipboard(IntPtr.Zero);
-			if (!open) {
-    			WinAPI.CloseClipboard();
-				Logging.Log(()=>"[clip] Error can't open clipboard.");
-				return null;
-			}
-			int size = 0, all_size = 0;
-			c = new clip();
-			IntPtr hglob = IntPtr.Zero;//, all;
-			IntPtr glock = IntPtr.Zero;
-			uint format, dib_skip = 0;
-//			all = new IntPtr((uint)Marshal.SizeOf(typeof(uint)));
-			for (format = 0; (format = WinAPI.EnumClipboardFormats(format)) != 0;) {
-				switch (format) {
-					case WinAPI.CF_BITMAP:
-					case WinAPI.CF_ENHMETAFILE:
-					case WinAPI.CF_DSPENHMETAFILE:
-						continue; // unsafe formats for GlobalSize
-				}
-				if (format == WinAPI.CF_TEXT || format == WinAPI.CF_OEMTEXT // calculate only CF_UNICODETEXT instead
-					|| format == dib_skip) // also only one of dib/dibv5 formats should be calculated
-					continue;
-				hglob = WinAPI.GetClipboardData(format);
-				if (hglob == IntPtr.Zero) { Logging.Log(()=>"[clip] hglob Fail: " +format);continue;  } // GetClipboardData() failed: skip this format.
-//				if (format == WinAPI.CF_HDROP) {
-//					System.Diagnostics.Debug.WriteLine("HGLOGADDR:" +hglob.ToInt32());
-//					glock = WinAPI.GlobalLock(hglob);
-//					if (glock != IntPtr.Zero) {
-////						System.Diagnostics.Debug.WriteLine("HGLOGADDR:" +glock.ToInt32() + " " +Marshal.GetLastWin32Error());
-////						int fc = WinAPI.DragQueryFile(glock, 0xFFFFFFFF, null, 0);
-////						System.Diagnostics.Debug.WriteLine("[clip] FC:" + fc);
-////						if (fc != 0) {
-////							size = ((fc - 1) * 2);  // Init; -1 if don't want a newline after last file.
-////							for (uint i = 0; i < fc; ++i) {
-////								var tsize = WinAPI.DragQueryFile(glock, i, null, 0);
-////								Logging.Log(()=>"[clip] File:" + i+ ", size:" +tsize);
-////								size+=tsize;
-////							}
-////						}
-////						else
-////							size = 0;
-//						size = WinAPI.GlobalSize(glock).ToInt32();
-//						if (size != 0) {
-//							byte[] bin = new byte[size];
-//							System.Diagnostics.Debug.WriteLine("[clip] CF_HDROP Marshal copy: size:" + size +", bin-len: " + bin.Length + " glock:" + glock);
-//							Marshal.Copy(glock, bin, 0, Convert.ToInt32(size));
-//							c[format] = bin;
-//						}
-////						fc = WinAPI.DragQueryFile(glock, 0xFFFFFFFF, new System.Text.StringBuilder(""), 0);
-////						System.Diagnostics.Debug.WriteLine("[clip] FC:" + fc);
-////						if (fc != 0) {
-////							size = ((fc - 1) * 2);  // Init; -1 if don't want a newline after last file.
-////							var fnb = new System.Text.StringBuilder(999);
-////							for (uint i = 0; i < fc; ++i) {
-////								var tsize = WinAPI.DragQueryFile(glock, i, fnb, 999);
-////							System.Diagnostics.Debug.WriteLine("[clip] File:" + i+ ", size:" +tsize);
-////								size+=tsize;
-////							}
-////							System.Diagnostics.Debug.WriteLine("[clip] Fnb:" +fnb);
-////						}
-////					}
-//					WinAPI.GlobalUnlock(glock);
-//					continue;
-//				}
-				glock = WinAPI.GlobalLock(hglob);
-				if (glock != IntPtr.Zero) {
-					size = WinAPI.GlobalSize(glock).ToInt32();
-					all_size += size;
-					byte[] bin = new byte[size];
-					Logging.Log(()=>"[clip] Marshal copy: size:" + size +", bin-len: " + bin.Length + " glock:" + glock);
-					Marshal.Copy(glock, bin, 0, (int)size);
-					c[format] = bin;
-				} else { Logging.Log(()=>"[clip] glock Fail: " +format); }
-				WinAPI.GlobalUnlock(glock);
-				Logging.Log(()=>"[clip] hglob:" + hglob + " x fmt: " + format);
-				if (dib_skip == 0) {
-					if (format == WinAPI.CF_DIB)
-						dib_skip = WinAPI.CF_DIBV5;
-					else if (format == WinAPI.CF_DIBV5)
-						dib_skip = WinAPI.CF_DIB;
+
+		static string ReadText(uint format, bool wide) {
+			if (!WinAPI.IsClipboardFormatAvailable(format)) return null;
+			var data = ReadBytes(format);
+			if (data == null) return null;
+			var text = wide ? Encoding.Unicode.GetString(data, 0, data.Length & ~1) : Encoding.Default.GetString(data);
+			int end = text.IndexOf('\0');
+			return end < 0 ? text : text.Substring(0, end);
+		}
+
+		public static string GetText(uint format = WinAPI.CF_UNICODETEXT, bool wide = true) {
+			if (!Open()) return null;
+			try { return ReadText(format, wide); }
+			finally { WinAPI.CloseClipboard(); }
+		}
+
+		// One snapshot per operation. A delayed paste must not overwrite a newer copy.
+		internal sealed class Snapshot : IDisposable {
+			readonly List<KeyValuePair<uint, byte[]>> formats = new List<KeyValuePair<uint, byte[]>>();
+			uint sequence;
+			bool changed;
+
+			internal static Snapshot Capture(bool textOnly) {
+				if (!Open()) return null;
+				try {
+					var snapshot = new Snapshot();
+					bool unicode = WinAPI.IsClipboardFormatAvailable(WinAPI.CF_UNICODETEXT);
+					if (textOnly && unicode) {
+						if (!snapshot.Add(WinAPI.CF_UNICODETEXT)) return null;
+					} else {
+						uint format = 0;
+						while ((format = WinAPI.EnumClipboardFormats(format)) != 0) {
+							// Windows synthesizes the ANSI/OEM and bitmap variants.
+							if (unicode && (format == WinAPI.CF_TEXT || format == WinAPI.CF_OEMTEXT)) continue;
+							if (format == WinAPI.CF_BITMAP && WinAPI.IsClipboardFormatAvailable(WinAPI.CF_DIB)) continue;
+							if (format == WinAPI.CF_DIBV5 && WinAPI.IsClipboardFormatAvailable(WinAPI.CF_DIB)) continue;
+							// GDI objects and private handles cannot be restored by copying bytes.
+							if (format == WinAPI.CF_BITMAP || format == WinAPI.CF_PALETTE ||
+								format == WinAPI.CF_METAFILEPICT || format == WinAPI.CF_ENHMETAFILE ||
+								format == WinAPI.CF_DSPBITMAP || format == WinAPI.CF_DSPMETAFILEPICT ||
+								format == WinAPI.CF_DSPENHMETAFILE || format == WinAPI.CF_OWNERDISPLAY ||
+								(format >= 0x200 && format <= 0x3ff)) return null;
+							if (!snapshot.Add(format)) return null;
+						}
+						if (Marshal.GetLastWin32Error() != 0) return null;
+					}
+					snapshot.sequence = WinAPI.GetClipboardSequenceNumber();
+					return snapshot;
+				} finally {
+					WinAPI.CloseClipboard();
 				}
 			}
-			Logging.Log(()=>"[clip] formats_count:," + c.Count);
-			WinAPI.CloseClipboard();
-			return c;
-    	}
-    }
+
+			bool Add(uint format) {
+				var data = ReadBytes(format);
+				if (data == null) return false;
+				formats.Add(new KeyValuePair<uint, byte[]>(format, data));
+				return true;
+			}
+
+			internal bool Current { get { return sequence == WinAPI.GetClipboardSequenceNumber(); } }
+
+			// A copy that did not change the sequence produced no selection.
+			// There is no need to empty the original clipboard to detect this.
+			internal string ReadCopy() {
+				if (Current) return null;
+				if (!Open()) return null;
+				try {
+					if (Current) return null;
+					changed = true;
+					return ReadText(WinAPI.CF_UNICODETEXT, true);
+				} finally {
+					sequence = WinAPI.GetClipboardSequenceNumber();
+					WinAPI.CloseClipboard();
+				}
+			}
+
+			internal bool SetTemporaryText(string text) {
+				return !String.IsNullOrEmpty(text) && Write(TextData(text), this) && changed;
+			}
+
+			public void Dispose() {
+				if (!changed) return;
+				if (!Write(formats, this)) Logging.Log(() => "Clipboard restore skipped or failed.", 2);
+				changed = false;
+			}
+
+			internal static bool SetText(string text) {
+				return !String.IsNullOrEmpty(text) && Write(TextData(text), null);
+			}
+
+			static List<KeyValuePair<uint, byte[]>> TextData(string text) {
+				return new List<KeyValuePair<uint, byte[]>> {
+					new KeyValuePair<uint, byte[]>(WinAPI.CF_UNICODETEXT, Encoding.Unicode.GetBytes(text + "\0"))
+				};
+			}
+
+			static bool Write(List<KeyValuePair<uint, byte[]>> data, Snapshot snapshot) {
+				// Allocate everything before clearing the clipboard. Once SetClipboardData
+				// succeeds the system owns that handle, even if a later format fails.
+				var handles = new IntPtr[data.Count];
+				try {
+					for (int i = 0; i < data.Count; i++) {
+						byte[] bytes = data[i].Value;
+						var handle = handles[i] = WinAPI.GlobalAlloc(WinAPI.GMEM_MOVEABLE, new UIntPtr((uint)bytes.Length));
+						if (handle == IntPtr.Zero) return false;
+						var pointer = WinAPI.GlobalLock(handle);
+						if (pointer == IntPtr.Zero) return false;
+						try { Marshal.Copy(bytes, 0, pointer, bytes.Length); }
+						finally { WinAPI.GlobalUnlock(handle); }
+					}
+					if (!Open()) return false;
+					bool emptied = false;
+					try {
+						if (snapshot != null && !snapshot.Current) return false;
+						if (!WinAPI.EmptyClipboard()) return false;
+						emptied = true;
+						if (snapshot != null) snapshot.changed = true;
+						bool success = true;
+						for (int i = 0; i < data.Count; i++) {
+							if (WinAPI.SetClipboardData(data[i].Key, handles[i]) == IntPtr.Zero)
+								success = false;
+							else
+								handles[i] = IntPtr.Zero;
+						}
+						return success;
+					} finally {
+						WinAPI.CloseClipboard();
+						// Account for formats Windows synthesizes on close. A new
+						// owner means another application has already replaced our data.
+						if (emptied && snapshot != null) {
+							snapshot.sequence = WinAPI.GetClipboardSequenceNumber();
+							if (WinAPI.GetClipboardOwner() != MMain.MAHOU_HANDLE) snapshot.changed = false;
+						}
+					}
+				} finally {
+					foreach (var handle in handles)
+						if (handle != IntPtr.Zero) WinAPI.GlobalFree(handle);
+				}
+			}
+		}
+	}
 }

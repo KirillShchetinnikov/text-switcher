@@ -732,7 +732,7 @@ namespace Mahou {
 						KMHook.DoSelf(() => {
 							KMHook.ClearModifiers();
 							if (MahouUI.UsePaste) {
-								KMHook.PasteText(CycleCaseBase, "Base");
+								if (!KMHook.PasteText(CycleCaseBase)) return;
 							} else {
 								KInputs.MakeInput(KInputs.AddString(CycleCaseBase));
 							}
@@ -801,10 +801,7 @@ namespace Mahou {
 					MahouUI.hk_result = true;
 				}
 			}
-			if (ACT_Match < 1) 
-				KMHook.RestoreClipBoard();
-			else
-				ACT_Match--;
+			if (ACT_Match > 0) ACT_Match--;
 			if (!mouse) last_CR = pos;
 		}
 		/// <summary>
@@ -4848,11 +4845,6 @@ namespace Mahou {
 					}
 				}
 			} else if (act == "paste") {
-				if (MahouUI.ClipBackOnlyText) {
-					KMHook.lastClipText = NativeClipboard.GetText();
-				} else {
-					KMHook.lastClip = NativeClipboard.clip_get();
-				}
 				var cl = NativeClipboard.GetText();
 				if (string.IsNullOrEmpty(cl)) {
 					cl = NativeClipboard.GetText(WinAPI.CF_HTMLFORMAT, false);
@@ -4865,7 +4857,6 @@ namespace Mahou {
 				} else {
 					KMHook.SendModsUp(15);
 					KMHook.PasteText(cl);
-					KMHook.RestoreClipBoard();
 				}
 			} else if (act == "snipex") {
 				var expr = "";

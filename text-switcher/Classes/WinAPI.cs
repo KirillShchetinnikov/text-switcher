@@ -216,6 +216,7 @@ public static class WinAPI {
 	#region NativeClipboard requirements
 	public const int CF_TEXT = 1;
 	public const int CF_BITMAP = 2;
+	public const int CF_METAFILEPICT = 3;
 	public const int CF_SYLK = 4;
 	public const int CF_DIF = 5;
 	public const int CF_TIFF = 6;
@@ -501,10 +502,12 @@ public static class WinAPI {
     [DllImport("user32.dll", SetLastError=true)]
     public static extern bool OpenClipboard(IntPtr hWndNewOwner);
 	[DllImport("user32.dll")]
-    public static extern IntPtr GetOpenClipboardWindow();
+    public static extern uint GetClipboardSequenceNumber();
+    [DllImport("user32.dll")]
+    public static extern IntPtr GetClipboardOwner();
     [DllImport("user32.dll", SetLastError = true)]
     public static extern bool CloseClipboard();
-    [DllImport("user32.dll")]
+    [DllImport("user32.dll", SetLastError = true)]
     public static extern uint EnumClipboardFormats(uint format);
     [DllImport("user32.dll")]
     public static extern bool IsClipboardFormatAvailable(uint format);
@@ -513,11 +516,11 @@ public static class WinAPI {
     [DllImport("kernel32.dll", SetLastError=true)]
     public static extern IntPtr GlobalFree(IntPtr hMem);
     [DllImport("kernel32.dll", SetLastError=true)]
-    public static extern IntPtr GlobalUnlock(IntPtr hMem);
+    public static extern bool GlobalUnlock(IntPtr hMem);
     [DllImport("kernel32.dll", SetLastError=true)]
     public static extern IntPtr GlobalAlloc(uint uFlags, UIntPtr dwBytes);
     [DllImport("kernel32.dll", SetLastError=true)]
-    public static extern IntPtr GlobalSize(IntPtr hMem);
+    public static extern UIntPtr GlobalSize(IntPtr hMem);
     #endregion
     #region MahouForm requires
     [DllImport("winmm.dll", CharSet = CharSet.Auto)]
