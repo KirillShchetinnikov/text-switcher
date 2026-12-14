@@ -1878,6 +1878,7 @@ namespace Mahou {
 			}
 			Memory.Flush();
 			configs_loading = false;
+			RememberSettings();
 			Logging.Log(()=>"All configurations loaded.");
 		}
 		void CustomSoundsCheck() {

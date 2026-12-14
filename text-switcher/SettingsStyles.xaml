@@ -76,7 +76,7 @@
         <Setter Property="FocusVisualStyle" Value="{StaticResource SettingsFocus}" />
         <Setter Property="Foreground" Value="{DynamicResource Text}" />
         <Setter Property="ContentTemplate" Value="{StaticResource WrappedText}" />
-        <Setter Property="MinHeight" Value="30" />
+        <Setter Property="MinHeight" Value="35" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="CheckBox">
@@ -86,7 +86,7 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <Border x:Name="Track" Grid.Column="1" Width="36" Height="20" VerticalAlignment="Center"
+                            <Border x:Name="Track" Grid.Column="1" Width="38" Height="21" VerticalAlignment="Center"
                                     Margin="9,0,0,0" CornerRadius="10" BorderThickness="1"
                                     Background="{DynamicResource Field}" BorderBrush="{DynamicResource Outline}">
                                 <Ellipse x:Name="Knob" Width="12" Height="12" Margin="3,0"
@@ -335,7 +335,11 @@
                 <ControlTemplate TargetType="ListBoxItem">
                     <Border x:Name="Row" CornerRadius="6" Padding="{TemplateBinding Padding}"
                             Background="Transparent" Margin="2,1">
-                        <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" />
+                        <Grid>
+                            <Border x:Name="Marker" Background="{DynamicResource Accent}" CornerRadius="2" Width="3"
+                                    Margin="-9,0,0,0" Height="17" HorizontalAlignment="Left" Visibility="Collapsed" />
+                            <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" />
+                        </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
@@ -344,6 +348,8 @@
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
                             <Setter TargetName="Row" Property="Background" Value="{DynamicResource Selection}" />
+                            <Setter TargetName="Marker" Property="Visibility" Value="Visible" />
+                            <Setter Property="FontWeight" Value="SemiBold" />
                             <Setter Property="Foreground" Value="{DynamicResource InteractionText}" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
@@ -488,24 +494,24 @@
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="9" />
         <Setter Property="Margin" Value="0,0,0,10" />
-        <Setter Property="Padding" Value="14,10" />
+        <Setter Property="Padding" Value="16,10" />
     </Style>
     <Style x:Key="SettingsExpander" TargetType="Expander">
         <Setter Property="Focusable" Value="False" />
         <Setter Property="Foreground" Value="{DynamicResource Text}" />
-        <Setter Property="HeaderTemplate" Value="{StaticResource WrappedText}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Expander">
                     <StackPanel>
                         <ToggleButton x:Name="HeaderSite" Style="{StaticResource SettingsAction}"
                                       HorizontalContentAlignment="Stretch" Background="Transparent"
-                                      Padding="4,3" BorderThickness="0" FontWeight="SemiBold"
+                                      Padding="4,7" MinHeight="44" BorderThickness="0"
+                                      AutomationProperties.Name="{Binding Path=(AutomationProperties.Name), RelativeSource={RelativeSource TemplatedParent}}"
                                       IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
                             <DockPanel>
-                                <Path x:Name="Arrow" DockPanel.Dock="Left" VerticalAlignment="Center"
-                                      Margin="0,0,10,0" Width="9" Height="9"
-                                      Data="M 2,0 L 7,4.5 L 2,9"
+                                <Path x:Name="Arrow" DockPanel.Dock="Right" VerticalAlignment="Center"
+                                      Margin="14,0,3,0" Width="9" Height="9"
+                                      Data="M 0,2 L 4.5,7 L 9,2"
                                       Stroke="{Binding Path=(TextElement.Foreground), RelativeSource={RelativeSource AncestorType=ContentPresenter}}"
                                       StrokeThickness="1.5" />
                                 <ContentPresenter ContentSource="Header" />
@@ -516,7 +522,7 @@
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsExpanded" Value="True">
                             <Setter TargetName="ExpandSite" Property="Visibility" Value="Visible" />
-                            <Setter TargetName="Arrow" Property="Data" Value="M 0,2 L 4.5,7 L 9,2" />
+                            <Setter TargetName="Arrow" Property="Data" Value="M 0,7 L 4.5,2 L 9,7" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

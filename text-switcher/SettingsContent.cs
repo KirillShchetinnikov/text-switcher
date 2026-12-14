@@ -79,25 +79,30 @@ namespace Mahou {
 		}
 
 		void BuildSettingsContent() {
-			tab_layouts.AddCard("Основные раскладки", "Main layouts",
-				chk_SwitchBetweenLayouts, Field(lbl_LayoutNum1, cbb_MainLayout1),
-				Field(lbl_LayoutNum2, cbb_MainLayout2), chk_OneLayout);
-			tab_layouts.AddExpandableCard("Клавиши для выбора раскладки", "Keys for choosing a layout", chk_SpecificLS,
+			tab_layouts.AddCard(null, null, chk_SwitchBetweenLayouts, LayoutPair(),
+				Hint("Включите переключение между выбранными раскладками, чтобы изменить пару.",
+					"Turn on switching between selected layouts to edit the pair.", () => !chk_SwitchBetweenLayouts.IsOn),
+				chk_OneLayout, Hint("При переходе в другое окно язык ввода останется прежним.", "Keep the input language when switching windows."));
+			tab_layouts.AddHeading("Клавиши и совместимость", "Keys and compatibility");
+			tab_layouts.AddGroup("Клавиши для выбора раскладки", "Keys for choosing a layout", "\uE765", AssignmentSummary, chk_SpecificLS,
+				Hint("Выберите, какие назначения редактировать. Оба набора работают одновременно.",
+					"Choose which assignments to edit. Both sets remain active.", () => chk_SpecificLS.IsOn),
 				Field(lbl_KeysType, cbb_SpecKeysType), BuildLegacyLayoutKeys(),
 				Row(btn_AddSet, btn_SubSet, lbl_SetsCount), DynamicList(pan_KeySets));
-			tab_layouts.AddExpandableCard("Раскладка при удержании клавиши", "Layout while holding a key",
+			tab_layouts.AddGroup("Раскладка при удержании клавиши", "Layout while holding a key", "\uE7C9", HoldSummary,
 				Field(Hlbl_LayoutModifier_1, Htxt_LayoutModifier_1), Field(Hlbl_LayoutModifier_2, Htxt_LayoutModifier_2),
 				Field(Hlbl_LayoutModifier_D, Htxt_LayoutModifier_D), Field(Hlbl_LayoutModifier_S, Htxt_LayoutModifier_S),
 				Field(layoutModifierTargetLabel, Htxt_LayoutModifier_S_LAYOUT),
 				Field(lbl_LCTRLLALTTempLayout, txt_LCTRLLALTTempLayout));
-			tab_layouts.AddExpandableCard("Переназначение клавиш", "Key remapping", chk_RemapCapsLockAsF18,
+			tab_layouts.AddGroup("Переназначение клавиш", "Key remapping", "\uE8AB", ru => chk_RemapCapsLockAsF18.IsOn ? "Caps Lock → F18" : String.IsNullOrWhiteSpace(Htxt_Redefines.Text) ? (ru ? "Нет замен" : "No mappings") : (ru ? "Свои правила" : "Custom rules"), chk_RemapCapsLockAsF18,
 				Hlbl_Redefines, EditorFrame(Htxt_Redefines));
 			LabelFor(Hlbl_Redefines, Htxt_Redefines);
-			tab_layouts.AddExpandableCard("Caps Lock и Scroll Lock", "Caps Lock and Scroll Lock",
+			tab_layouts.AddGroup("Caps Lock и Scroll Lock", "Caps Lock and Scroll Lock", "\uE765", ru => String.Join(" · ", new[] { chk_CapsLockDTimer.IsOn ? "Caps Lock" : "", chk_HighlightScroll.IsOn ? "Scroll Lock" : "" }.Where(x => x != "").DefaultIfEmpty(ru ? "Отключены" : "Off")),
 				chk_CapsLockDTimer, Field(lbl_CapsLockRefreshRate, nud_CapsLockRefreshRate),
 				chk_HighlightScroll, Field(lbl_ScrollLockRefreshRate, nud_ScrollLockRefreshRate));
-			tab_layouts.AddExpandableCard("Совместимость раскладок", "Layout compatibility",
+			tab_layouts.AddGroup("Совместимость раскладок", "Layout compatibility", "\uE90F", CompatibilitySummary,
 				chk_EmulateLS, Field(lbl_EmuType, cbb_EmulateType), chk_qwertz, chk_GetLayoutFromJKL,
+				Hint("В Dev отслеживание через JKL отключено.", "JKL tracking is unavailable in Dev.", () => MMain.IsDevelopment),
 				Row(chk_MCDS_support, lnk_plugin));
 
 			tab_hotkeys.AddCard(null, null, lsb_Hotkeys);
@@ -108,15 +113,24 @@ namespace Mahou {
 				Field(lbl_DoubleHK2ndPressWaitTime, nud_DoubleHK2ndPressWaitTime), chk_BlockHKWithCtrl, chk_RePress);
 
 			tab_manual.AddCard("Выделенный текст", "Selected text",
-				chk_CSLayoutSwitching, chk_CSLayoutSwitchingPlus, chk_OneLayoutWholeWord, chk_ReSelect);
+				chk_CSLayoutSwitching, chk_CSLayoutSwitchingPlus,
+				Hint("Включите смену раскладки при исправлении и отключите определение раскладки по словам.",
+					"Enable layout switching and turn off per-word detection to use character detection.", () => !chk_CSLayoutSwitchingPlus.IsEnabled),
+				chk_OneLayoutWholeWord, chk_ReSelect,
+				Hint("Ниже можно выбрать, после каких действий сохранять выделение.", "Choose which actions keep text selected below."));
 			tab_manual.AddCard("Последнее слово и строка", "Last word and line", chk_AddOneSpace, chk_Add1NL);
 			tab_manual.AddExpandableCard("Смена регистра и повторное выделение", "Change case and reselect",
-				ChoiceGroup(Hlbl_CycleCaseOrder, Htxt_CycleCaseOrder), Hchk_SaveBase, Hchk_CycleCaseReset,
+				ChoiceGroup(Hlbl_CycleCaseOrder, Htxt_CycleCaseOrder), Hchk_SaveBase,
+				Hint("Для восстановления исходного текста включите его запоминание.", "Enable remembering the original text to restore it.",
+					() => Htxt_CycleCaseOrder.Text.ToUpperInvariant().Contains("B") && !Hchk_SaveBase.IsOn),
+				Hchk_CycleCaseReset,
 				ChoiceGroup(Hlbl_ReselectCustoms, Htxt_ReselectCustoms));
 			tab_manual.AddExpandableCard("Вставка и совместимость", "Paste and compatibility",
 				Field(Hlbl_SymbolClear, Htxt_SymbolClear), ToggleField(chk_SelectedTextGetMoreTries, nud_SelectedTextGetTriesCount),
 				ToggleField(chk_UseDelayAfterBackspaces, nud_DelayAfterBackspaces), chk_CSUsePaste,
-				Hchk_ClipBackOnlyText, Hchk_LibrePasteFixCASV, chk_GuessKeyCodeFix, Hchk_cmdbackfix);
+				Hchk_ClipBackOnlyText, Hchk_LibrePasteFixCASV, chk_GuessKeyCodeFix,
+				Hint("Может помочь в виртуальных машинах. Результат зависит от активной раскладки.",
+					"May help in virtual machines. The result depends on the active layout."), Hchk_cmdbackfix);
 
 			var autoSwitchSnippetsAction = Row(autoSwitchSnippetsLink);
 			autoSwitchSnippetsAction.SetBinding(UIElement.VisibilityProperty,
@@ -127,7 +141,9 @@ namespace Mahou {
 			};
 			tab_autoswitch.AddCard("Автоисправление по словарю", "Dictionary-based correction",
 				lbl_AutoSwitchDependsOnSnippets, autoSwitchSnippetsAction,
-				chk_AutoSwitch, chk_AutoSwitchSpaceAfter, chk_AutoSwitchSwitchToGuessLayout, chk_ASUsePaste);
+				chk_AutoSwitch,
+				Hint("Слова проверяются по словарю. Например, ghbdtn → привет.", "Checks words against the dictionary. For example, ghbdtn → привет."),
+				chk_AutoSwitchSpaceAfter, chk_AutoSwitchSwitchToGuessLayout, chk_ASUsePaste);
 			FormatLabel(lbl_AutoSwitchDependsOnSnippets);
 			tab_autoswitch.AddCard("Словарь", "Dictionary", Row(btn_UpdateAutoSwitchDictionary, lbl_AutoSwitchWordsCount),
 				EditorFrame(txt_AutoSwitchDictionary));
@@ -135,9 +151,13 @@ namespace Mahou {
 			tab_autoswitch.AddExpandableCard("Паузы и условия срабатывания", "Pauses and activation rules",
 				Field(Hlbl_ASEndSymbols, Htxt_ASEndSymbols), Field(Hlbl_AutoSwitchHotkey, Htxt_AutoSwitchHotkeyStr),
 				Hchk_ASIgnoreBack, Hchk_ASIgnoreDel, Hchk_ASIgnoreLS, ChoiceGroup(Hlbl_AutoSwitchIngoreRules, Htxt_AutoSwitchIngoreRules),
-				Field(Hlbl_ASIgnoreTimeout, Hnud_ASIgnoreTimeout));
+				Field(Hlbl_ASIgnoreTimeout, Hnud_ASIgnoreTimeout),
+				Hint("Таймер работает при паузе после смены раскладки, если выбраны повторная смена раскладки и таймер.",
+					"The timer requires pausing on layout change and both the next layout change and timeout options."));
 
-			tab_snippets.AddCard("Подстановка текста", "Text expansion", chk_Snippets, chk_SnippetsSpaceAfter,
+			tab_snippets.AddCard("Подстановка текста", "Text expansion", chk_Snippets,
+				Hint("Наберите сокращение и нажмите выбранную клавишу, чтобы вставить заготовленный текст.",
+					"Type an abbreviation and press the expansion key to insert the saved text."), chk_SnippetsSpaceAfter,
 				chk_SnippetsSwitchToGuessLayout, Field(lbl_SnippetExpandKey, cbb_SnippetExpandKeys));
 			tab_snippets.AddCard("Редактор подстановок", "Snippet editor", Row(lnk_SnipOpen, lbl_SnippetsCount),
 				EditorFrame(txt_Snippets));
@@ -170,12 +190,16 @@ namespace Mahou {
 			((FrameworkElement)translationAppearance.Content).SetBinding(UIElement.IsEnabledProperty,
 				new Binding("IsEnabled") { Source = grb_TrConfs });
 
-			tab_excluded.AddCard(null, null, programExclusionEditor);
+			tab_excluded.AddCard(null, null, programExclusionEditor,
+				Hint("«Пауза для всех окон» приостанавливает Text Switcher на всё время работы программы, даже в фоне.",
+					"Pause in all windows stops Text Switcher while the app runs, even in the background."));
 			tab_excluded.AddExpandableCard("Пауза во всех окнах", "Pause for overlays",
 				Field(Hlbl_OverlayExcludedInterval, Hnud_OverlayExcludedInterval));
 
 			tab_persistent.AddCard("Условия переключения", "Switching conditions",
-				chk_OnlyOnWindowChange, chk_ChangeLayoutOnlyOnce);
+				chk_OnlyOnWindowChange, chk_ChangeLayoutOnlyOnce,
+				Hint("Для однократной установки включите смену раскладки при переходе в другое окно.",
+					"Enable switching on window change to apply the layout once per window.", () => !chk_OnlyOnWindowChange.IsOn));
 			tab_persistent.AddCard(null, null, Group(grb_PersistentLayout1, chk_PersistentLayout1Active,
 				persistentLayout1Programs.Editor, Field(lbl_PersistentLayout1Interval, nud_PersistentLayout1Interval)));
 			tab_persistent.AddCard(null, null, Group(grb_PersistentLayout2, chk_PersistentLayout2Active,
@@ -210,7 +234,9 @@ namespace Mahou {
 				showTrayClipboard, showTrayQuickToggle, showTrayEnable,
 				showTrayLayout, showTrayKeepAwake, showTrayRestart);
 
-			tab_sounds.AddCard("Звуковые сигналы", "Sound notifications", chk_EnableSnd);
+			tab_sounds.AddCard("Звуковые сигналы", "Sound notifications", chk_EnableSnd,
+				Hint("Включите звук, чтобы назначить события. Для каждого события можно выбрать только один сигнал.",
+					"Enable sound to assign events. Each event can use only one sound."));
 			tab_sounds.AddExpandableCard("Звук 1", "Sound 1", Group(grb_Sound1, chk_SndAutoSwitch, chk_SndLast, chk_SndSnippets, chk_SndLayoutSwitch,
 				chk_UseCustomSnd, BrowseRow(txt_CustomSound, btn_SelectSnd, btn_SoundTest)));
 			tab_sounds.AddExpandableCard("Звук 2", "Sound 2", Group(grb_Sound2, chk_SndAutoSwitch2, chk_SndLast2, chk_SndSnippets2, chk_SndLayoutSwitch2,
@@ -220,7 +246,8 @@ namespace Mahou {
 
 			lbl_AutoStartArrow.Text = "→";
 			tab_general.AddCard("Запуск", "Startup",
-				Row(chk_AutoStart, lbl_LinkExist, lbl_TaskExist, lbl_AutoStartArrow, cbb_AutostartType));
+				Row(chk_AutoStart, lbl_LinkExist, lbl_TaskExist, lbl_AutoStartArrow, cbb_AutostartType),
+				Hint("В Dev автозапуск отключён.", "Startup is disabled in Dev.", () => MMain.IsDevelopment));
 			AutomationProperties.SetLabeledBy(cbb_AutostartType, chk_AutoStart);
 			tab_general.AddCard("Интерфейс", "Interface", Field(lbl_Language, cbb_Language), Hchk_DARK);
 			tab_general.AddExpandableCard("Файлы и история ввода", "Files and input history",
@@ -233,6 +260,7 @@ namespace Mahou {
 			BuildSleepSettings();
 
 			tab_updates.AddCard("Обновления", "Updates", chk_StartupUpdatesCheck, Row(btn_CheckForUpdates),
+				Hint("Обновление доступно только в стабильной версии.", "Updates are available in the stable version only.", () => MMain.IsDevelopment),
 				Group(grb_MahouReleaseTitle, EditorFrame(txt_UpdateDetails)),
 				Group(grb_DownloadUpdate, Row(btn_DownloadUpdate), prb_UpdateDownloadProgress));
 			tab_updates.AddExpandableCard("Прокси", "Proxy", Group(grb_ProxyConfig, Field(lbl_ProxyServerPort, txt_ProxyServerPort),

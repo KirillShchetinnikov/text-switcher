@@ -46,6 +46,7 @@ namespace Mahou {
 		}
 
 		internal void AddCard(string russianTitle, string englishTitle, params FrameworkElement[] rows) {
+			expandableGroup = null;
 			var content = new StackPanel();
 			if (englishTitle != null) {
 				var heading = new TextBlock { FontSize = 15, FontWeight = FontWeights.SemiBold,
@@ -57,14 +58,73 @@ namespace Mahou {
 			AddCardBorder(content);
 		}
 
+		StackPanel expandableGroup;
+		readonly List<Action> summaries = new List<Action>();
+		bool russian;
+
+		internal void AddHeading(string ru, string en) {
+			var label = new TextBlock { FontSize = 15, FontWeight = FontWeights.SemiBold,
+				TextWrapping = TextWrapping.Wrap, Margin = new Thickness(1, 6, 0, 9) };
+			captions.Add(local => label.Text = local ? ru : en);
+			Cards.Children.Add(label);
+			expandableGroup = null;
+		}
+
 		internal Expander AddExpandableCard(string russianTitle, string englishTitle, params FrameworkElement[] rows) {
-			var content = new StackPanel { Margin = new Thickness(0, 6, 0, 0) };
+			return AddGroup(russianTitle, englishTitle, "\uE713", null, rows);
+		}
+
+		internal Expander AddGroup(string ru, string en, string glyph, Func<bool, string> state, params FrameworkElement[] rows) {
+			if (expandableGroup == null) {
+				expandableGroup = new StackPanel();
+				AddCardBorder(expandableGroup);
+			} else {
+				var divider = new Border { Height = 1 };
+				divider.SetResourceReference(Border.BackgroundProperty, "Border");
+				expandableGroup.Children.Add(divider);
+			}
+			var content = new StackPanel { Margin = new Thickness(4, 4, 4, 12) };
 			foreach (var row in rows) content.Children.Add(row);
-			var expander = new Expander { Content = content };
+			var heading = new DockPanel();
+			var icon = new TextBlock { FontFamily = new FontFamily("Segoe MDL2 Assets"), FontSize = 16,
+				Text = glyph, Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center };
+			icon.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
+			heading.Children.Add(icon);
+			var status = new TextBlock { Margin = new Thickness(10, 0, 0, 0), TextWrapping = TextWrapping.Wrap,
+				MaxWidth = 165, VerticalAlignment = VerticalAlignment.Center, FontSize = 12 };
+			status.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
+			DockPanel.SetDock(status, Dock.Right);
+			heading.Children.Add(status);
+			var title = new TextBlock { TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
+			heading.Children.Add(title);
+			var expander = new Expander { Content = content, Header = heading };
 			expander.SetResourceReference(StyleProperty, "SettingsExpander");
-			captions.Add(ru => expander.Header = ru ? russianTitle : englishTitle);
-			AddCardBorder(expander);
+			captions.Add(local => {
+				title.Text = local ? ru : en;
+				AutomationProperties.SetName(expander, title.Text);
+			});
+			summaries.Add(() => {
+				var info = state == null ? "" : state(russian);
+				if (state == null) {
+					int total = 0, active = 0;
+					foreach (var row in rows) {
+						var option = row as SettingsToggle;
+						if (option == null) continue;
+						total++;
+						if (option.IsOn) active++;
+					}
+					if (total != 0) info = (russian ? "Включено " : "Enabled ") + active + " / " + total;
+				}
+				status.Text = info;
+				status.Visibility = String.IsNullOrEmpty(info) ? Visibility.Collapsed : Visibility.Visible;
+				AutomationProperties.SetHelpText(expander, info);
+			});
+			expandableGroup.Children.Add(expander);
 			return expander;
+		}
+
+		internal void RefreshSummaries() {
+			foreach (var update in summaries) update();
 		}
 
 		void AddCardBorder(UIElement content) {
@@ -74,9 +134,11 @@ namespace Mahou {
 		}
 
 		internal void Translate(bool russian) {
+			this.russian = russian;
 			Text = russian ? russianTitle : englishTitle;
 			foreach (var setCaption in captions) setCaption(russian);
 			AutomationProperties.SetName(this, Text);
+			RefreshSummaries();
 		}
 	}
 

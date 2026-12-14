@@ -97,7 +97,7 @@ namespace Mahou {
 			BuildSettingsContent();
 
 			var layout = new Grid();
-			layout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(224) });
+			layout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(248) });
 			layout.ColumnDefinitions.Add(new ColumnDefinition());
 			layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 			layout.RowDefinitions.Add(new RowDefinition());
@@ -118,9 +118,9 @@ namespace Mahou {
 				var row = new DockPanel();
 				row.Children.Add(glyph);
 				row.Children.Add(title);
-				settingsSections.Items.Add(new ListBoxItem { Content = row });
+				settingsSections.Items.Add(new ListBoxItem { Content = row, MinHeight = 42 });
 			}
-			settingsHeading = new TextBlock { FontSize = 15, FontWeight = FontWeights.SemiBold,
+			settingsHeading = new TextBlock { FontSize = 19, FontWeight = FontWeights.SemiBold,
 				Margin = new Thickness(20, 20, 12, 8) };
 			var navigation = new DockPanel();
 			DockPanel.SetDock(settingsHeading, System.Windows.Controls.Dock.Top);
@@ -131,7 +131,7 @@ namespace Mahou {
 			sidebar.SetResourceReference(Border.BorderBrushProperty, "Border");
 			Grid.SetRowSpan(sidebar, 3);
 			layout.Children.Add(sidebar);
-			sectionTitle = new TextBlock { FontSize = 24, FontWeight = FontWeights.SemiBold,
+			sectionTitle = new TextBlock { FontSize = 25, FontWeight = FontWeights.SemiBold,
 				TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 5) };
 			AutomationProperties.SetAutomationId(sectionTitle, "SettingsSectionTitle");
 			settingsSubsections = new ListBox { ItemTemplate = null };
@@ -155,7 +155,11 @@ namespace Mahou {
 				button.Margin = new Thickness(8, 0, 0, 0);
 				actions.Children.Add(button);
 			}
-			var footer = new Border { Child = actions, Padding = new Thickness(16, 11, 20, 11),
+			var footerContent = new DockPanel();
+			DockPanel.SetDock(actions, System.Windows.Controls.Dock.Right);
+			footerContent.Children.Add(actions);
+			footerContent.Children.Add(pendingNotice);
+			var footer = new Border { Child = footerContent, Padding = new Thickness(16, 11, 20, 11),
 				BorderThickness = new Thickness(0, 1, 0, 0) };
 			footer.SetResourceReference(Border.BorderBrushProperty, "Border");
 			Grid.SetColumn(footer, 1);
@@ -188,6 +192,7 @@ namespace Mahou {
 			RefreshContentHeadings();
 			settingsSections.SelectedIndex = 0;
 			ApplySettingsColors();
+			ObserveSettings();
 		}
 
 		SettingsPage CurrentSettingsPage {
@@ -228,6 +233,7 @@ namespace Mahou {
 				sectionTitle.Text = settingsNavigation[settingsSections.SelectedIndex].Title(russian);
 			RefreshGoogleDriveControls();
 			RefreshSambaControls();
+			RefreshPresentation();
 			RefreshArchiveControls();
 		}
 
