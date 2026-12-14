@@ -286,6 +286,7 @@ namespace Mahou {
 				settingsWindow.Activate();
 				WinAPI.SetForegroundWindow(SettingsHandle);
 			} else {
+				settingsQuery.Clear();
 				settingsWindow.Hide();
 				ScheduleSettingsSync();
 			}

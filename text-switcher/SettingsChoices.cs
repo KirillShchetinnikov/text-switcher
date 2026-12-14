@@ -65,7 +65,8 @@ namespace Mahou {
 				};
 				row.Children.Add(check);
 				Children.Add(row);
-				if (index == focus) check.Loaded += (_, __) => check.Focus();
+				if (index == focus) check.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input,
+					new Action(() => { if (check.IsVisible && !IsKeyboardFocusWithin) check.Focus(); }));
 			}
 		}
 

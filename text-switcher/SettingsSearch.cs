@@ -88,6 +88,24 @@ namespace Mahou {
 			if (row != null) ((Action)row.Tag)();
 		}
 
+		string SearchAliases(SettingsPage page) {
+			if (page == tab_snippets) return "сниппеты снипеты snippets";
+			if (page == tab_autoswitch) return "автозамена автоматически auto switch";
+			if (page == tab_manual) return "вручную конвертация выделения convert selection";
+			if (page == tab_sleep) return "режим сна удержание сна sleep";
+			if (page == tab_general) return "приложение основные автозагрузка оформление theme startup";
+			if (page == tab_persistent) return "постоянная раскладка persistent layout";
+			if (page == tab_indicators) return "на экране каретка вид appearance caret";
+			if (page == tab_excluded) return "исключённые приложения оверлей excluded overlay";
+			if (page == tab_backup) return "автобэкап бэкап backup";
+			if (page == tab_hotkeys) return "хоткеи hotkeys shortcuts";
+			return "";
+		}
+
+		static string SearchTerm(string value) {
+			return value.ToLowerInvariant().Replace('ё', 'е');
+		}
+
 		void SearchSettings() {
 			string query = settingsQuery.Text.Trim();
 			searchResults.Items.Clear();
@@ -96,16 +114,23 @@ namespace Mahou {
 			settingsPageHost.Visibility = query.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
 			if (query.Length == 0) return;
 			bool ru = MMain.Lang == Languages.Russian;
-			string[] words = query.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+			string[] words = SearchTerm(query).Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
 			foreach (var section in settingsNavigation)
 			foreach (var page in section.Pages) {
 				string path = section.Title(ru) + (section.Pages.Length == 1 ? "" : " → " + page.Text);
-				AddSearchHit(words, path, "", "", page, page, -1);
-				if (page == tab_hotkeys)
+				AddSearchHit(words, path, "", SearchAliases(page), page, page, -1);
+				if (page == tab_hotkeys && shortcutNames != null)
 					for (int i = 0; i < shortcutNames.Length; i++)
 						AddSearchHit(words, shortcutNames[i], path, AutomationProperties.GetHelpText((ListBoxItem)lsb_Hotkeys.Items[i]), page, lsb_Hotkeys, i);
 				foreach (var element in SettingsElements(page.Cards)) {
 					// Only index captions and explanations, never editable values or profile paths.
+					var choices = element as SettingsChoices;
+					if (choices != null) {
+						foreach (var row in choices.Children.OfType<DockPanel>())
+							foreach (var check in row.Children.OfType<CheckBox>())
+								AddSearchHit(words, check.Content as string, path, "", page, check, -1);
+						continue;
+					}
 					string name = null;
 					var block = element as TextBlock;
 					var button = element as Button;
@@ -116,7 +141,7 @@ namespace Mahou {
 					else if (button != null && !(button is SettingsLink)) name = button.Content as string;
 					else if (block != null && (block.Tag as string == "SearchLabel" || block.Tag as string == "Description"))
 						name = block.Text;
-					if (String.IsNullOrWhiteSpace(name)) continue;
+					if (String.IsNullOrWhiteSpace(name) || element.Visibility == Visibility.Collapsed) continue;
 					var description = AutomationProperties.GetHelpText(element);
 					AddSearchHit(words, name, path, description, page, element, -1);
 				}
@@ -132,7 +157,9 @@ namespace Mahou {
 		}
 
 		void AddSearchHit(string[] words, string title, string path, string help, SettingsPage page, FrameworkElement target, int shortcut) {
-			if (!words.All(w => (title + " " + help).IndexOf(w, StringComparison.CurrentCultureIgnoreCase) >= 0)) return;
+			string searchable = SearchTerm(title + " " + help);
+			if (!words.All(w => searchable.Contains(w)) &&
+				(shortcut < 0 || !NormalizedShortcut(help).Contains(NormalizedShortcut(String.Join(" ", words))))) return;
 			var label = new TextBlock { Text = title, TextWrapping = TextWrapping.Wrap };
 			var column = new StackPanel();
 			column.Children.Add(label);
@@ -141,7 +168,7 @@ namespace Mahou {
 				detail.Text = path;
 				column.Children.Add(detail);
 			}
-			var row = new ListBoxItem { Content = column };
+			var row = new ListBoxItem { Content = column, Padding = new Thickness(10, 7, 10, 7) };
 			AutomationProperties.SetName(row, title + " " + path);
 			row.Tag = new Action(() => {
 				settingsQuery.Clear();
@@ -159,6 +186,12 @@ namespace Mahou {
 				settingsWindow.Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() => {
 					if (target == page) { page.ScrollToTop(); page.Focus(); return; }
 					if (shortcut >= 0) lsb_Hotkeys.ScrollIntoView(lsb_Hotkeys.SelectedItem);
+					if (target is Expander) {
+						var group = (Expander)target;
+						group.ApplyTemplate();
+						var header = group.Template.FindName("HeaderSite", group) as Control;
+						if (header != null) { header.Focus(); header.BringIntoView(); return; }
+					}
 					if (target.Focusable && target.IsEnabled) target.Focus();
 					else {
 						var parent = target.Parent as FrameworkElement;

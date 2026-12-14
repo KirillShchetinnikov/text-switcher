@@ -35,6 +35,8 @@ namespace Mahou {
 			var change = new SettingsButton { Margin = new Thickness(0, 10, 0, 6) };
 			change.SetBinding(UIElement.IsEnabledProperty, new Binding("IsEnabled") { Source = txt_Hotkey });
 			change.Click += (_, __) => txt_Hotkey.Focus();
+			// A modifier key alone temporarily clears the chord while capturing a new one.
+			txt_Hotkey.GotKeyboardFocus += (_, __) => shortcutQuery.Clear();
 			shortcutConflict.SetResourceReference(TextBlock.ForegroundProperty, "Warning");
 			FormatLabel(lbl_HotkeyHelp);
 			var capture = new Grid();

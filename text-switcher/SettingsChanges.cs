@@ -91,6 +91,8 @@ namespace Mahou {
 
 		void RememberSettings() {
 			if (settingsWindow == null) return;
+			settingsQuery.Clear();
+			shortcutQuery.Clear();
 			savedSettings = SettingsValues().ToArray();
 			passwordEdited = false;
 			pendingNotice.Text = "";
