@@ -8,6 +8,8 @@ using System.Windows.Forms;
 namespace Mahou {
 	public partial class MahouUI {
 		ReleaseUpdate.Release availableRelease;
+		readonly UpdateStatus releaseCheckStatus = new UpdateStatus();
+		readonly UpdateStatus releaseDownloadStatus = new UpdateStatus();
 		bool updateBusy;
 
 		internal void ScheduleStartupUpdateCheck() {
@@ -27,8 +29,12 @@ namespace Mahou {
 		async Task CheckForRelease(bool atStartup) {
 			updateBusy = true;
 			btn_CheckForUpdates.IsEnabled = false;
-			btn_CheckForUpdates.Text = MMain.Lang[Languages.Element.Checking];
-			grb_DownloadUpdate.IsEnabled = false;
+			availableRelease = null;
+			RefreshReleaseDownloadButton();
+			releaseDownloadStatus.Finish("");
+			releaseCheckStatus.Start(UpdateStep.CheckRelease);
+			txt_UpdateDetails.Text = "";
+			grb_MahouReleaseTitle.Header = MMain.Lang[Languages.Element.tab_Updates];
 			try {
 				var proxy = GetUpdateProxy();
 				var version = Assembly.GetExecutingAssembly().GetName().Version;
@@ -38,21 +44,21 @@ namespace Mahou {
 				var lang = MMain.Lang;
 				grb_MahouReleaseTitle.Header = availableRelease == null ? lang[Languages.Element.tab_Updates] : availableRelease.Title;
 				txt_UpdateDetails.Text = availableRelease == null ? lang[Languages.Element.YouHaveLatest] : availableRelease.Notes;
-				RefreshReleaseDownloadButton();
 				if (atStartup && availableRelease != null)
 					NotifyNewRelease(availableRelease.Version);
 			} catch (Exception e) {
 				availableRelease = null;
 				Logging.Log(() => "Release check failed: " + e.Message, 1);
-				if (!atStartup && !IsDisposed) {
+				if (!IsDisposed) {
 					grb_MahouReleaseTitle.Header = MMain.Lang[Languages.Element.Error];
 					txt_UpdateDetails.Text = MMain.Lang[Languages.Element.UpdateCheckFailed] + "\r\n" + e.Message;
 				}
 			} finally {
 				updateBusy = false;
 				if (!IsDisposed) {
+					releaseCheckStatus.Finish("");
 					btn_CheckForUpdates.IsEnabled = true;
-					btn_CheckForUpdates.Text = MMain.Lang[Languages.Element.CheckForUpdates];
+					RefreshReleaseDownloadButton();
 				}
 			}
 		}
@@ -85,6 +91,7 @@ namespace Mahou {
 			btn_DownloadUpdate.Text = availableRelease == null ? MMain.Lang[Languages.Element.DownloadUpdate] :
 				String.Format(caption, availableRelease.Version);
 			grb_DownloadUpdate.IsEnabled = availableRelease != null;
+			btn_DownloadUpdate.IsEnabled = !updateBusy && !MMain.IsDevelopment;
 		}
 
 		async void Btn_CheckForUpdatesClick(object sender, EventArgs e) {
@@ -108,7 +115,7 @@ namespace Mahou {
 
 			updateBusy = true;
 			btn_CheckForUpdates.IsEnabled = btn_DownloadUpdate.IsEnabled = false;
-			btn_DownloadUpdate.Text = MMain.Lang[Languages.Element.DownloadUpdate] + "...";
+			releaseDownloadStatus.Finish("");
 			var release = availableRelease;
 			string stage = null;
 			bool installerStarted = false;
@@ -118,29 +125,29 @@ namespace Mahou {
 				var executable = Application.ExecutablePath;
 				var arguments = MMain.StartupArguments;
 				var russian = MMain.Lang == Languages.Russian;
-				var progress = new Progress<int>(value => {
-					if (!IsDisposed && updateBusy)
-						prb_UpdateDownloadProgress.Value = value;
-				});
+				var progress = releaseDownloadStatus.Start(UpdateStep.Connect);
+				releaseDownloadStatus.BringIntoView();
 				stage = await Task.Run(() => ReleaseUpdate.Prepare(release, proxy, executable, arguments, russian, progress));
 				// The user may have continued editing while the download was in progress.
-				if (IsDisposed || !SaveChangesBeforeUpdate() || !MMain.MyConfs.WriteToDisk(true)) return;
-				prb_UpdateDownloadProgress.Value = 100;
+				if (IsDisposed) return;
+				if (!SaveChangesBeforeUpdate() || !MMain.MyConfs.WriteToDisk(true)) {
+					releaseDownloadStatus.Finish(SyncText("Установка отменена.", "Installation cancelled."));
+					return;
+				}
+				releaseDownloadStatus.Start(UpdateStep.StartInstaller);
 				ReleaseUpdate.StartInstaller(stage);
 				installerStarted = true;
 			} catch (Exception error) {
 				Logging.Log(() => "Update preparation failed: " + error.Message, 1);
 				if (!IsDisposed)
-					MessageBox.Show(SettingsOwner, MMain.Lang[Languages.Element.UpdateDownloadFailed] + "\r\n\r\n" + error.Message,
-						MMain.Lang[Languages.Element.Error], MessageBoxButtons.OK, MessageBoxIcon.Error);
+					releaseDownloadStatus.Finish(MMain.Lang[Languages.Element.UpdateDownloadFailed] + " " + error.Message, true);
 				return;
 			} finally {
 				if (!installerStarted) {
-					if (stage != null) ReleaseUpdate.Cleanup(stage);
+					if (stage != null) System.Threading.ThreadPool.QueueUserWorkItem(_ => ReleaseUpdate.Cleanup(stage));
 					updateBusy = false;
 					if (!IsDisposed) {
-						prb_UpdateDownloadProgress.Value = 0;
-						btn_CheckForUpdates.IsEnabled = btn_DownloadUpdate.IsEnabled = true;
+						btn_CheckForUpdates.IsEnabled = true;
 						RefreshReleaseDownloadButton();
 					}
 				}

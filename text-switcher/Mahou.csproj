@@ -219,6 +219,7 @@
     <Compile Include="SettingsFields.cs" />
     <Page Include="SettingsStyles.xaml" />
     <Compile Include="ProgramExclusionSettings.cs" />
+    <Compile Include="UpdateProgress.cs" />
     <Compile Include="UpdateSettings.cs" />
     <Compile Include="MahouUI.cs">
       <SubType>Form</SubType>

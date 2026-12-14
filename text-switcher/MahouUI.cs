@@ -4432,6 +4432,8 @@ namespace Mahou {
 			#endregion
 			#region Updtaes
 			btn_CheckForUpdates.Text = MMain.Lang[Languages.Element.CheckForUpdates];
+			releaseCheckStatus.RefreshLanguage();
+			releaseDownloadStatus.RefreshLanguage();
 			RefreshReleaseDownloadButton();
 			grb_DownloadUpdate.Header = MMain.Lang[Languages.Element.DownloadUpdate];
 			grb_ProxyConfig.Header = MMain.Lang[Languages.Element.ProxyConfig];

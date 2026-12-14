@@ -138,38 +138,25 @@ namespace Mahou {
 		}
 
 		internal static string Prepare(Release release, IWebProxy proxy, string executable, string[] arguments,
-		                               bool russian, IProgress<int> progress) {
+		                               bool russian, IProgress<UpdateProgress> progress) {
 			var path = Path.Combine(Path.GetDirectoryName(executable), StagePrefix + Guid.NewGuid().ToString("N"));
 			Directory.CreateDirectory(path);
 			try {
 				var package = Path.Combine(path, PackageName);
 				using (var response = Request(release.Url, proxy).GetResponse())
 				using (var source = response.GetResponseStream())
-				using (var destination = File.Create(package)) {
-					var buffer = new byte[65536];
-					long total = 0;
-					int percent = 0;
-					int read;
-					while ((read = source.Read(buffer, 0, buffer.Length)) != 0) {
-						total += read;
-						if (total > release.Size)
-							throw new InvalidDataException("The downloaded file exceeds its expected size.");
-						destination.Write(buffer, 0, read);
-						var nextPercent = (int)(95 * total / release.Size);
-						if (progress != null && nextPercent != percent)
-							progress.Report(nextPercent);
-						percent = nextPercent;
-					}
-					if (total != release.Size)
-						throw new InvalidDataException("Incomplete download.");
-				}
+				using (var destination = File.Create(package))
+					UpdateProgress.CopyDownload(source, destination, release.Size, MaxPackageSize, progress);
+				progress.Report(new UpdateProgress(UpdateStep.Checksum));
 				using (var input = File.OpenRead(package))
 				using (var sha256 = SHA256.Create()) {
 					var hash = BitConverter.ToString(sha256.ComputeHash(input)).Replace("-", "");
 					if (!String.Equals(hash, release.Digest, StringComparison.OrdinalIgnoreCase))
 						throw new InvalidDataException("The update checksum did not match.");
 				}
+				progress.Report(new UpdateProgress(UpdateStep.Extract));
 				ExtractPackage(package, path, release.Version);
+				progress.Report(new UpdateProgress(UpdateStep.Prepare));
 				File.Delete(package);
 
 				File.Copy(executable, Path.Combine(path, "Updater.exe"));

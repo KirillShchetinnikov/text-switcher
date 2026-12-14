@@ -78,7 +78,6 @@ namespace Mahou {
 		private SettingsToggle chk_WinInHotKey;
 		private ListBox lsb_Hotkeys;
 		private GroupBox grb_DownloadUpdate;
-		private ProgressBar prb_UpdateDownloadProgress;
 		private SettingsButton btn_DownloadUpdate;
 		private GroupBox grb_ProxyConfig;
 		private PasswordBox txt_ProxyPassword;
@@ -440,7 +439,6 @@ namespace Mahou {
 			lsb_Hotkeys = new ListBox() { Height = 226 };
 			SettingsControls.AddItems(lsb_Hotkeys, new[] { "Toggle settings window", "Convert last word", "Convert selected text", "Convert last line", "Convert specific last words count", "Toggle symbol ignore mode", "Selected text words to Title Case", "Selected text words to RanDoM cASe", "Selected text words to sWAP cASE", "Selected text transliteration", "Exit Text Switcher" });
 			grb_DownloadUpdate = new GroupBox() { Header = "Download update", IsEnabled = false };
-			prb_UpdateDownloadProgress = new ProgressBar() { Height = 8 };
 			btn_DownloadUpdate = new SettingsButton() { Text = "Download update" };
 			grb_ProxyConfig = new GroupBox() { Header = "Proxy configuration" };
 			txt_ProxyPassword = new PasswordBox() { PasswordChar = '~', Width = 224 };

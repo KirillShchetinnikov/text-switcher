@@ -297,10 +297,10 @@ namespace Mahou {
 
 			BuildSleepSettings();
 
-			tab_updates.AddCard("Обновления", "Updates", chk_StartupUpdatesCheck, Row(btn_CheckForUpdates),
+			tab_updates.AddCard("Обновления", "Updates", chk_StartupUpdatesCheck, Row(btn_CheckForUpdates), releaseCheckStatus,
 				Hint("Обновление доступно только в стабильной версии.", "Updates are available in the stable version only.", () => MMain.IsDevelopment),
 				Group(grb_MahouReleaseTitle, EditorFrame(txt_UpdateDetails)),
-				Group(grb_DownloadUpdate, Row(btn_DownloadUpdate), prb_UpdateDownloadProgress));
+				Group(grb_DownloadUpdate, Row(btn_DownloadUpdate), releaseDownloadStatus));
 			tab_updates.AddGroup("Прокси", "Proxy", "\uE774",
 				ru => String.IsNullOrWhiteSpace(txt_ProxyServerPort.Text) ? (ru ? "Не задан" : "Not set") : (ru ? "Задан" : "Configured"), Group(grb_ProxyConfig, Field(lbl_ProxyServerPort, txt_ProxyServerPort),
 				Field(lbl_ProxyLogin, txt_ProxyLogin), Field(lbl_ProxyPassword, txt_ProxyPassword)));
