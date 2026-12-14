@@ -71,10 +71,6 @@ namespace Mahou {
 			expandableGroup = null;
 		}
 
-		internal Expander AddExpandableCard(string russianTitle, string englishTitle, params FrameworkElement[] rows) {
-			return AddGroup(russianTitle, englishTitle, "\uE713", null, rows);
-		}
-
 		internal Expander AddGroup(string ru, string en, string glyph, Func<bool, string> state, params FrameworkElement[] rows) {
 			if (expandableGroup == null) {
 				expandableGroup = new StackPanel();

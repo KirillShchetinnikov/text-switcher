@@ -6,6 +6,7 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Data;
 
 namespace Mahou {
 	public partial class MahouUI {
@@ -52,14 +53,40 @@ namespace Mahou {
 			return grid;
 		}
 
+		// The stored value includes the Windows layout ID. Keep it available for ambiguous names.
+		sealed class LayoutLabel : IValueConverter {
+			public object Convert(object value, Type targetType, object parameter, CultureInfo culture) {
+				var raw = value as string;
+				if (String.IsNullOrEmpty(raw)) return "";
+				int index = MMain.lcnmid.IndexOf(raw);
+				if (index < 0 || index >= MMain.locales.Length) return raw;
+				string name = MMain.locales[index].Lang;
+				return MMain.locales.Count(x => x.Lang == name) > 1 ? raw : name;
+			}
+
+			public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) {
+				return Binding.DoNothing;
+			}
+		}
+
+		static void FormatLayoutName(ComboBox picker) {
+			var name = new FrameworkElementFactory(typeof(TextBlock));
+			name.SetBinding(TextBlock.TextProperty, new Binding { Converter = new LayoutLabel() });
+			name.SetBinding(FrameworkElement.ToolTipProperty, new Binding());
+			name.SetValue(TextBlock.TextWrappingProperty, TextWrapping.Wrap);
+			picker.ItemTemplate = new DataTemplate { VisualTree = name };
+		}
+
 		void AddLayoutPicker(Grid grid, int column, TextBlock label, ComboBox picker) {
 			var panel = new StackPanel();
 			Grid.SetColumn(panel, column);
 			grid.Children.Add(panel);
 			LabelFor(label, picker);
+			label.Tag = "SearchLabel";
 			label.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
 			label.Margin = new Thickness(0, 0, 0, 6);
 			panel.Children.Add(label);
+			FormatLayoutName(picker);
 			picker.Width = Double.NaN;
 			picker.MinHeight = 38;
 			var row = new DockPanel();
@@ -82,6 +109,19 @@ namespace Mahou {
 				code.Text = shortName;
 				badge.Visibility = shortName.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
 			});
+		}
+
+		static Func<bool, string> Duration(SettingsNumber field) {
+			return ru => field.Value + (ru ? " мс" : " ms");
+		}
+
+		static Func<bool, string> EnabledSummary(SettingsToggle toggle) {
+			return ru => toggle.IsOn ? (ru ? "Включено" : "On") : (ru ? "Отключено" : "Off");
+		}
+
+		Func<bool, string> SoundSummary(params SettingsToggle[] events) {
+			return ru => !chk_EnableSnd.IsOn ? (ru ? "Звук выключен" : "Sound off") :
+				(ru ? "Событий " : "Events ") + events.Count(toggle => toggle.IsOn);
 		}
 
 		string AssignmentSummary(bool ru) {

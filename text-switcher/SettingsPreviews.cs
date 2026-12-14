@@ -115,8 +115,8 @@ namespace Mahou {
 			if (border == null) return;
 			dc.PushClip(new RectangleGeometry(new Rect(border.TranslatePoint(new System.Windows.Point(), this),
 				new Size(border.ViewportWidth, border.ViewportHeight))));
-			var warning = (Brush)FindResource("Warning");
-			var accent = (Brush)FindResource("Accent");
+			var warning = TryFindResource("Warning") as Brush ?? SystemColors.WindowTextBrush;
+			var accent = TryFindResource("Accent") as Brush ?? SystemColors.HighlightBrush;
 			for (int line = first; line <= last && line < editor.LineCount; line++) {
 				int start = editor.GetCharacterIndexFromLineIndex(line);
 				if (start < 0) continue;

@@ -103,10 +103,12 @@ namespace Mahou {
 			tab_layouts.AddGroup("Совместимость раскладок", "Layout compatibility", "\uE90F", CompatibilitySummary,
 				chk_EmulateLS, Field(lbl_EmuType, cbb_EmulateType), chk_qwertz, chk_GetLayoutFromJKL,
 				Hint("В Dev отслеживание через JKL отключено.", "JKL tracking is unavailable in Dev.", () => MMain.IsDevelopment),
-				Row(chk_MCDS_support, lnk_plugin));
+				Row(chk_MCDS_support, lnk_plugin),
+				Hint("Поддержка MCDS недоступна в этой версии.", "MCDS support is unavailable in this version.", () => !chk_MCDS_support.IsEnabled));
 
 			BuildShortcutEditor();
-			tab_hotkeys.AddExpandableCard("Двойное нажатие и модификаторы", "Double press and modifiers",
+			tab_hotkeys.AddGroup("Двойное нажатие и модификаторы", "Double press and modifiers", "\uE823",
+				Duration(nud_DoubleHK2ndPressWaitTime),
 				Field(lbl_DoubleHK2ndPressWaitTime, nud_DoubleHK2ndPressWaitTime), chk_BlockHKWithCtrl, chk_RePress);
 
 			tab_manual.AddCard("Выделенный текст", "Selected text",
@@ -116,13 +118,15 @@ namespace Mahou {
 				chk_OneLayoutWholeWord, chk_ReSelect,
 				Hint("Ниже можно выбрать, после каких действий сохранять выделение.", "Choose which actions keep text selected below."));
 			tab_manual.AddCard("Последнее слово и строка", "Last word and line", chk_AddOneSpace, chk_Add1NL);
-			tab_manual.AddExpandableCard("Смена регистра и повторное выделение", "Change case and reselect",
+			tab_manual.AddGroup("Смена регистра и повторное выделение", "Change case and reselect", "\uE8D2",
+				ru => (ru ? "Шагов " : "Steps ") + Htxt_CycleCaseOrder.Text.Length,
 				ChoiceGroup(Hlbl_CycleCaseOrder, Htxt_CycleCaseOrder), Hchk_SaveBase,
 				Hint("Для восстановления исходного текста включите его запоминание.", "Enable remembering the original text to restore it.",
 					() => Htxt_CycleCaseOrder.Text.ToUpperInvariant().Contains("B") && !Hchk_SaveBase.IsOn),
 				Hchk_CycleCaseReset,
 				ChoiceGroup(Hlbl_ReselectCustoms, Htxt_ReselectCustoms));
-			tab_manual.AddExpandableCard("Вставка и совместимость", "Paste and compatibility",
+			tab_manual.AddGroup("Вставка и совместимость", "Paste and compatibility", "\uE77F",
+				ru => chk_CSUsePaste.IsOn ? (ru ? "Буфер обмена" : "Clipboard") : (ru ? "Ввод текста" : "Typing"),
 				Field(Hlbl_SymbolClear, Htxt_SymbolClear), ToggleField(chk_SelectedTextGetMoreTries, nud_SelectedTextGetTriesCount),
 				ToggleField(chk_UseDelayAfterBackspaces, nud_DelayAfterBackspaces), chk_CSUsePaste,
 				Hchk_ClipBackOnlyText, Hchk_LibrePasteFixCASV, chk_GuessKeyCodeFix,
@@ -145,7 +149,8 @@ namespace Mahou {
 			tab_autoswitch.AddCard("Словарь", "Dictionary", Row(btn_UpdateAutoSwitchDictionary, lbl_AutoSwitchWordsCount),
 				EditorFrame(txt_AutoSwitchDictionary));
 			AutomationProperties.SetLabeledBy(txt_AutoSwitchDictionary, chk_AutoSwitch);
-			tab_autoswitch.AddExpandableCard("Паузы и условия срабатывания", "Pauses and activation rules",
+			tab_autoswitch.AddGroup("Паузы и условия срабатывания", "Pauses and activation rules", "\uE769",
+				null,
 				Field(Hlbl_ASEndSymbols, Htxt_ASEndSymbols), Field(Hlbl_AutoSwitchHotkey, Htxt_AutoSwitchHotkeyStr),
 				Hchk_ASIgnoreBack, Hchk_ASIgnoreDel, Hchk_ASIgnoreLS, ChoiceGroup(Hlbl_AutoSwitchIngoreRules, Htxt_AutoSwitchIngoreRules),
 				Field(Hlbl_ASIgnoreTimeout, Hnud_ASIgnoreTimeout),
@@ -159,7 +164,8 @@ namespace Mahou {
 			tab_snippets.AddCard("Редактор подстановок", "Snippet editor", Row(lnk_SnipOpen, lbl_SnippetsCount),
 				Hint("Пример подстановки   ->сокращение====>текст<====", "Expansion example   ->shortcut====>text<===="),
 				EditorFrame(SnippetEditor()), snippetError);
-			var snippetRules = tab_snippets.AddExpandableCard("Правила для подстановок и автоисправления", "Snippet and correction rules",
+			var snippetRules = tab_snippets.AddGroup("Правила для подстановок и автоисправления", "Snippet and correction rules", "\uE71C",
+				ru => (ru ? "Правил " : "Rules ") + ruleRows.Count,
 				Row(lbl_NCR, btn_NCRAdd, btn_NCR_Sub, lbl_NCRCount), DynamicList(pan_NoConvertRules));
 			autoSwitchRulesLink.LinkClicked += (_, __) => {
 				SelectSettingsPage(tab_snippets);
@@ -172,16 +178,21 @@ namespace Mahou {
 				}));
 			};
 			tab_autoswitch.AddCard(null, null, Row(autoSwitchRulesLink));
-			tab_snippets.AddExpandableCard("Команды подстановок", "Snippet commands",
+			tab_snippets.AddGroup("Команды подстановок", "Snippet commands", "\uE943",
+				null,
 				Hchk___selection, Hchk___selection_nomouse, Hchk___setlayoutForce, Hchk___setlayoutOnlyWM,
 				Field(Hlbl___pasteKeyPressDelay, Hnud___pasteKeyPressDelay), Field(Hlbl___pasteRestoreDelay, Hnud___pasteRestoreDelay));
 			AutomationProperties.SetLabeledBy(txt_Snippets, chk_Snippets);
 
-			tab_translator.AddCard("Переводчик", "Translator", chk_TrEnable, Field(lbl_TrMethod, cbb_TrMethod),
+			tab_translator.AddCard("Переводчик", "Translator", chk_TrEnable,
+				Hint("Чтобы выбрать языки и оформить окно перевода, включите переводчик.",
+					"Enable translation to choose languages and customize the translation window.", () => !chk_TrEnable.IsOn),
+				Field(lbl_TrMethod, cbb_TrMethod),
 				Group(grb_TrConfs, chk_TrOnDoubleClick,
 					Row(lbl_TrLanguages, btn_TrAddSet, btn_TrSubSet, lbl_TrSetsCount), DynamicList(pan_TrSets)));
 			tab_translator.AddCard("Копирование перевода", "Copy translation", Field(Hlbl_AutoCopyTranslation, Htxt_AutoCopyTranslation));
-			var translationAppearance = tab_translator.AddExpandableCard("Окно перевода", "Translation window",
+			var translationAppearance = tab_translator.AddGroup("Окно перевода", "Translation window", "\uE8A7",
+				EnabledSummary(chk_TrEnable),
 				chk_TrUseAccent, Field(lbl_TrBorderC, btn_TrBorderC), Field(lbl_TrTransparency, nud_TrTransparency),
 				Field(lbl_TrFG, btn_TrFG), Field(lbl_TrBG, btn_TrBG), chk_TrTranscription, chk_TrSrc,
 				Field(lbl_TrTextFont, btn_TrTextFont), Field(lbl_TrTitleFont, btn_TrTitleFont));
@@ -191,7 +202,8 @@ namespace Mahou {
 			tab_excluded.AddCard(null, null, programExclusionEditor,
 				Hint("«Пауза для всех окон» приостанавливает Text Switcher на всё время работы программы, даже в фоне.",
 					"Pause in all windows stops Text Switcher while the app runs, even in the background."));
-			tab_excluded.AddExpandableCard("Пауза во всех окнах", "Pause for overlays",
+			tab_excluded.AddGroup("Пауза во всех окнах", "Pause in all windows", "\uE769",
+				Duration(Hnud_OverlayExcludedInterval),
 				Field(Hlbl_OverlayExcludedInterval, Hnud_OverlayExcludedInterval));
 
 			tab_persistent.AddCard("Условия переключения", "Switching conditions",
@@ -205,16 +217,22 @@ namespace Mahou {
 
 			tab_indicators.AddCard("Индикатор раскладки", "Layout indicator", chk_LangTooltipMouse, chk_LangTooltipCaret);
 			tab_indicators.AddCard("Языковая панель", "Language panel", chk_DisplayLangPanel);
-			tab_indicators.AddExpandableCard("Показ и частота обновления", "Visibility and refresh rate",
-				chk_LangTTMouseOnChange, chk_MouseTTAlways, chk_LangTTCaretOnChange, chk_LangTTDiffLayoutColors, chk_LDMessages,
+			tab_indicators.AddGroup("Показ и частота обновления", "Visibility and refresh rate", "\uE890",
+				ru => chk_LDMessages.IsOn ? (ru ? "События Windows" : "Windows events") : (ru ? "Таймер" : "Timer"),
+				chk_LangTTMouseOnChange, chk_MouseTTAlways, chk_LangTTCaretOnChange,
+				Hint("Сначала включите нужный индикатор вверху страницы. Для мыши выберите постоянный показ или показ при смене раскладки.",
+					"Enable the indicator above first. For the mouse, choose either always visible or only on layout change.",
+					() => !chk_LangTooltipMouse.IsOn || !chk_LangTooltipCaret.IsOn || chk_MouseTTAlways.IsOn || chk_LangTTMouseOnChange.IsOn), chk_LangTTDiffLayoutColors, chk_LDMessages,
 				Field(lbl_LangTTMouseRefreshRate, nud_LangTTMouseRefreshRate), Field(lbl_LangTTCaretRefreshRate, nud_LangTTCaretRefreshRate));
-			tab_indicators.AddExpandableCard("Оформление индикаторов", "Indicator appearance", Group(grb_LangTTAppearence, lsb_LangTTAppearenceForList, IndicatorPreview(false),
+			tab_indicators.AddGroup("Оформление индикаторов", "Indicator appearance", "\uE790",
+				ru => chk_LangTTDiffLayoutColors.IsOn ? (ru ? "Для каждой раскладки" : "Per layout") : (ru ? "Общее" : "Shared"), Group(grb_LangTTAppearence, lsb_LangTTAppearenceForList, IndicatorPreview(false),
 				Field(lbl_LangTTForegroundColor, btn_LangTTForegroundColor), Field(lbl_LangTTBackgroundColor, btn_LangTTBackgroundColor),
 				chk_LangTTTransparentColor, Row(btn_LangTTFont), Field(lbl_LangTTText, txt_LangTTText),
 				chk_LangTTUpperArrow, chk_LangTTUseFlags,
 				Group(grb_LangTTSize, Field(lbl_LangTTHeight, nud_LangTTHeight), Field(lbl_LangTTWidth, nud_LangTTWidth)),
 				Group(grb_LangTTPositon, Field(lbl_LangTTPositionX, nud_LangTTPositionX), Field(lbl_LangTTPositionY, nud_LangTTPositionY))));
-			tab_indicators.AddExpandableCard("Оформление языковой панели", "Language panel appearance", Hint("Включите языковую панель, чтобы изменить её оформление.", "Enable the language panel to edit its appearance.", () => !chk_DisplayLangPanel.IsOn),
+			tab_indicators.AddGroup("Оформление языковой панели", "Language panel appearance", "\uE8D3",
+				EnabledSummary(chk_DisplayLangPanel), Hint("Включите языковую панель, чтобы изменить её оформление.", "Enable the language panel to edit its appearance.", () => !chk_DisplayLangPanel.IsOn),
 				IndicatorPreview(true), Group(grb_LPConfig,
 				Field(lbl_LPRefreshRate, nud_LPRefreshRate), Field(lbl_LPTrasparency, nud_LPTransparency),
 				Field(lbl_LPFore, btn_LPFore), Field(lbl_LPBack, btn_LPBack), chk_LPTransparentBG,
@@ -224,21 +242,26 @@ namespace Mahou {
 
 			tab_tray.AddCard("Значок в трее", "Tray icon",
 				chk_TrayIcon, Field(lbl_TrayDislpayType, cbb_TrayDislpayType));
-			tab_tray.AddExpandableCard("Индикация в трее", "Tray indicators",
+			tab_tray.AddGroup("Индикация в трее", "Tray indicators", "\uE7F4",
+				EnabledSummary(Hchk_NCStray),
 				Hchk_NCStray, Field(Hlbl_NCS, Htxt_NCS), Field(lbl_FlagTrayRefreshRate, nud_TrayFlagRefreshRate));
-			tab_tray.AddExpandableCard("Действия значка", "Tray icon actions",
+			tab_tray.AddGroup("Действия значка", "Tray icon actions", "\uE962",
+				null,
 				Hchk_LMBTrayToggleEnabled, Hchk_LMBTrayLayoutChange, Hchk_LMBTrayLayoutChangeDC,
 				Field(Hlbl_TrayHoverMM, Hnud_TrayHoverMM));
-			tab_tray.AddExpandableCard("Пункты меню трея", "Tray menu items",
+			tab_tray.AddGroup("Пункты меню трея", "Tray menu items", "\uE700",
+				null,
 				showTrayClipboard, showTrayQuickToggle, showTrayEnable,
 				showTrayLayout, showTrayKeepAwake, showTrayRestart);
 
 			tab_sounds.AddCard("Звуковые сигналы", "Sound notifications", chk_EnableSnd,
 				Hint("Включите звук, чтобы назначить события. Для каждого события можно выбрать только один сигнал.",
 					"Enable sound to assign events. Each event can use only one sound."));
-			tab_sounds.AddExpandableCard("Звук 1", "Sound 1", Group(grb_Sound1, chk_SndAutoSwitch, chk_SndLast, chk_SndSnippets, chk_SndLayoutSwitch,
+			tab_sounds.AddGroup("Звук 1", "Sound 1", "\uE767",
+				SoundSummary(chk_SndAutoSwitch, chk_SndLast, chk_SndSnippets, chk_SndLayoutSwitch), Group(grb_Sound1, chk_SndAutoSwitch, chk_SndLast, chk_SndSnippets, chk_SndLayoutSwitch,
 				chk_UseCustomSnd, BrowseRow(txt_CustomSound, btn_SelectSnd, btn_SoundTest)));
-			tab_sounds.AddExpandableCard("Звук 2", "Sound 2", Group(grb_Sound2, chk_SndAutoSwitch2, chk_SndLast2, chk_SndSnippets2, chk_SndLayoutSwitch2,
+			tab_sounds.AddGroup("Звук 2", "Sound 2", "\uE995",
+				SoundSummary(chk_SndAutoSwitch2, chk_SndLast2, chk_SndSnippets2, chk_SndLayoutSwitch2), Group(grb_Sound2, chk_SndAutoSwitch2, chk_SndLast2, chk_SndSnippets2, chk_SndLayoutSwitch2,
 				chk_UseCustomSnd2, BrowseRow(txt_CustomSound2, btn_SelectSnd2, btn_Sound2Test)));
 			AutomationProperties.SetLabeledBy(txt_CustomSound, chk_UseCustomSnd);
 			AutomationProperties.SetLabeledBy(txt_CustomSound2, chk_UseCustomSnd2);
@@ -249,11 +272,21 @@ namespace Mahou {
 				Hint("В Dev автозапуск отключён.", "Startup is disabled in Dev.", () => MMain.IsDevelopment));
 			AutomationProperties.SetLabeledBy(cbb_AutostartType, chk_AutoStart);
 			tab_general.AddCard("Интерфейс", "Interface", Field(lbl_Language, cbb_Language), Hchk_DARK);
-			tab_general.AddExpandableCard("Файлы и история ввода", "Files and input history",
-				Row(chk_AppDataConfigs, lnk_OpenConfig), chk_ReadOnlyNA, Row(chk_WriteInputHistory, lnk_OpenHistory),
+			tab_general.AddGroup("Файлы и история ввода", "Files and input history", "\uE8B7",
+				ru => chk_AppDataConfigs.IsOn ? "AppData" : (MMain.C_SWITCH ? (ru ? "Свой профиль" : "Custom profile") : (ru ? "Папка программы" : "App folder")),
+				Row(chk_AppDataConfigs, lnk_OpenConfig),
+				Hint("При переходе на существующий профиль загрузятся его настройки. Сначала сохраните остальные изменения.",
+					"Switching to an existing profile loads its settings. Save other edits first.", () => chk_AppDataConfigs.IsEnabled),
+				chk_ReadOnlyNA, Row(chk_WriteInputHistory, lnk_OpenHistory),
+				Hint("Файл history.txt может содержать личные данные.", "The history.txt file may contain private information.",
+					() => chk_WriteInputHistory.IsOn),
 				Field(lbl_BackSpaceType, cbb_BackSpaceType));
-			tab_general.AddExpandableCard("Диагностика и обслуживание", "Diagnostics and maintenance",
-				Row(chk_Logging, lnk_OpenLogs), Row(btn_DebugInfo),
+			tab_general.AddGroup("Диагностика и обслуживание", "Diagnostics and maintenance", "\uE9D9",
+				ru => chk_Logging.IsOn ? (ru ? "Журнал включён" : "Logging on") : (ru ? "Журнал выключен" : "Logging off"),
+				Row(chk_Logging, lnk_OpenLogs),
+				Hint("Журнал может содержать введённый текст. После диагностики отключите запись.",
+					"Logs may include typed text. Turn off logging after troubleshooting.", () => chk_Logging.IsOn),
+				Row(btn_DebugInfo),
 				Hchk_DontToggleMWexe, Hchk_DisableMemFlush, Field(Hlbl_AutoRestartMins, Hnud_AutoRestartMins));
 
 			BuildSleepSettings();
@@ -262,12 +295,14 @@ namespace Mahou {
 				Hint("Обновление доступно только в стабильной версии.", "Updates are available in the stable version only.", () => MMain.IsDevelopment),
 				Group(grb_MahouReleaseTitle, EditorFrame(txt_UpdateDetails)),
 				Group(grb_DownloadUpdate, Row(btn_DownloadUpdate), prb_UpdateDownloadProgress));
-			tab_updates.AddExpandableCard("Прокси", "Proxy", Group(grb_ProxyConfig, Field(lbl_ProxyServerPort, txt_ProxyServerPort),
+			tab_updates.AddGroup("Прокси", "Proxy", "\uE774",
+				ru => String.IsNullOrWhiteSpace(txt_ProxyServerPort.Text) ? (ru ? "Не задан" : "Not set") : (ru ? "Задан" : "Configured"), Group(grb_ProxyConfig, Field(lbl_ProxyServerPort, txt_ProxyServerPort),
 				Field(lbl_ProxyLogin, txt_ProxyLogin), Field(lbl_ProxyPassword, txt_ProxyPassword)));
 
 			originalProjectLink.LinkClicked += (_, e) =>
 				__lopen("https://gitea.com/BladeMight/Mahou", "http", false, e.Button == System.Windows.Forms.MouseButtons.Right);
-			tab_updates.AddExpandableCard("О программе", "About", EditorFrame(txt_Help), Row(originalProjectLink),
+			tab_updates.AddGroup("О программе", "About", "\uE946",
+				ru => Program.DisplayVersion, EditorFrame(txt_Help), Row(originalProjectLink),
 				Row(lnk_Repository, lnk_Readme, lnk_License, lnk_Releases, lnk_Issues));
 
 			BuildGoogleDriveCard();
@@ -278,10 +313,12 @@ namespace Mahou {
 			foreach (var toggle in new[] { chk_Mini, chk_andPROXY, chk_Stxt, chk_Htxt, chk_Ttxt, chk_Mmm, chk_ZxZ,
 				chk_rMini, chk_andPROXY2, chk_rStxt, chk_rHtxt, chk_rTtxt, chk_rMmm })
 				toggle.SetResourceReference(FrameworkElement.StyleProperty, typeof(CheckBox));
-			tab_pixeldrain.AddExpandableCard("Создать резервную копию", "Create a backup", Group(grb_backup,
+			tab_pixeldrain.AddGroup("Создать резервную копию", "Create a backup", "\uE898",
+				null, Group(grb_backup,
 				Row(chk_Mini, chk_andPROXY, chk_Stxt, chk_Htxt, chk_Ttxt, chk_Mmm, chk_ZxZ),
 				Field(lbl_backupId, BrowseRow(txt_backupId, pctBkpCopy, btn_backup), true), EditorFrame(txt_backupStatus)));
-			tab_pixeldrain.AddExpandableCard("Восстановить из копии", "Restore from backup", Group(grb_restore,
+			tab_pixeldrain.AddGroup("Восстановить из копии", "Restore from backup", "\uE896",
+				null, Group(grb_restore,
 				Row(chk_rMini, chk_andPROXY2, chk_rStxt, chk_rHtxt, chk_rTtxt, chk_rMmm),
 				Field(lbl_restoreId, BrowseRow(txt_restoreId, pctResPaste, btn_restore), true), EditorFrame(txt_restoreStatus)));
 			LabelFor(lbl_backupId, txt_backupId);
@@ -303,6 +340,7 @@ namespace Mahou {
 					combo.Height = 34;
 					combo.Margin = new Thickness(0, 2, 0, 2);
 				}
+				FormatLayoutName(layouts[index]);
 				var arrow = arrows[index];
 				arrow.Text = "→";
 				arrow.LineHeight = 38;

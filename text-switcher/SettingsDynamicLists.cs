@@ -180,6 +180,7 @@ namespace Mahou {
 
 		void AddSpecificKey(SpecificKey assignment) {
 			var row = new SpecificKeyRow { Key = assignment.Key, Modifiers = assignment.Modifiers, OriginalLayout = assignment.Layout };
+			FormatLayoutName(row.Layout);
 			row.Win.IsOn = assignment.Modifiers.Contains("Win");
 			row.Shortcut.Text = HotkeyReadable(assignment.Modifiers, (Keys)assignment.Key, true);
 			row.Shortcut.PreviewKeyDown += (_, e) => {
