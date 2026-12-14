@@ -582,12 +582,20 @@ namespace Mahou {
         	#endregion
             fine = true;
         }
+		readonly System.Collections.Generic.Dictionary<string, string> defaults = new System.Collections.Generic.Dictionary<string, string>();
+
+		internal string DefaultValue(string section, string key) {
+			return defaults[section + "/" + key];
+		}
+
         void CheckBool(string section, string key, string default_value) {
+            defaults[section + "/" + key] = default_value;
             bool bt = false; //bool temp
             if (!Boolean.TryParse(Read(section, key), out bt))
                 Write(section, key, default_value);
         }
         void CheckInt(string section, string key, string default_value) {
+            defaults[section + "/" + key] = default_value;
             int it = 0; //int temp
             if (!Int32.TryParse(Read(section, key), out it))
                 Write(section, key, default_value);

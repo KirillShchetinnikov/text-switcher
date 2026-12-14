@@ -193,6 +193,7 @@ namespace Mahou {
 			settingsSections.SelectedIndex = 0;
 			ApplySettingsColors();
 			ObserveSettings();
+			InstallDefaults();
 		}
 
 		SettingsPage CurrentSettingsPage {
