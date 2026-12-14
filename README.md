@@ -26,6 +26,7 @@ Text Switcher — переключатель раскладок для Windows. 
 - **Настройки для программ → Исключения** — поиск программ и фильтр по отключённой функции. Можно выбрать запущенную программу, файл EXE или ввести имя вручную.
 - **Обработка текста → Ручное исправление → Смена регистра и повторное выделение** — выберите действия флажками, а порядок смены регистра настройте стрелками.
 - **Обработка текста → Подстановки текста** — включите подстановки и нажмите **Применить**. Затем откройте **Автоисправление → Словарь**, включите автоисправление, нажмите **Обновить словарь** и подтвердите скачивание. Под кнопкой видны ход загрузки и результат проверки. Если вы только что включили автоисправление, нажмите **Применить**. При следующих обновлениях новый словарь начинает работать сразу. Для ручной установки сохраните [AS_dict.txt](https://raw.githubusercontent.com/KirillShchetinnikov/text-switcher/main/AS_dict.txt) рядом с `TextSwitcher.ini`.
+- **Обработка текста → Автоисправление → Автоисправление при нажатии Enter** — включите этот параметр, чтобы проверять последнее слово по словарю перед переносом строки или отправкой сообщения. Пробел перед Enter не добавляется. По умолчанию проверка работает только по пробелу.
 - **Обработка текста → Автоисправление → Личный словарь** — нажмите **Добавить** и введите по одному слову в строке на том языке, на котором его нужно сохранить. Автоисправление пропускает эти слова в любом регистре. Чтобы изменить или удалить слово, выберите его в списке. Нажмите **Применить**. Обновление основного словаря не затрагивает личный.
 
 ### Горячие клавиши по умолчанию
@@ -106,6 +107,7 @@ Press **Ctrl + F** to search labels and descriptions. Choose a result to open th
 - **App settings → Exclusions** — search apps or filter by disabled feature. Choose a running app, select an EXE file or enter a name.
 - **Text tools → Manual correction → Change case and reselect** — select actions and use the arrows to reorder case changes.
 - **Text tools → Text expansion** — enable text expansion and click **Apply**. Under **Auto-correction**, enable automatic correction, click **Update auto-switch dictionary** and confirm the download. Progress and verification results appear below the button. If you just enabled auto-correction, click **Apply**. Subsequent dictionary updates take effect immediately. To install the dictionary manually, save [AS_dict.txt](https://raw.githubusercontent.com/KirillShchetinnikov/text-switcher/main/AS_dict.txt) beside `TextSwitcher.ini`.
+- **Text tools → Auto-correction → Auto-correct on Enter** — enable this option to check the last word against the dictionary before starting a new line or sending a message. No space is added before Enter. By default, only Space triggers the check.
 - **Text tools → Auto-correction → Personal dictionary** — click **Add** and enter one word per line in the language you want to keep. Auto-correction skips these words regardless of capitalization. Select a word to edit or remove it. Click **Apply**. Updating the main dictionary leaves your personal dictionary intact.
 
 #### Default shortcuts

@@ -96,7 +96,7 @@ namespace Mahou {
 					ConvertSelectionLS, ConvertSelectionLSPlus, MCDSSupport, OneLayoutWholeWord,
 					MouseTTAlways, OneLayout, MouseLangTooltipEnabled, CaretLangTooltipEnabled, QWERTZ_fix, 
 					SnippetSpaceAfter, SnippetsSwitchToGuessLayout,
-					AutoSwitchSpaceAfter, AutoSwitchSwitchToGuessLayout, GuessKeyCodeFix,
+					AutoSwitchOnEnter, AutoSwitchSpaceAfter, AutoSwitchSwitchToGuessLayout, GuessKeyCodeFix,
 					LDForCaret, LDForMouse, LDUseWindowsMessages, RemapCapslockAsF18, Add1NL, PersistentLayoutOnWindowChange, PersistentLayoutOnlyOnce,
 					PersistentLayoutForLayout1, PersistentLayoutForLayout2, UseDelayAfterBackspaces;
 		/// <summary> Temporary modifiers of hotkeys. </summary>
@@ -1292,6 +1292,7 @@ namespace Mahou {
 				#region AutoSwitch
 				MMain.MyConfs.Write("AutoSwitch", "Enabled", chk_AutoSwitch.IsOn.ToString());
 				MMain.MyConfs.Write("AutoSwitch", "ProtectedWords", String.Join(" ", protectedWords));
+				MMain.MyConfs.Write("AutoSwitch", "OnEnter", autoSwitchOnEnter.IsOn.ToString());
 				MMain.MyConfs.Write("AutoSwitch", "SpaceAfter", chk_AutoSwitchSpaceAfter.IsOn.ToString());
 				MMain.MyConfs.Write("AutoSwitch", "SwitchToGuessLayout", chk_AutoSwitchSwitchToGuessLayout.IsOn.ToString());
 				SaveEditedText(Path.Combine(nPath, "AS_dict.txt"), ref savedDictionary, txt_AutoSwitchDictionary.Text);
@@ -1821,6 +1822,7 @@ namespace Mahou {
 			#region AutoSwitch
 			AutoSwitchEnabled = chk_AutoSwitch.IsOn = MMain.MyConfs.ReadBool("AutoSwitch", "Enabled");
 			LoadProtectedWords(MMain.MyConfs.Read("AutoSwitch", "ProtectedWords"));
+			AutoSwitchOnEnter = autoSwitchOnEnter.IsOn = MMain.MyConfs.ReadBool("AutoSwitch", "OnEnter");
 			AutoSwitchSpaceAfter = chk_AutoSwitchSpaceAfter.IsOn = MMain.MyConfs.ReadBool("AutoSwitch", "SpaceAfter");
 			AutoSwitchSwitchToGuessLayout = chk_AutoSwitchSwitchToGuessLayout.IsOn = MMain.MyConfs.ReadBool("AutoSwitch", "SwitchToGuessLayout");
 			reload_snip = false;
@@ -1905,7 +1907,7 @@ namespace Mahou {
 			txt_PDApiKey.Password = Safify(MMain.MyConfs.Read("Sync", "PixelDrainAPIKey"));
 			grb_backup.IsEnabled = txt_PDApiKey.Password != "";
 			#endregion
-			LLHook._ACTIVE = AutoSwitchEnabled || RemapCapslockAsF18 || SnippetsExpandType != "Space" || MahouMM ||
+			LLHook._ACTIVE = AutoSwitchEnabled || (SnippetsEnabled && AutoSwitchOnEnter) || RemapCapslockAsF18 || SnippetsExpandType != "Space" || MahouMM ||
 				LLHook.redefines.len > 0 || Layout1ModifierKey != 0 || Layout2ModifierKey != 0 ||
 				LayoutDModifierKey != 0 || LayoutSModifierKey != 0;
 			if (LLHook._ACTIVE)
@@ -2200,7 +2202,8 @@ namespace Mahou {
 			// Snippets tab
 			lbl_NCR.IsEnabled = lbl_NCRCount.IsEnabled = pan_NoConvertRules.IsEnabled = btn_NCRAdd.IsEnabled = btn_NCR_Sub.IsEnabled = lbl_SnippetsCount.IsEnabled = lbl_SnippetExpandKey.IsEnabled = cbb_SnippetExpandKeys.IsEnabled = txt_Snippets.IsEnabled = chk_SnippetsSwitchToGuessLayout.IsEnabled = chk_SnippetsSpaceAfter.IsEnabled = lnk_SnipOpen.IsEnabled = chk_Snippets.IsOn;
 			// Auto Switch tab
-			chk_ASUsePaste.IsEnabled = lbl_AutoSwitchWordsCount.IsEnabled = chk_AutoSwitchSwitchToGuessLayout.IsEnabled = chk_AutoSwitchSpaceAfter.IsEnabled = chk_Snippets.IsOn && chk_AutoSwitch.IsOn;
+			chk_ASUsePaste.IsEnabled = lbl_AutoSwitchWordsCount.IsEnabled = chk_AutoSwitchSwitchToGuessLayout.IsEnabled = autoSwitchOnEnter.IsEnabled =
+				chk_AutoSwitchSpaceAfter.IsEnabled = chk_Snippets.IsOn && chk_AutoSwitch.IsOn;
 			RefreshDictionaryControls();
 			// Persistent Layout tab
 			chk_ChangeLayoutOnlyOnce.IsEnabled = chk_OnlyOnWindowChange.IsOn;
@@ -5325,11 +5328,11 @@ namespace Mahou {
 			}
 			if (CurrentSettingsPage == tab_autoswitch) {
 				if (!chk_Snippets.IsOn) {
-					chk_AutoSwitchSpaceAfter.Visibility = chk_AutoSwitch.Visibility = WpfVisibility.Collapsed;
+					autoSwitchOnEnter.Visibility = chk_AutoSwitchSpaceAfter.Visibility = chk_AutoSwitch.Visibility = WpfVisibility.Collapsed;
 					chk_AutoSwitchSwitchToGuessLayout.IsEnabled = btn_UpdateAutoSwitchDictionary.IsEnabled = txt_AutoSwitchDictionary.IsEnabled = false;
 					lbl_AutoSwitchDependsOnSnippets.Visibility = WpfVisibility.Visible;
 				} else {
-					chk_AutoSwitchSpaceAfter.Visibility = chk_AutoSwitch.Visibility = WpfVisibility.Visible;
+					autoSwitchOnEnter.Visibility = chk_AutoSwitchSpaceAfter.Visibility = chk_AutoSwitch.Visibility = WpfVisibility.Visible;
 					lbl_AutoSwitchDependsOnSnippets.Visibility = WpfVisibility.Collapsed;
 					ToggleDependentControlsEnabledState();
 				}

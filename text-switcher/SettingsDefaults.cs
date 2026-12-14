@@ -87,6 +87,7 @@ namespace Mahou {
 			DefaultFor(chk_SnippetsSpaceAfter, "Snippets", "SpaceAfter");
 			DefaultFor(chk_SnippetsSwitchToGuessLayout, "Snippets", "SwitchToGuessLayout");
 			DefaultFor(chk_AutoSwitch, "AutoSwitch", "Enabled");
+			DefaultFor(autoSwitchOnEnter, "AutoSwitch", "OnEnter");
 			DefaultFor(chk_AutoSwitchSpaceAfter, "AutoSwitch", "SpaceAfter");
 			DefaultFor(chk_AutoSwitchSwitchToGuessLayout, "AutoSwitch", "SwitchToGuessLayout");
 			DefaultFor(chk_ASUsePaste, "AutoSwitch", "UsePaste");

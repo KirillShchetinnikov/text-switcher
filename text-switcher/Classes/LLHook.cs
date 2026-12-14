@@ -18,6 +18,8 @@ namespace Mahou {
 		public static IntPtr _LLHook_ID = IntPtr.Zero;
 		public static WinAPI.LowLevelProc _LLHook_proc = LLHook.Callback;
 		static bool alt, alt_r, shift, shift_r, ctrl, ctrl_r, win, win_r;
+		static List<WinAPI.INPUT> pendingEnter;
+		const uint LLKHF_INJECTED = 0x10;
 		static Action dhk_tray_act;
 		static MHotkey dhk_tray_hk;
 		static bool dhk_tray_wait, restarter_running = false;
@@ -96,6 +98,11 @@ namespace Mahou {
 			var KK = (WinAPI.KBDLLHOOKSTRUCT)Marshal.PtrToStructure(lParam, typeof(WinAPI.KBDLLHOOKSTRUCT));
 			if (KK.ExtraInfo == KMHook.SimulationKey || KK.ExtraInfo == ReplayKey) {
 				return WinAPI.CallNextHookEx(_LLHook_ID, nCode, wParam, lParam);
+			}
+			if (pendingEnter != null && KK.Vk == (uint)Keys.Enter && (KK.Flags & LLKHF_INJECTED) == 0) {
+				// Keep early releases and repeats in order while the layout changes.
+				pendingEnter.Add(ReplayInput(KK, wParam));
+				return (IntPtr)1;
 			}
 			// Race-condition fix: a correction (word backspace+retype/paste) is in flight and
 			// really did block real input this time (BlockInput succeeded) -- capture this genuine
@@ -264,6 +271,12 @@ namespace Mahou {
 					}
 				}
 			}
+			if (Key == Keys.Enter && MSG == WinAPI.WM_KEYDOWN && MahouUI.AutoSwitchOnEnter &&
+				!shift && !shift_r && !ctrl && !ctrl_r && !alt && !alt_r && !win && !win_r &&
+				(KK.Flags & LLKHF_INJECTED) == 0 && KMHook.TryAutoSwitchOnEnter()) {
+				pendingEnter = new List<WinAPI.INPUT> { ReplayInput(KK, wParam) };
+				return (IntPtr)1;
+			}
 			if (MahouUI.RemapCapslockAsF18) {
 				bool _shift = !shift, _alt = !alt, _ctrl = !ctrl, _win = !win, _shift_r = !shift_r, _alt_r = !alt_r, _ctrl_r = !ctrl_r, _win_r = !win_r;
 				if (Key == Keys.CapsLock) {
@@ -378,6 +391,13 @@ namespace Mahou {
 		}
 		// Specific code to distinguish simulated inputs.
 		public static readonly UIntPtr ReplayKey = (UIntPtr)0xC0FFEE;
+		internal static void FinishEnter(bool sameTarget) {
+			var keys = pendingEnter;
+			pendingEnter = null;
+			// Use ReplayKey so normal raw-input handling closes the word and line once.
+			if (sameTarget && keys != null) KInputs.MakeInput(keys.ToArray());
+		}
+
 		/// <summary> Storage for real keyboard inputs during BlockInput. </summary>
 		volatile static ConcurrentQueue<WinAPI.INPUT> _capturedRealInput = new ConcurrentQueue<WinAPI.INPUT>();
 		/// <summary>
@@ -385,11 +405,14 @@ namespace Mahou {
 		/// Uses ReplayKey to distinguish it from other inputs in RIF and LLHook.
 		/// </summary>
 		public static void CaptureRealKey(WinAPI.KBDLLHOOKSTRUCT kk, IntPtr wParam) {
+			_capturedRealInput.Enqueue(ReplayInput(kk, wParam));
+		}
+		static WinAPI.INPUT ReplayInput(WinAPI.KBDLLHOOKSTRUCT kk, IntPtr wParam) {
 			bool isUp = wParam == (IntPtr)WinAPI.WM_KEYUP || wParam == (IntPtr)WinAPI.WM_SYSKEYUP;
 			// LLKHF_EXTENDED (bit 0 of KBDLLHOOKSTRUCT.Flags) and KEYEVENTF_EXTENDEDKEY share the
 			// same bit value by design, so the extended-key state can be carried over directly.
 			uint flags = (kk.Flags & 0x1) | (isUp ?WinAPI.KEYEVENTF_KEYUP : 0);
-			var input = new WinAPI.INPUT {
+			return new WinAPI.INPUT {
 				Type = WinAPI.INPUT_KEYBOARD,
 				Data = {
 					Keyboard = new WinAPI.KEYBDINPUT {
@@ -401,7 +424,6 @@ namespace Mahou {
 					}
 				}
 			};
-			_capturedRealInput.Enqueue(input);
 		}
 		/// <summary>
 		/// Replays all the stored keyboard input during BlockInput.

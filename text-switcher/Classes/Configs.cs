@@ -432,6 +432,7 @@ namespace Mahou {
 			#region AutoSwitch section
 			CheckBool("AutoSwitch", "UsePaste", "false");
 			CheckBool("AutoSwitch", "SwitchToGuessLayout", "true");
+			CheckBool("AutoSwitch", "OnEnter", "false");
 			CheckBool("AutoSwitch", "SpaceAfter", "true");
 			CheckBool("AutoSwitch", "Enabled", "false");
 			#endregion

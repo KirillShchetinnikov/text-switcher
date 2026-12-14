@@ -14,6 +14,7 @@ namespace Mahou {
 		readonly TextBlock layoutModifierTargetLabel = new TextBlock();
 		readonly SettingsLink autoSwitchSnippetsLink = new SettingsLink();
 		readonly SettingsLink autoSwitchRulesLink = new SettingsLink();
+		readonly SettingsToggle autoSwitchOnEnter = new SettingsToggle();
 		readonly SettingsToggle keepPunctuation = new SettingsToggle();
 		readonly SettingsLink originalProjectLink = new SettingsLink();
 		PersistentLayoutProgramList persistentLayout1Programs, persistentLayout2Programs;
@@ -147,7 +148,7 @@ namespace Mahou {
 				lbl_AutoSwitchDependsOnSnippets, autoSwitchSnippetsAction,
 				chk_AutoSwitch,
 				Hint("Слова проверяются по словарю. Например, ghbdtn → привет.", "Checks words against the dictionary. For example, ghbdtn → привет."),
-				chk_AutoSwitchSpaceAfter, chk_AutoSwitchSwitchToGuessLayout, chk_ASUsePaste, keepPunctuation);
+				autoSwitchOnEnter, chk_AutoSwitchSpaceAfter, chk_AutoSwitchSwitchToGuessLayout, chk_ASUsePaste, keepPunctuation);
 			FormatLabel(lbl_AutoSwitchDependsOnSnippets);
 			tab_autoswitch.AddCard("Словарь", "Dictionary", Row(btn_UpdateAutoSwitchDictionary, lbl_AutoSwitchWordsCount),
 				dictionaryStatus, EditorFrame(txt_AutoSwitchDictionary));
@@ -425,6 +426,7 @@ namespace Mahou {
 			showTrayRestart.Text = ru ? "Перезапустить" : "Restart";
 			autoSwitchSnippetsLink.Text = ru ? "Открыть настройки подстановок" : "Open snippet settings";
 			autoSwitchRulesLink.Text = ru ? "Правила для подстановок и автоисправления" : "Snippet and correction rules";
+			autoSwitchOnEnter.Text = ru ? "Автоисправление при нажатии Enter" : "Auto-correct on Enter";
 			keepPunctuation.Text = ru ? "Не менять знаки препинания при исправлении раскладки" : "Keep punctuation when correcting the keyboard layout";
 			SettingsControls.SetToolTip(keepPunctuation, MMain.Lang[Languages.Element.TT_SymbolIgnore]);
 			originalProjectLink.Text = ru ? "Оригинальный проект — Mahou от BladeMight" : "Original project — Mahou by BladeMight";

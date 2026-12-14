@@ -620,8 +620,7 @@ namespace Mahou {
 				}
 				if (MSG == WinAPI.WM_KEYDOWN && (Key == seKey || Key == Keys.Space)) {
 					var snippetTrigger = allowSnippets && Key == seKey;
-					var autoTrigger = allowAutoSwitch && HasAutoSwitchRules && Key == Keys.Space &&
-						!((AS_IGN_BACK && was_back) || (AS_IGN_DEL && was_del) || (AS_IGN_LS && was_ls));
+					var autoTrigger = allowAutoSwitch && Key == Keys.Space && CanAutoSwitch();
 					var snip = new string(c_snip.ToArray());
 					var matched = false;
 					var skip = snippetTrigger || autoTrigger ? CheckNCS(snip) : default(NCR);
@@ -645,14 +644,7 @@ namespace Mahou {
 					if (!matched && autoTrigger && !skip.iauto) {
 						var currentWord = MahouUI.AddOneSpace ? MMain.c_word : c_word_backup;
 						var previousWord = MahouUI.AddOneSpace ? c_word_backup : c_word_backup_last;
-						// Check the typed spelling before layout conversion, including both words of a pair.
-						if (!IsProtectedWord(snip)) {
-							var original = snip;
-							if (MahouUI.QWERTZ_fix) snip = ASsymDiffReplace(snip);
-							asls = CheckAutoSwitch(snip, original, currentWord);
-							if (!asls && !IsProtectedWord(last_snip))
-								asls = CheckAutoSwitch(last_snip + " " + snip, original, currentWord, previousWord);
-						}
+						asls = TryAutoSwitch(ref snip, currentWord, previousWord);
 						if (!asls) as_lword_layout = WordGuessLayout(snip).Item2;
 					}
 					if (Key == seKey && !asls) {
@@ -1009,6 +1001,10 @@ namespace Mahou {
 				}
 			}
 
+			internal bool HasLength(int length) {
+				return byLength.ContainsKey(length) || byLength.ContainsKey(length - 1);
+			}
+
 			internal bool Find(int length, string converted, out AutoSwitchRule rule) {
 				Dictionary<string, AutoSwitchRule> entries;
 				rule = default(AutoSwitchRule);
@@ -1062,7 +1058,41 @@ namespace Mahou {
 				ProtectedWords.Contains(text.Substring(0, text.Length - 1));
 		}
 
-		static bool CheckAutoSwitch(string snip, string original, List<YuKey> word, List<YuKey> previousWord = null) {
+		static bool CanAutoSwitch() {
+			return HasAutoSwitchRules && !((AS_IGN_BACK && was_back) || (AS_IGN_DEL && was_del) || (AS_IGN_LS && was_ls));
+		}
+
+		// Raw input arrives after the application has already seen Enter. Only defer
+		// a matching key, and leave the layout switch and editing outside the hook.
+		internal static bool TryAutoSwitchOnEnter() {
+			if (!MahouUI.AutoSwitchEnabled || !MahouUI.SnippetsEnabled ||
+				!CanAutoSwitch() || waitfornum || skip_up != Keys.None || c_snip.Count == 0 ||
+				c_snip.Count != MMain.c_word.Count || IsProgramExcluded(ExcludedFeatures.AutoSwitch) ||
+				MMain.mahou.HasHotkey(new Hotkey(false, (uint)Keys.Enter, 0, 77))) return false;
+
+			if (!autoSwitchIndex.HasLength(c_snip.Count) &&
+				(String.IsNullOrEmpty(last_snip) || !autoSwitchIndex.HasLength(last_snip.Length + 1 + c_snip.Count))) return false;
+			var snip = new string(c_snip.ToArray());
+			if (CheckNCS(snip).iauto) return false;
+			var target = PasteTarget();
+			if (target == IntPtr.Zero) return false;
+			return TryAutoSwitch(ref snip, MMain.c_word, c_word_backup, target);
+		}
+
+		static bool TryAutoSwitch(ref string snip, List<YuKey> currentWord, List<YuKey> previousWord,
+				IntPtr enterTarget = default(IntPtr)) {
+			// Check the typed spelling before layout conversion, including both words of a pair.
+			if (IsProtectedWord(snip)) return false;
+			var original = snip;
+			if (MahouUI.QWERTZ_fix) snip = ASsymDiffReplace(snip);
+			if (CheckAutoSwitch(snip, original, currentWord, null, enterTarget)) return true;
+			return (enterTarget == IntPtr.Zero || !String.IsNullOrEmpty(last_snip)) && !IsProtectedWord(last_snip) &&
+				CheckAutoSwitch(last_snip + " " + snip, original, currentWord, previousWord, enterTarget);
+		}
+
+		static bool CheckAutoSwitch(string snip, string original, List<YuKey> word, List<YuKey> previousWord, IntPtr enterTarget) {
+			bool onEnter = enterTarget != IntPtr.Zero;
+			if (onEnter && !autoSwitchIndex.HasLength(snip.Length)) return false;
 			var guess = WordGuessLayout(snip.ToLowerInvariant(), 0, false);
 			AutoSwitchRule rule;
 			string ending;
@@ -1071,79 +1101,103 @@ namespace Mahou {
 			// A character may become an ending symbol only in the target layout.
 			if (ending.Length != 0 && ProtectedWords.Count != 0 && original.Length > 1 &&
 				ProtectedWords.Contains(original.Substring(0, original.Length - 1))) return false;
-			if (MahouUI.SoundOnAutoSwitch) MahouUI.SoundPlay();
-			if (MahouUI.SoundOnAutoSwitch2) MahouUI.SoundPlay(true);
 			var correction = rule.Correction;
 			var corr = correction + ending;
 			var asl = WordGuessLayout(corr, 0, false).Item2;
 			if (guess.Item2 == as_lword_layout && rule.HasReverse) return false;
-			as_lword_layout = asl;
-			// Both two-word attempts used the same lookup text. Build the first
-			// (hyphenated) replay sequence only after a match, as before on success.
 			if (previousWord != null) {
 				var pair = new List<YuKey>(previousWord.Count + word.Count + 1);
 				pair.AddRange(previousWord);
+				if (onEnter) {
+					// The backup can already include the separator when AddOneSpace is on.
+					if (pair.Count > 0 && pair[pair.Count - 1].key == Keys.Space) pair.RemoveAt(pair.Count - 1);
+					if (pair.Count != last_snip.Length) return false;
+				}
 				pair.Add(new YuKey { key = Keys.OemMinus });
 				pair.AddRange(word);
 				word = pair;
+			} else if (onEnter) {
+				word = new List<YuKey>(word);
 			}
-			var skipLS = guess.Item2 == asl;
-			var applyNow = false;
-			if (!skipLS) {
-				if (MahouUI.UseJKL && MahouUI.SwitchBetweenLayouts && MahouUI.EmulateLS && !KMHook.JKLERR) {
-					jklXHidServ.OnLayoutAction = asl;
-					var was = Locales.GetCurrentLocale();
-					jklXHidServ.ActionOnLayout = () => KInputs.ExecuteWithBlockInput(() => {
-						if (MahouUI.AutoSwitchUsePaste) {
-							if (!PasteAutoSwitch(corr, word.Count)) {
-								LLHook.ReplayCapturedRealInput();
-								return;
-							}
-							if (MahouUI.AddOneSpace && !MahouUI.AutoSwitchSpaceAfter) word.RemoveAt(word.Count - 1);
-						} else {
-							if (!MahouUI.AddOneSpace)
-								DoSelf(() => KInputs.MakeInput(KInputs.AddPress(Keys.Back)), "jkl_autoswitch_back");
-							else if (!MahouUI.AutoSwitchSpaceAfter) {
-								DoSelf(() => KInputs.MakeInput(KInputs.AddPress(Keys.Back)), "jkl_autoswitch_back2");
-								word.RemoveAt(word.Count - 1);
-							}
-							word = QWERTZ_wordFIX(word);
-							StartConvertWord(word.ToArray(), was, true, true);
-						}
-						ExpandSnippet(snip, correction, !MahouUI.AddOneSpace && MahouUI.AutoSwitchSpaceAfter, MahouUI.AutoSwitchSwitchToGuessLayout, true, false, asl);
-						LLHook.ReplayCapturedRealInput();
-					});
-				} else applyNow = true;
-				ChangeToLayout(Locales.ActiveWindow(), asl);
-				Debug.WriteLine("ASL"+asl);
-			} else applyNow = true;
-			if (applyNow) {
-				KInputs.ExecuteWithBlockInput(() => {
-					if (MahouUI.AutoSwitchUsePaste) {
-						if (!PasteAutoSwitch(corr, word.Count)) {
-							LLHook.ReplayCapturedRealInput();
-							return;
-						}
-						if (MahouUI.AddOneSpace && !MahouUI.AutoSwitchSpaceAfter) word.RemoveAt(word.Count - 1);
-					} else {
-						if (!MahouUI.AddOneSpace)
-							DoSelf(() => KInputs.MakeInput(KInputs.AddPress(Keys.Back)), "autoswitch_back");
-						else if (!MahouUI.AutoSwitchSpaceAfter) {
-							DoSelf(() => KInputs.MakeInput(KInputs.AddPress(Keys.Back)), "autoswitch_back2");
-							word.RemoveAt(word.Count-1);
-						}
-						word = QWERTZ_wordFIX(word);
-						StartConvertWord(word.ToArray(), Locales.GetCurrentLocale(), true, true);
-					}
-					ExpandSnippet(snip, correction, !MahouUI.AddOneSpace && MahouUI.AutoSwitchSpaceAfter,
-						MahouUI.AutoSwitchSwitchToGuessLayout, true, false, asl);
-					LLHook.ReplayCapturedRealInput();
-				});
-			}
-			aftsingleAS = true;
-			last_snip = corr;
+			Action apply = () => ApplyAutoSwitch(snip, correction, corr, word, guess.Item2, asl, enterTarget, original);
+			if (onEnter) MMain.mahou.BeginInvoke(apply);
+			else apply();
 			return true;
 		}
+
+		static void ApplyAutoSwitch(string snip, string correction, string corr, List<YuKey> word,
+				uint sourceLayout, uint asl, IntPtr enterTarget, string original) {
+			bool onEnter = enterTarget != IntPtr.Zero;
+			bool deferred = false;
+			System.Windows.Forms.Timer timeout = null;
+			Action finish = () => {
+				if (timeout != null) timeout.Dispose();
+				if (onEnter) LLHook.FinishEnter(enterTarget == PasteTarget());
+				LLHook.ReplayCapturedRealInput();
+			};
+			try {
+				if (onEnter && !CanReplaceBeforeEnter(enterTarget, original)) return;
+				if (MahouUI.SoundOnAutoSwitch) MahouUI.SoundPlay();
+				if (MahouUI.SoundOnAutoSwitch2) MahouUI.SoundPlay(true);
+				as_lword_layout = asl;
+				bool changeLayout = sourceLayout != asl;
+				bool waitForLayout = changeLayout && MahouUI.UseJKL && MahouUI.SwitchBetweenLayouts && MahouUI.EmulateLS && !JKLERR;
+				uint was = waitForLayout ? Locales.GetCurrentLocale() : 0;
+				Action replace = () => KInputs.ExecuteWithBlockInput(() => {
+					if (onEnter && !CanReplaceBeforeEnter(enterTarget, original)) return;
+					// Only Space has already reached the editor. Enter is still pending.
+					bool removeSpace = !onEnter && (!MahouUI.AddOneSpace || !MahouUI.AutoSwitchSpaceAfter);
+					bool addSpace = !onEnter && MahouUI.AutoSwitchSpaceAfter;
+					if (MahouUI.AutoSwitchUsePaste) {
+						int backs = word.Count + (!onEnter && !MahouUI.AddOneSpace ? 1 : 0);
+						if (!PasteText(corr + (addSpace ? " " : ""), backs)) return;
+					} else if (removeSpace) {
+						DoSelf(() => KInputs.MakeInput(KInputs.AddPress(Keys.Back)), "autoswitch_back");
+					}
+					if (removeSpace && MahouUI.AddOneSpace) word.RemoveAt(word.Count - 1);
+					if (!MahouUI.AutoSwitchUsePaste) {
+						StartConvertWord(QWERTZ_wordFIX(word).ToArray(), waitForLayout ? was : Locales.GetCurrentLocale(), true, true);
+					}
+					ExpandSnippet(snip, correction, !MahouUI.AddOneSpace && addSpace,
+						MahouUI.AutoSwitchSwitchToGuessLayout, true, false, asl);
+				});
+				if (waitForLayout) {
+					jklXHidServ.OnLayoutAction = asl;
+					jklXHidServ.ActionOnLayout = () => {
+						try { replace(); }
+						finally { finish(); }
+					};
+					if (onEnter) timeout = ReleaseEnterOnLayoutTimeout(jklXHidServ.ActionOnLayout, finish);
+				}
+				if (changeLayout) ChangeToLayout(Locales.ActiveWindow(), asl);
+				deferred = waitForLayout;
+				if (!deferred) replace();
+				aftsingleAS = true;
+				last_snip = corr;
+			} finally {
+				if (!deferred) finish();
+			}
+		}
+
+		static bool CanReplaceBeforeEnter(IntPtr target, string original) {
+			return MahouUI.ENABLED && MahouUI.AutoSwitchEnabled && MahouUI.AutoSwitchOnEnter &&
+				MahouUI.SnippetsEnabled && target == PasteTarget() && c_snip.SequenceEqual(original);
+		}
+
+		// A missing or superseded JKL notification must not swallow Enter.
+		static System.Windows.Forms.Timer ReleaseEnterOnLayoutTimeout(Action pending, Action finish) {
+			var timer = new System.Windows.Forms.Timer { Interval = 500 };
+			timer.Tick += (_, __) => {
+				if (jklXHidServ.ActionOnLayout == pending) {
+					jklXHidServ.ActionOnLayout = null;
+					jklXHidServ.OnLayoutAction = 0;
+				}
+				finish();
+			};
+			timer.Start();
+			return timer;
+		}
+
 		static readonly TimeSpan InputRegexTimeout = TimeSpan.FromMilliseconds(50);
 
 		internal static Regex ParseSkipPattern(string pattern) {
@@ -2776,11 +2830,6 @@ namespace Mahou {
 			if (!CanSendSelection(clipboard, target)) return false;
 			KInputs.MakeInput(replacement);
 			return true;
-		}
-
-		static bool PasteAutoSwitch(string corrected, int wordLength) {
-			int backspaces = wordLength + (MahouUI.AddOneSpace ? 0 : 1);
-			return PasteText(corrected + (MahouUI.AutoSwitchSpaceAfter ? " " : ""), backspaces);
 		}
 
 		public static bool PasteText(string text, int backspaces = 0) {
