@@ -30,14 +30,12 @@ namespace Mahou {
 		public bool IsCommented(string line) {
 			if (String.IsNullOrEmpty(line)) return false;
 			if (line[0] == '!' || line[0] == ';') {
-				log("Commented line: " + line);
 				return true;
 			}
 			return false;
 		}
 		public int HasSection(string Section) {
 			for (int a = 0; a != lines.Length; a++) {
-				log("Line => " + lines[a]);
 				if (IsCommented(lines[a]))
 					continue;
 				if (lines[a] == "["+Section+"]") {
@@ -63,7 +61,6 @@ namespace Mahou {
 						return -1;
 					}
 					var valeq = line.Split('=')[0];
-					log(">>Value Line => " + line + " I: " + i);
 					// log("ValEq: " + valeq);
 					if (valeq == ValueName) {
 						log("===Has value: " + ValueName);

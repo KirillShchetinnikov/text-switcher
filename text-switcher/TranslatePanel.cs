@@ -129,9 +129,7 @@ namespace Mahou {
 					var url = gl+"&q="+HttpUtility.UrlPathEncode(
 						qs[i].Replace(" ", "%20").Replace("\r", "%0D").Replace("\n", "%0A"))+
 						"&sl="+sls[i]+"&tl="+tls[i];
-					Debug.WriteLine("url: " + url);
 					var raw_array = Encoding.UTF8.GetString(client.DownloadData(url));
-					Debug.WriteLine("RAW:" +raw_array);
 					var det_l = "";
 					var gtresp = new GTResp();
 					string src = "", tr = "", strc = "", trc = "";
@@ -207,8 +205,6 @@ namespace Mahou {
 				var multi_resp = "";
 				try { multi_resp = Encoding.UTF8.GetString(Encoding.Default.GetBytes(client.DownloadString(TranslatePanel.GSLink+"?multi="+multi)));
 					} catch(Exception e) { GTRespError(e.Message); }
-				Debug.WriteLine(multi);
-				Debug.WriteLine(multi_resp);
 				var gtrs = multi_resp.Split(new [] {"_!_!_!_SEPARATOR_!_!_!_"}, StringSplitOptions.None);
 				foreach (var raw_gtr in gtrs) {
 					var gtr = TranslatePanel.ParseGTResp(raw_gtr);
@@ -617,7 +613,7 @@ namespace Mahou {
 			if (Directory.Exists(speech_dir))
 				Directory.Delete(speech_dir, true);
 			} catch (Exception e) {
-				Logging.Log(()=>"Can't delete temp files, error: " + e.Message, 2);
+				Logging.Log(()=>"Can't delete temp files, error: " + e.GetType().Name, 2);
 			}
 		}
 		protected override CreateParams CreateParams {
@@ -657,7 +653,7 @@ namespace Mahou {
 			}
 			base.WndProc(ref m);
 			} catch (Exception e) {
-				Debug.WriteLine("Exc:" +e.Message);
+				Debug.WriteLine("Exc:" + e.GetType().Name);
 			}
 		}
 		void Prepare() {
@@ -732,17 +728,15 @@ namespace Mahou {
 			    var bytestr = BitConverter.ToString(Encoding.UTF8.GetBytes(gtr.targ_lang + gtr.src_lang + gtr.translation)).Replace("-", "");
 			    bytestr = bytestr.Substring(0, bytestr.Length <= 45 ? bytestr.Length-1 : 45);
 			    var speech_file = Path.Combine(speech_dir, bytestr + ".mp3");
-			    Debug.WriteLine("SPF: " +speech_file);
 			    if (!Directory.Exists(speech_dir)) 
 			    	Directory.CreateDirectory(speech_dir);
 			    try {
 				if (!File.Exists(speech_file))
 	    			client.DownloadFile(gtr.speech_url, speech_file);
 			    } catch (Exception x) {
-			    	Logging.Log(()=>"Network exception: " + x.Message);
+				Logging.Log(()=>"Network exception: " + x.GetType().Name);
 			    }
 				if (File.Exists(speech_file)) {
-					Debug.WriteLine("Playing " + speech_file);
 					WinAPI.mciSendString(@"close speech", null, 0, 0);
 					WinAPI.mciSendString("open \"" + speech_file + "\" type mpegvideo alias speech", null, 0, 0);
 					WinAPI.mciSendString("play speech", null, 0, 0);

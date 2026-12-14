@@ -73,7 +73,6 @@ namespace Mahou {
 					     wp == (IntPtr)WinAPI.WM_SYSKEYDOWN) && !LMod_act[i]) {
 						LMod_act[i] = true;
 						LMod_layout_pre[i] = MahouUI.UseJKL ? MahouUI.currentLayout : Locales.GetCurrentLocale();
-						Debug.WriteLine("pre layout saved:" + LMod_layout_pre[i] + " key: " + k);
 						KMHook.ChangeToLayout(Locales.ActiveWindow(), i == 0 ? MahouUI.MAIN_LAYOUT1 : 
 						                      						  i == 1 ? MahouUI.MAIN_LAYOUT2 : 
 						                      						  i == 2 ? 
@@ -96,7 +95,6 @@ namespace Mahou {
 				return WinAPI.CallNextHookEx(_LLHook_ID, nCode, wParam, lParam);
 			var KK = (WinAPI.KBDLLHOOKSTRUCT)Marshal.PtrToStructure(lParam, typeof(WinAPI.KBDLLHOOKSTRUCT));
 			if (KK.ExtraInfo == KMHook.SimulationKey || KK.ExtraInfo == ReplayKey) {
-				Logging.Log(()=>"[LLHook] Ignored key due to extrainfo: " + KK.ExtraInfo.ToUInt32().ToString("X") + " Key: " + (Keys)KK.Vk + " MSG: " + wParam);
 				return WinAPI.CallNextHookEx(_LLHook_ID, nCode, wParam, lParam);
 			}
 			// Race-condition fix: a correction (word backspace+retype/paste) is in flight and
@@ -126,7 +124,6 @@ namespace Mahou {
 			} else if (MSG == WinAPI.WM_SYSKEYUP || MSG == WinAPI.WM_KEYUP) {
 				KMHook.KeyboardState[vk] = false;
 			}
-			Debug.WriteLine("--------------------------------->Key" + (Keys)vk + " down: " + KMHook.KeyboardState[vk]);
 			if ((alt || alt) && (shift || shift_r) && Key == Keys.Tab) { // mysterious Alt+Shift+Tab, sends Shift Up before Tab down!?
 				KMHook.skip_kbd_events++;
 			}
@@ -135,7 +132,6 @@ namespace Mahou {
 				var modsstr = KMHook.GetModsStr(ctrl,ctrl_r,shift,shift_r,alt,alt_r,win,win_r).Replace("+"," ").Replace("  ", "").ToLower();
 				for (int i = 0; i != redefines.len; i++) {
 					if (Key == redefines[i].k) {
-						Logging.Log(()=>"[REDEF] > Redefined: " + redefines[i].k + " => " + redefines[i].v);
 						var rli = redefines_excl_mods[i].ToLower();
 						var redy = true;
 						if (rli == "all" && !(!shift && !alt && !ctrl && !win && !shift_r && !alt_r && !ctrl_r && !win_r)) {
@@ -144,7 +140,6 @@ namespace Mahou {
 							var srli = rli.Split(' ');
 							for (int y = 0; y != srli.Length; y++) {
 								if (!String.IsNullOrEmpty(srli[y]) && modsstr.Contains(srli[y])) {
-									Logging.Log(()=>"[REDEF] > Contains the modifier: " + srli[y]);
 									redy = false;
 									break;
 								}
@@ -153,8 +148,6 @@ namespace Mahou {
 						if (redy) {
 							KMHook.KeybdEvent(redefines[i].v, (wParam.ToInt32() == WinAPI.WM_KEYDOWN || wParam.ToInt32() == WinAPI.WM_SYSKEYDOWN) ? 0 : 2);
 							return (IntPtr)1;
-						} else {
-							Logging.Log(()=>"[REDEF] > Redefine cancelled: by mods: "+ redefines_excl_mods[i] + " ("+modsstr+")");
 						}
 					}
 				}
@@ -173,10 +166,8 @@ namespace Mahou {
 			if (dhk_tray_wait) {
 				var hk = dhk_tray_hk;
 				var UpOrDown = OnUpOrDown((Keys)hk.KeyCode, wParam);
-				Debug.WriteLine("DoubleHK:" + (UpOrDown ? "UP":"DOWN") + " key: " +Key);
 				if (UpOrDown) {
 					if (hk.Equals(x)) {
-						Logging.Log(()=>"[TR_HK] > Executing action of (double)hotkey: " + dhk_tray_hk	+ " on second hotkey: " + dhk_tray_hk);
 						KMHook.SendModsUp(15, false, true); // less overkill when whole hotkey is being hold
 						KMHook.DoSelf(dhk_tray_act, "tray_hotkeys_double");
 						dhk_unset();
@@ -190,7 +181,6 @@ namespace Mahou {
 					x.Double = extra.Double;
 					x.DoubleTimeout = extra.DoubleTimeout;
 					var UpOrDown = OnUpOrDown((Keys)x.KeyCode, wParam);
-					Debug.WriteLine((UpOrDown ? "UP":"DOWN") + " key: " +Key);
 					if (UpOrDown) {
 						if (x.Double) {
 							KMHook.StoreCurrentModifiers();
@@ -208,7 +198,6 @@ namespace Mahou {
 						} else {
 							KMHook.StoreCurrentModifiers();
 							KMHook.ClearModifiers();
-							Logging.Log(()=>"[TR_HK] > Executing action of hotkey: " + x );
 							dhk_unset();
 							if (extra.MMExpr.Contains("hk|c") || extra.MMExpr.Contains("hk|s")) {
 								var not_these = !x.LShift && !x.RShift &&
@@ -267,7 +256,6 @@ namespace Mahou {
 						var ms = KMHook.GetModsStr(ctrl,ctrl_r,shift,shift_r,alt,alt_r,win,win_r);
 						ms += Key;
 						var othmatch = ms == MMain.mahou.SnippetsExpKeyOther;
-						Debug.WriteLine("Checking SnippetsExpOther: [" + ms + "] == [" + MMain.mahou.SnippetsExpKeyOther + "] => " + othmatch);
 						if (othmatch) {
 							KMHook.ClearModifiers();
 							KMHook.KeybdEvent(Keys.F20, 0);

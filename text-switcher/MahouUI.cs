@@ -486,8 +486,7 @@ namespace Mahou {
 				                }, "specific_keys_capslock");
 							}
 						} catch (Exception e) {
-							Logging.Log(()=>"Possibly layout switch type was not selected for " + HotkeyReadable(assignment.Modifiers, key)
-							            + ". Layout string: ["+type+"]. Exception: " + e.Message + "\r\n" + e.StackTrace, 2);
+							Logging.Log(() => "Layout switch failed: " + e.GetType().Name, 2);
 						}
 					}
 				}
@@ -633,9 +632,6 @@ namespace Mahou {
 			for(int w = 0; w!= MMain.c_words.Count; w++) {
 				var mt = KMHook.LayoutKeyReplace(MMain.c_words[w], (int)(wasLocale>>16), (int)(desl>>16)).ToArray();
 				line.AddRange(mt);
-				foreach(var x in mt) {
-					Debug.WriteLine("KK: " + x.key);
-				}
 			}
 			KMHook.ConvertLast(line, true);
 		}
@@ -681,15 +677,10 @@ namespace Mahou {
 		}
 		public static void CCReset(string info = "") {
 			if (CycleCaseSaveBase) {
-				Debug.WriteLine("CC [B]ase reset by: " +info);
 				CycleCaseBase = "";
 			}
 			if (CycleCaseReset) {
 				CCPos = 0;
-				if (!string.IsNullOrEmpty(info)) {
-					Logging.Log(()=>"CCPos reset, "+info);
-					Debug.WriteLine("CCPos reset, "+info);
-				}
 			}
 		}
 		public static int CCPos = 0;
@@ -722,7 +713,6 @@ namespace Mahou {
 						break;
 					}
 					if (!cbe) {
-						Debug.WriteLine("CC [B]: Inputting: " + CycleCaseBase);
 						KMHook.DoSelf(() => {
 							KMHook.ClearModifiers();
 							if (MahouUI.UsePaste) {
@@ -788,7 +778,6 @@ namespace Mahou {
 			var pos = Cursor.Position;
 			pos.Y += 10;
 			var str = KMHook.GetClipStr().Replace("\n", "𝕃𝔅");
-			Debug.WriteLine(str);
 			if (!string.IsNullOrEmpty(str)) {
 				if (!TranslatePanel.running) {
 					MMain.mahou._TranslatePanel.ShowTranslation(str, pos);
@@ -1436,12 +1425,11 @@ namespace Mahou {
 				Keys k, k2;
 				try {
 					k = KMHook.strparsekey(kin[0])[0];
-				} catch { Logging.Log(()=>"[REDEF] > Can't parse key: " + kin[0]); continue; }
+				} catch { Logging.Log(()=>"[REDEF] Could not parse mapping at index " + i); continue; }
 				try {
 					k2 = KMHook.strparsekey(kin[1])[0];
-				} catch { Logging.Log(()=>"[REDEF] > Can't parse key: " + kin[1]); continue; }
+				} catch { Logging.Log(()=>"[REDEF] Could not parse mapping at index " + i); continue; }
 				var sn = (pyon.Length<2?"":pyon[1]);
-				Logging.Log(()=>"[REDEF] > +Redefine: " + k +" => " +k2 + " <= " + sn);
 				LLHook.redefines.Add(k, k2);
 				LLHook.redefines_excl_mods.Add(sn);
 			}
@@ -1485,26 +1473,26 @@ namespace Mahou {
 					String.IsNullOrEmpty(Htxt_LayoutModifier_1.Text)?0:
 					((int)KMHook.strparsekey(Htxt_LayoutModifier_1.Text)[0])
 				).ToString()); }
-			catch { Logging.Log(()=>"Layout modifier 1 parse error, can't recognize that key:"+Htxt_LayoutModifier_1.Text, 1); }
+			catch { Logging.Log(()=>"Layout modifier 1 parse error.", 1); }
 			try { MMain.MyConfs.Write("Hidden", "Layout_2_Modifier_Key", (
 					String.IsNullOrEmpty(Htxt_LayoutModifier_2.Text)?0:
 					((int)KMHook.strparsekey(Htxt_LayoutModifier_2.Text)[0])
 				).ToString()); }
-			catch { Logging.Log(()=>"Layout modifier 2 parse error, can't recognize that key:"+Htxt_LayoutModifier_2.Text, 1); }
+			catch { Logging.Log(()=>"Layout modifier 2 parse error.", 1); }
 			try { MMain.MyConfs.Write("Hidden", "Layout_D_Modifier_Key", (
 					String.IsNullOrEmpty(Htxt_LayoutModifier_D.Text)?0:
 					((int)KMHook.strparsekey(Htxt_LayoutModifier_D.Text)[0])
 				).ToString()); }
-			catch { Logging.Log(()=>"Layout modifier D parse error, can't recognize that key:"+Htxt_LayoutModifier_D.Text, 1); }
+			catch { Logging.Log(()=>"Layout modifier D parse error.", 1); }
 			try { MMain.MyConfs.Write("Hidden", "Layout_S_Modifier_Key", (
 					String.IsNullOrEmpty(Htxt_LayoutModifier_S.Text)?0:
 					((int)KMHook.strparsekey(Htxt_LayoutModifier_S.Text)[0])
 				).ToString()); }
-			catch { Logging.Log(()=>"Layout modifier S parse error, can't recognize that key:"+Htxt_LayoutModifier_S.Text, 1); }
+			catch { Logging.Log(()=>"Layout modifier S parse error.", 1); }
 			try { MMain.MyConfs.Write("Hidden", "Layout_S_Modifier_Layout", 
 					String.IsNullOrEmpty(Htxt_LayoutModifier_S_LAYOUT.Text)? "0" :
 					Htxt_LayoutModifier_S_LAYOUT.Text ); }
-			catch { Logging.Log(()=>"Layout modifier S layout parse error, can't recognize that layout:"+Htxt_LayoutModifier_S_LAYOUT.Text, 1); }
+			catch { Logging.Log(()=>"Layout modifier S layout parse error.", 1); }
 //			NCS_destroy();
 		}
 		string KeynameReplace(string input) {
@@ -2521,7 +2509,7 @@ namespace Mahou {
 						System.Threading.Thread.Sleep(5);
 						limit--;
 					}
-					Logging.Log(()=>"[LastWindow]: Found window: " + (limit == 10) + " limit: " + limit + " title: " + lw.title + " class: " + lw.cls);
+					Logging.Log(()=>"[LastWindow]: Found window: " + (limit == 10) + " limit: " + limit);
 				}
 			}
 			KMHook.ChangeLayout(true);
@@ -3431,7 +3419,6 @@ namespace Mahou {
 				}
 //				Debug.WriteLine("WCHI " + key + " rk:" +rk);
 			}
-			var mm = Hotkey.GetMods((int)(mod&0xfff));
 //			if (mm == "Control") {
 //				rk = (int)Keys.LControlKey;
 //			}
@@ -3445,7 +3432,7 @@ namespace Mahou {
 //				rk = (int)Keys.LShiftKey;
 //			}
 			var ok = WinAPI.RegisterHotKey(h, id,mod, rk);
-			Logging.Log(()=>"Registering: " + (Keys)rk + ", mod: " + mm + " ok: " + ok);
+			Logging.Log(()=>"Hotkey registration successful: " + ok);
 		}
 		public void RegisterHotkeys(IntPtr hwnd = default(IntPtr)) {
 			if (capturingSnippetExpansion) return;
@@ -3468,10 +3455,9 @@ namespace Mahou {
 						var tasq = tas.Split('|');
 						var mods = Hotkey.GetMods(tasq[0]);
 						var kk = (int)KMHook.strparsekey(tasq[1])[0];
-						Debug.WriteLine("TT: Mod" + mods + " " + kk);
 						_regHK(Handle, 774, WinAPI.MOD_NO_REPEAT + mods, kk);
 					} catch(Exception e) {
-						Logging.Log(()=>"Error syntax: modifiers|keycode/key toggle AutoSwitch hotkey:" +e.Message);
+						Logging.Log(()=>"AutoSwitch hotkey parse error: " + e.GetType().Name);
 					}
 				}
 				if (HKCLast_tempEnabled)
@@ -3550,7 +3536,6 @@ namespace Mahou {
 							HKBlockAlt.Add(200+i);
 							Debug.WriteLine("hiHI: "+(200+i));
 						}
-						Debug.WriteLine("Key:" +key);
 						var hk = new Hotkey(true, (uint)key, mods, 200+i);
 						SpecificSwitchHotkeys.Add(hk);
 						WinAPI.RegisterHotKey(Handle, 200+i, mods, key);
@@ -3622,7 +3607,6 @@ namespace Mahou {
 			t = Regex.Replace(t, @"\s+", " ", RegexOptions.Multiline);
 			t = t.Replace("Caps Lock", "CapsLock");
 			t = t.Replace(" ", " + ");
-			if (log) Logging.Log(()=>"Readable hotkey: " + t + " raw: " +modifiers + " " + key);
 			return t;
 		}
 		/// <summary>
@@ -4722,7 +4706,6 @@ namespace Mahou {
 						if (quot != -1) {
 							prog = arg.Substring(1, quot);
 							args = arg.Substring(quot+2, arg.Length-2-quot);
-							Debug.WriteLine("Quoted program: "+prog+" args: " + args);
 						}
 					}
 				}
@@ -4806,7 +4789,6 @@ namespace Mahou {
 				}
 				Debug.WriteLine("Multi_continue set: "+multi_continue);
 			} else if (act == "evt") {
-				Debug.WriteLine("Event-bind: " + arg);
 				var argx = arg.Split(new []{'_'}, 3);
 				argx[0] = argx[0].ToLower();
 				foreach (var evt in bindable_events) {
@@ -4842,10 +4824,10 @@ namespace Mahou {
 						var argn = arg.Substring(expr.Length + 1, arg.Length - expr.Length - 2);
 						KMHook.ExecExpression(expr, argn);
 					} else {
-						Logging.Log(()=>"Expression: " + arg + " missing ( or )", 2);
+						Logging.Log(()=>"Expression missing ( or )", 2);
 					}
 				} else {
-					Logging.Log(()=>"Unknown expression called: " + arg, 2);
+					Logging.Log(()=>"Unknown expression called.", 2);
 				}
 			} else if (act == "input") {
 				if (!String.IsNullOrEmpty(arg)) {
@@ -4921,7 +4903,7 @@ namespace Mahou {
 				if (!string.IsNullOrEmpty(hotk.ToString())) {
 					var hk = Hotkey.tray_hk_parse(hotk.ToString());
 					if (tray_hotkeys.ContainsKey(hk)) {
-						Logging.Log(()=> "[" + ProfileFiles.MenuName + "] Redefining hotkey: " + hotk + " with: " + act+"|"+arg + " was: " + tray_hotkeys[hk].MMExpr, 2);
+						Logging.Log(()=> "[" + ProfileFiles.MenuName + "] Duplicate menu shortcut replaced.", 2);
 						tray_hotkeys[hk] = new MHotkeyExtras(() => menuhandle(act.ToString(), arg.ToString()),
 					                                       act+"|"+arg, hk.Double, hk.DoubleTimeout);
 					} else {
@@ -4929,7 +4911,6 @@ namespace Mahou {
 					                                       act+"|"+arg, hk.Double, hk.DoubleTimeout));
 					}
 					var d = Hotkey.tray_hk_is_double(hotk.ToString());
-					Debug.WriteLine("hotk: " + hotk + d.Item1);
 					if(d.Item1) {
 						if (hotk.ToString().Contains("((")) {
 							hotk = hotk.Replace("((", "~")
@@ -5754,13 +5735,11 @@ namespace Mahou {
 					stat.Append(Environment.NewLine).Append(r[1]);
 				}
 			}
-			Debug.WriteLine("Rawtext: " +rawtext);
 //			if (!ZxZ)
 //				id = SyncUploadHB(Encoding.UTF8.GetBytes(rawtext.ToString()), ref stat);
 //			else
 //				id = SyncUploadZxZ(rawtext.ToString());
 			id = SyncUploadPD(rawtext.ToString());
-			Debug.WriteLine("id:"+id);
 			txt_backupId.Text = id; //(ZxZ ? "" : (SYNC_HOST + "/")) + id;
 			MMain.MyConfs.Write("Sync", "BLast", txt_backupId.Text);
 			txt_backupId.IsEnabled = true;
@@ -5789,7 +5768,6 @@ namespace Mahou {
 //					}
 //				}
 				id = SYNC_HOST3+"/"+id;
-				Debug.WriteLine("id:" + id);
 				var d = "";
 				if (!string.IsNullOrEmpty(id)) {
 					using (var wc = new WebClient()) {
@@ -5804,7 +5782,6 @@ namespace Mahou {
 						}
 					}
 				}
-				Debug.WriteLine(d);
 				if (!string.IsNullOrEmpty(d)) {
 					stat += WriteRestoreFiles(d, chk_rMini.IsOn, chk_rStxt.IsOn, chk_rHtxt.IsOn, chk_rTtxt.IsOn, chk_andPROXY2.IsOn, chk_rMmm.IsOn);
 					MMain.MyConfs.Write("Sync", "BLast", txt_backupId.Text);
