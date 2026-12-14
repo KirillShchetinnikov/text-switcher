@@ -63,8 +63,8 @@ namespace Mahou {
 			"BladeMight@gmail.com"
 		};
 		public static NCR[] NCRules = new NCR[] { };
-		public static string[] as_wrongs;
-		public static string[] as_corrects;
+		static AutoSwitchIndex autoSwitchIndex, endingIndex;
+		internal static bool HasAutoSwitchRules { get { return autoSwitchIndex != null; } }
 		static DICT<string,string> DefaultTransliterationDict = new DICT<string, string>( new Dictionary<string,string>() {
 				{"Щ", "SCH"}, {"щ", "sch"}, {"Ч", "CH"}, {"Ш", "SH"}, {"Ё", "JO"}, {"ВВ", "W"},
 				{"Є", "EH"}, {"ю", "yu"}, {"я", "ya"}, {"є", "eh"}, {"Ж", "ZH"},
@@ -516,7 +516,7 @@ namespace Mahou {
 				}
 				//Pressing any of these Keys will empty current word, and snippet
 				if (Key == Keys.Home || Key == Keys.End || Key == Keys.Escape || 
-				    (Key == Keys.Tab && MMain.mahou.SnippetsExpandType != "Tab" && snipps.Length > 0) || Key == Keys.PageDown || Key == Keys.PageUp ||
+				    (Key == Keys.Tab && (!MahouUI.SnippetsEnabled || MMain.mahou.SnippetsExpandType != "Tab")) || Key == Keys.PageDown || Key == Keys.PageUp ||
 				   Key == Keys.Left || Key == Keys.Right || Key == Keys.Down || Key == Keys.Up ||
 				   Key == Keys.BrowserSearch || ((win||win_r) && (Key >= Keys.D1 && Key <= Keys.D9)) ||
 				   ((ctrl||win||alt||ctrl_r||win_r||alt_r) && (Key != Keys.Menu  && //Ctrl modifier and key which is not modifier
@@ -678,10 +678,7 @@ namespace Mahou {
 					bool IGN = false;
 					if (allowAutoSwitch) {
 						IGN = ((AS_IGN_BACK && was_back) || (AS_IGN_DEL && was_del) || (AS_IGN_LS && was_ls));
-						if (IGN) { Logging.Log(()=>"[AS] > Ignore AutoSwitch by: B/D/LS: " + was_back + "/"+was_del+"/"+was_ls); }
-						Debug.WriteLine("Ignore AutoSwitch by: B/D/LS: " + was_back + "/"+was_del+"/"+was_ls);
-						Debug.WriteLine("IGN:"+IGN+"EVT"+MSG);
-						if (!matched && as_wrongs != null && Key == Keys.Space && !IGN /*&& aseKeyDown == Keys.None*/) { 
+						if (!matched && HasAutoSwitchRules && Key == Keys.Space && !IGN) {
 							if (NCRule.rule == "\0" || (NCRule.rule != "\0" && !NCRule.iauto)) {
 								var CW = c_word_backup;
 								var CLW = c_word_backup_last;
@@ -691,22 +688,13 @@ namespace Mahou {
 								}
 								if (MahouUI.QWERTZ_fix) {
 									var ASsymDR = ASsymDiffReplace(snip);
-									Debug.WriteLine("[ASsymDiff] > ["+snip+"] => ["+ASsymDR+"].");
 									snip = ASsymDR;
 								}
-				            	asls = matched = CheckAutoSwitch(snip, CW);
-				            	if (!matched) {
-				            		var snip2x = last_snip+" "+snip;
-				            		//Debug.WriteLine("SNIp2x! " + snip2x);
-				            		var SPace = new List<YuKey>(){ new YuKey() { key = Keys.Space, altnum = false, upper = false } };
-				            		var dash = new List<YuKey>(){ new YuKey() { key = Keys.OemMinus, altnum = false, upper = false } };
-				            		var last2words = CLW.Concat(dash).Concat(CW).ToList();
-				            		asls = matched = CheckAutoSwitch(snip2x, last2words);
-				            		if (!matched) {
-					            		last2words = CLW.Concat(MahouUI.AddOneSpace ? new List<YuKey>() : SPace).Concat(CW).ToList();
-					            		asls = matched = CheckAutoSwitch(snip2x, last2words);
-				            		}
-				            	}
+								asls = matched = CheckAutoSwitch(snip, CW);
+								if (!matched) {
+									var snip2x = last_snip + " " + snip;
+									asls = matched = CheckAutoSwitch(snip2x, CW, CLW);
+								}
 				            	if (!matched) {
 			    					var snl = WordGuessLayout(snip).Item2;
 		    						as_lword_layout = snl;
@@ -1049,137 +1037,157 @@ namespace Mahou {
 		static void snipsel() {
 			snip_selection = GetClipStr();
 		}
-		static bool _hasKey(string[] ar, string key) {
-			for (int i = 0; i < ar.Length; i++) {
-				if (ar[i] == null) continue;
-				if (key.Length == ar[i].Length) {
-					if (ar[i].ToLowerInvariant() == key.ToLowerInvariant()) return true;
-				}
-			}
-			return false;
+		struct AutoSwitchRule {
+			internal int Order;
+			internal string Correction;
+			internal bool HasReverse;
 		}
-		static bool CheckAutoSwitch(string snip, List<YuKey> word, bool single = true) {
-			var matched = false;
-			var corr = "";
-			var snil = snip.ToLowerInvariant();
-			foreach (var element in word) {
-				Debug.WriteLine(element.key);
-			}
-			Logging.Log(()=>"[AS] --- snil guess ---");
-			var gg = WordGuessLayout(snil,0,false);
-			var sncl = gg.Item1.ToLowerInvariant();
-			var snl = gg.Item2;
-			Debug.WriteLine("Correct? ["+sncl+"]");
-			for (int i = 0; i < as_wrongs.Length; i++) {
-				if (as_corrects.Length > i) {
-//					if (snip == as_wrongs[i]) {
-//						ExpandSnippet(snip, as_corrects[i], MMain.mahou.AutoSwitchSpaceAfter, MMain.mahou.AutoSwitchSwitchToGuessLayout);
-//						break;
-//					} else {
-	    			if (as_wrongs[i] == null)
-	    				break;
-    					var withsymbol = false;
-    					var core = "";
-    					if (!String.IsNullOrEmpty(AS_END_symbols)) {
-	    					if (snip.Length == as_wrongs[i].Length+1) {
-    							for(int m = 0; m!= AS_END_symbols.Length; m++) {
-    								var asi = new StringBuilder(as_corrects[i]).Append(AS_END_symbols[m]).ToString().ToLower();
-    								if (sncl == asi.ToString()) {
-    									Debug.WriteLine("Word: " +as_corrects[i] + " with symbol ending: " + AS_END_symbols[m]);
-    									withsymbol = true;
-    									core = AS_END_symbols[m].ToString();
-    									break;
-	    							}
-    							}
-	    					}
-						}
-						if (snip.Length == as_wrongs[i].Length || withsymbol) {
-							if (sncl == as_corrects[i].ToLowerInvariant() || withsymbol) {
-	        					if (MahouUI.SoundOnAutoSwitch)
-	        						MahouUI.SoundPlay();
-	        					if (MahouUI.SoundOnAutoSwitch2)
-	        						MahouUI.SoundPlay(true);
-	        					corr = as_corrects[i]+core;
-	        					Logging.Log(()=>"[AS] --- asl guess ---");
-	        					var asl = WordGuessLayout(corr,0,false).Item2;
-	        					Logging.Log(()=>"[AS] --- end guesses ---");
-        						if (snl == as_lword_layout) {
-		        					if (_hasKey(as_wrongs, as_corrects[i])) {
-		        						Logging.Log(()=>"[AS] > Double-layout autoswitch rule: " +as_wrongs[i] +"<=>" +as_corrects[i]);
-		        							Logging.Log(()=>"[AS] > Leave as it was: "+snil);
-		        							break;
-		        					}
-        						}
-    							as_lword_layout = asl;
-	        					var skipLS = (snl == asl);
-	        					Logging.Log(()=>"[AS] snl: " +snil + ", l:" +snl + "as_crI: " + as_corrects[i] + ", l: " +asl + "SKIP: " +skipLS);
-	        					var ofk = false;
-	        					if (!skipLS) {
-	        						if (MahouUI.UseJKL && MahouUI.SwitchBetweenLayouts && MahouUI.EmulateLS && !KMHook.JKLERR) {
-										jklXHidServ.OnLayoutAction = asl;
-										var was = Locales.GetCurrentLocale();
-	        							jklXHidServ.ActionOnLayout = () => KInputs.ExecuteWithBlockInput(() => {
-											if (MahouUI.AutoSwitchUsePaste) {
-												if (!PasteAutoSwitch(corr, word.Count)) {
-													LLHook.ReplayCapturedRealInput();
-													return;
-												}
-												if (MahouUI.AddOneSpace && !MahouUI.AutoSwitchSpaceAfter) word.RemoveAt(word.Count - 1);
-											} else {
-												if (!MahouUI.AddOneSpace)
-													DoSelf(() => KInputs.MakeInput(KInputs.AddPress(Keys.Back)), "jkl_autoswitch_back");
-												else if (!MahouUI.AutoSwitchSpaceAfter) {
-													DoSelf(() => KInputs.MakeInput(KInputs.AddPress(Keys.Back)), "jkl_autoswitch_back2");
-													word.RemoveAt(word.Count - 1);
-												}
-												word = QWERTZ_wordFIX(word);
-												StartConvertWord(word.ToArray(), was, true, true);
-											}
-											ExpandSnippet(snip, as_corrects[i], !MahouUI.AddOneSpace && MahouUI.AutoSwitchSpaceAfter, MahouUI.AutoSwitchSwitchToGuessLayout, true, false, asl);
-											LLHook.ReplayCapturedRealInput();
-										});
-	        						} else ofk = true;
-        							ChangeToLayout(Locales.ActiveWindow(), asl);
-        							Debug.WriteLine("ASL"+asl);
-	        					} else ofk = true;
-	        					if (ofk) {
-	        						KInputs.ExecuteWithBlockInput(() => {
-										if (MahouUI.AutoSwitchUsePaste) {
-											if (!PasteAutoSwitch(corr, word.Count)) {
-												LLHook.ReplayCapturedRealInput();
-												return;
-											}
-											if (MahouUI.AddOneSpace && !MahouUI.AutoSwitchSpaceAfter) word.RemoveAt(word.Count - 1);
-										} else {
-											if (!MahouUI.AddOneSpace)
-												DoSelf(() => KInputs.MakeInput(KInputs.AddPress(Keys.Back)), "autoswitch_back");
-											else if (!MahouUI.AutoSwitchSpaceAfter) {
-												DoSelf(() => KInputs.MakeInput(KInputs.AddPress(Keys.Back)), "autoswitch_back2");
-												word.RemoveAt(word.Count-1);
-											}
-											word = QWERTZ_wordFIX(word);
-											StartConvertWord(word.ToArray(), Locales.GetCurrentLocale(), true, true);
-										}
-										ExpandSnippet(snip, as_corrects[i], !MahouUI.AddOneSpace && MahouUI.AutoSwitchSpaceAfter,
-			        					              MahouUI.AutoSwitchSwitchToGuessLayout, true, false, asl);
-										LLHook.ReplayCapturedRealInput();
-									});
-	        					}
-								matched = true;
-								break;
-							}
-						}
-//					}
-				} else {
-					Logging.Log(()=>"[AS] > word ["+snip+"] has no expansion, snippet is not finished or its expansion commented.", 1);
+
+		// The legacy matcher uses the source length but compares the converted text
+		// with the correction. Preserve the first dictionary row for duplicate keys.
+		sealed class AutoSwitchIndex {
+			readonly Dictionary<int, Dictionary<string, AutoSwitchRule>> byLength =
+				new Dictionary<int, Dictionary<string, AutoSwitchRule>>();
+
+			internal AutoSwitchIndex(List<string> sources, List<string> corrections,
+					HashSet<string> reverseKeys, CultureInfo culture) {
+				for (int i = 0; i < corrections.Count; i++) {
+					var length = sources[i].Length;
+					Dictionary<string, AutoSwitchRule> entries;
+					if (!byLength.TryGetValue(length, out entries)) {
+						entries = new Dictionary<string, AutoSwitchRule>(StringComparer.Ordinal);
+						byLength.Add(length, entries);
+					}
+					var correction = corrections[i];
+					var key = correction.ToLower(culture);
+					if (entries.ContainsKey(key)) continue;
+					entries.Add(key == correction ? correction : key, new AutoSwitchRule {
+						Order = i, Correction = correction, HasReverse = reverseKeys.Contains(correction.ToLowerInvariant())
+					});
 				}
 			}
-			if (matched) {
-				Logging.Log(()=>"[AS] > Changed last snippet to AS-ed, "+corr+", instead of ignorecase: "+ snil);
-				aftsingleAS = single;
-				last_snip = corr;
+
+			internal bool Find(int length, string converted, out AutoSwitchRule rule) {
+				Dictionary<string, AutoSwitchRule> entries;
+				rule = default(AutoSwitchRule);
+				return byLength.TryGetValue(length, out entries) && entries.TryGetValue(converted, out rule);
 			}
-			return matched;
+		}
+
+		static void IndexAutoSwitch(List<string> sources, List<string> corrections) {
+			if (corrections.Count == 0) {
+				autoSwitchIndex = endingIndex = null;
+				return;
+			}
+			var reverseKeys = new HashSet<string>(StringComparer.Ordinal);
+			foreach (var source in sources)
+				reverseKeys.Add(source.ToLowerInvariant());
+			var index = new AutoSwitchIndex(sources, corrections, reverseKeys, CultureInfo.InvariantCulture);
+			// Only the ending-symbol branch historically used the current culture.
+			// Share the index when both casings agree, even if endings are enabled later.
+			endingIndex = corrections.Any(c => c.ToLowerInvariant() != c.ToLower())
+				? new AutoSwitchIndex(sources, corrections, reverseKeys, CultureInfo.CurrentCulture)
+				: index;
+			autoSwitchIndex = index;
+		}
+
+		static bool FindAutoSwitchRule(int length, string converted, out AutoSwitchRule rule, out string ending) {
+			ending = "";
+			var found = autoSwitchIndex.Find(length, converted, out rule);
+			if (converted.Length == 0 || String.IsNullOrEmpty(AS_END_symbols)) return found;
+			var last = converted[converted.Length - 1];
+			foreach (var symbol in AS_END_symbols) {
+				if (Char.ToLower(symbol) != last) continue;
+				AutoSwitchRule shorter;
+				if (endingIndex.Find(length - 1, converted.Substring(0, converted.Length - 1), out shorter)
+						&& (!found || shorter.Order < rule.Order)) {
+					rule = shorter;
+					ending = symbol.ToString();
+					return true;
+				}
+				break;
+			}
+			return found;
+		}
+
+		static bool CheckAutoSwitch(string snip, List<YuKey> word, List<YuKey> previousWord = null) {
+			var guess = WordGuessLayout(snip.ToLowerInvariant(), 0, false);
+			AutoSwitchRule rule;
+			string ending;
+			if (!FindAutoSwitchRule(snip.Length, guess.Item1.ToLowerInvariant(), out rule, out ending))
+				return false;
+			if (MahouUI.SoundOnAutoSwitch) MahouUI.SoundPlay();
+			if (MahouUI.SoundOnAutoSwitch2) MahouUI.SoundPlay(true);
+			var correction = rule.Correction;
+			var corr = correction + ending;
+			var asl = WordGuessLayout(corr, 0, false).Item2;
+			if (guess.Item2 == as_lword_layout && rule.HasReverse) return false;
+			as_lword_layout = asl;
+			// Both two-word attempts used the same lookup text. Build the first
+			// (hyphenated) replay sequence only after a match, as before on success.
+			if (previousWord != null) {
+				var pair = new List<YuKey>(previousWord.Count + word.Count + 1);
+				pair.AddRange(previousWord);
+				pair.Add(new YuKey { key = Keys.OemMinus });
+				pair.AddRange(word);
+				word = pair;
+			}
+			var skipLS = guess.Item2 == asl;
+			var applyNow = false;
+			if (!skipLS) {
+				if (MahouUI.UseJKL && MahouUI.SwitchBetweenLayouts && MahouUI.EmulateLS && !KMHook.JKLERR) {
+					jklXHidServ.OnLayoutAction = asl;
+					var was = Locales.GetCurrentLocale();
+					jklXHidServ.ActionOnLayout = () => KInputs.ExecuteWithBlockInput(() => {
+						if (MahouUI.AutoSwitchUsePaste) {
+							if (!PasteAutoSwitch(corr, word.Count)) {
+								LLHook.ReplayCapturedRealInput();
+								return;
+							}
+							if (MahouUI.AddOneSpace && !MahouUI.AutoSwitchSpaceAfter) word.RemoveAt(word.Count - 1);
+						} else {
+							if (!MahouUI.AddOneSpace)
+								DoSelf(() => KInputs.MakeInput(KInputs.AddPress(Keys.Back)), "jkl_autoswitch_back");
+							else if (!MahouUI.AutoSwitchSpaceAfter) {
+								DoSelf(() => KInputs.MakeInput(KInputs.AddPress(Keys.Back)), "jkl_autoswitch_back2");
+								word.RemoveAt(word.Count - 1);
+							}
+							word = QWERTZ_wordFIX(word);
+							StartConvertWord(word.ToArray(), was, true, true);
+						}
+						ExpandSnippet(snip, correction, !MahouUI.AddOneSpace && MahouUI.AutoSwitchSpaceAfter, MahouUI.AutoSwitchSwitchToGuessLayout, true, false, asl);
+						LLHook.ReplayCapturedRealInput();
+					});
+				} else applyNow = true;
+				ChangeToLayout(Locales.ActiveWindow(), asl);
+				Debug.WriteLine("ASL"+asl);
+			} else applyNow = true;
+			if (applyNow) {
+				KInputs.ExecuteWithBlockInput(() => {
+					if (MahouUI.AutoSwitchUsePaste) {
+						if (!PasteAutoSwitch(corr, word.Count)) {
+							LLHook.ReplayCapturedRealInput();
+							return;
+						}
+						if (MahouUI.AddOneSpace && !MahouUI.AutoSwitchSpaceAfter) word.RemoveAt(word.Count - 1);
+					} else {
+						if (!MahouUI.AddOneSpace)
+							DoSelf(() => KInputs.MakeInput(KInputs.AddPress(Keys.Back)), "autoswitch_back");
+						else if (!MahouUI.AutoSwitchSpaceAfter) {
+							DoSelf(() => KInputs.MakeInput(KInputs.AddPress(Keys.Back)), "autoswitch_back2");
+							word.RemoveAt(word.Count-1);
+						}
+						word = QWERTZ_wordFIX(word);
+						StartConvertWord(word.ToArray(), Locales.GetCurrentLocale(), true, true);
+					}
+					ExpandSnippet(snip, correction, !MahouUI.AddOneSpace && MahouUI.AutoSwitchSpaceAfter,
+						MahouUI.AutoSwitchSwitchToGuessLayout, true, false, asl);
+					LLHook.ReplayCapturedRealInput();
+				});
+			}
+			aftsingleAS = true;
+			last_snip = corr;
+			return true;
 		}
 		static NCR CheckNCS(string snip) {
 			for (int i = 0; i != NCRules.Length; i++) {
@@ -4477,132 +4485,79 @@ namespace Mahou {
 			return new Tuple<bool, int>(false, 0);
 		}
 		public static void GetSnippetsData(string snippets, bool isSnip = true) {
-			var leng = 0;
-			if (isSnip)
-				leng = MahouUI.SnippetsCount;
-			else
-				leng = MahouUI.AutoSwitchCount;
-			string[] smalls = new string[leng+1024];
-			string[]  bigs = new string[leng+1024];
-			if (String.IsNullOrEmpty(snippets)) return;
+			// Null means the large dictionary was already indexed and its source released.
+			// An explicitly empty editor must instead replace any previous rules.
+			if (snippets == null) return;
+			var capacity = snippets.Length == 0 ? 0 : (isSnip ? MahouUI.SnippetsCount : MahouUI.AutoSwitchCount);
+			var smalls = new List<string>(capacity);
+			var bigs = new List<string>(capacity);
 			snippets = snippets.Replace("\r", "");
-			int ids = 0, idb = 0, add_alias = 0;
 			for (int k = 0; k < snippets.Length-6; k++) {
-				var com = SnippetsLineCommented(snippets, k);
-				if (com.Item1) {
-					k+=com.Item2; // skip commented line, speedup!
-					continue;
+				if (k == 0 || snippets[k-1] == '\n') {
+					var com = SnippetsLineCommented(snippets, k);
+					if (com.Item1) {
+						k += com.Item2;
+						continue;
+					}
 				}
-				if (snippets[k].Equals('-') && snippets[k+1].Equals('>')) {
-					var len = -1;
+				if (snippets[k] == '-' && snippets[k+1] == '>') {
 					var endl = snippets.IndexOf('\n', k+2);
-					if (endl==-1)
-						endl=snippets.Length;
-//					Debug.WriteLine((k+2) + " X " +endl);
-					string cool = snippets.Substring(k+2, endl - (k+2));
-					if (cool.Length > 4)
-						for (int i = 0; i != cool.Length-5; i ++) {
-							if (cool[i].Equals('=') && cool[i+1].Equals('=') && cool[i+2].Equals('=') && cool[i+3].Equals('=') && cool[i+4].Equals('>')) {
-								len = i;
-							}
-						}
-					else 
-						len = cool.Length;
-					if (len == -1)
-						len = endl-(k+2);
-					var sm = snippets.Substring(k+2, len).Replace("\r", "");
+					if (endl == -1) endl = snippets.Length;
+					var delimiter = snippets.IndexOf("====>", k+2, endl-k-2, StringComparison.Ordinal);
+					var sm = snippets.Substring(k+2, (delimiter == -1 ? endl : delimiter) - k-2);
+					// Drop an incomplete preceding definition instead of pairing it with the next expansion.
+					if (smalls.Count > bigs.Count) smalls.RemoveRange(bigs.Count, smalls.Count - bigs.Count);
 					if (sm.Contains("|") && !((sm.StartsWith(REGEXSNIP, StringComparison.InvariantCulture) ||
-					                           sm.StartsWith("D*"+REGEXSNIP, StringComparison.InvariantCulture)) &&
-					                          (sm.EndsWith("/",StringComparison.InvariantCulture) || 
-					                           sm.EndsWith("/i",StringComparison.InvariantCulture)))) {
-						var esm = sm.Replace("||", pipe_esc);
-						foreach (var n in esm.Split('|')) {
-							smalls[ids] = n.Replace(pipe_esc , "|");
-//							Debug.WriteLine("ADded sm alias: " +ids + ", ++ " + smalls[ids]);
-							ids++;
-							add_alias++;
-						}
+							sm.StartsWith("D*"+REGEXSNIP, StringComparison.InvariantCulture)) &&
+							(sm.EndsWith("/", StringComparison.InvariantCulture) ||
+							sm.EndsWith("/i", StringComparison.InvariantCulture)))) {
+						foreach (var alias in sm.Replace("||", pipe_esc).Split('|'))
+							smalls.Add(alias.Replace(pipe_esc, "|"));
 					} else {
-						smalls[ids] = sm;
-						ids++;
+						smalls.Add(sm);
 					}
-				}
-				if (snippets[k].Equals('=') && snippets[k+1].Equals('=') && snippets[k+2].Equals('=') && snippets[k+3].Equals('=') && snippets[k+4].Equals('>')) {
-					var endl = snippets.IndexOf('\n', k+2);
-					if (endl==-1)
-						endl=snippets.Length;
-					var pool = snippets.Substring(k+5, endl - (k+5));
-					if(isSnip)
-						pool = snippets.Substring(k+5);
-					StringBuilder pyust = new StringBuilder(); // Should be faster than string +=
-					for (int g = 0; g != pool.Length-5; g++) {
-						if (pool[g].Equals('<') && pool[g+1].Equals('=') && pool[g+2].Equals('=') && pool[g+3].Equals('=') && pool[g+4].Equals('='))
-							break;
-						pyust.Append(pool[g]);
-					}
-					if (add_alias != 0) {
-						while (add_alias != 0) {
-//							Debug.WriteLine("ADded exp alias: " +idb + ", ++ " + pyust);
-							bigs[idb] = (pyust.ToString());
-							idb++;
-							add_alias--;
-						}
-					} else {
-						bigs[idb] = (pyust.ToString());
-						idb++;
-					}
-					k+=4+pyust.Length;
+					k += 1 + sm.Length;
+				} else if (snippets[k] == '=' && snippets[k+1] == '=' && snippets[k+2] == '=' &&
+						snippets[k+3] == '=' && snippets[k+4] == '>' && smalls.Count > bigs.Count) {
+					var start = k+5;
+					var end = isSnip ? snippets.Length : snippets.IndexOf('\n', start);
+					if (end == -1) end = snippets.Length;
+					var close = snippets.IndexOf("<====", start, end-start, StringComparison.Ordinal);
+					if (close == -1) continue;
+					var expansion = snippets.Substring(start, close-start);
+					while (bigs.Count < smalls.Count) bigs.Add(expansion);
+					k = close+4;
 				}
 			}
+			if (smalls.Count > bigs.Count) smalls.RemoveRange(bigs.Count, smalls.Count - bigs.Count);
 			if (isSnip) {
-//				snipps = exps = null;
-//				Memory.Flush();
-				snipps = smalls;
-				exps = bigs;
+				snipps = smalls.ToArray();
+				exps = bigs.ToArray();
 			} else {
-//				as_wrongs = as_corrects = null;
-//				Memory.Flush();
-				as_wrongs = smalls;
-				as_corrects = bigs;
-				
+				IndexAutoSwitch(smalls, bigs);
 			}
 		}
-		/// <summary>
-		/// Re-Initializes snippets.
-		/// </summary>
-		public static void ReInitSnippets() {
-			if (System.IO.File.Exists(MahouUI.snipfile)) {
-				var snippets = System.IO.File.ReadAllText(MahouUI.snipfile);
-				Stopwatch watch = null;
-				if (MahouUI.LoggingEnabled) {
-					watch = new Stopwatch();
-					watch.Start();
-				}
-				GetSnippetsData(snippets);
-				if (MahouUI.LoggingEnabled) {
-					watch.Stop();
-					Logging.Log(()=>"Snippets init finished, elapsed ["+watch.Elapsed.TotalMilliseconds+"] ms.");
-					watch.Reset();
-					watch.Start();
-				}
-				if (MahouUI.AutoSwitchEnabled) {
-					GetSnippetsData(MahouUI.AutoSwitchDictionaryRaw, false);
-					if (MahouUI.AutoSwitchDictionaryTooBig) {
-						MahouUI.AutoSwitchDictionaryRaw = null;
-						Memory.Flush();
-					}
-				}
-				else {
-					as_wrongs = as_corrects = null;
-					MahouUI.AutoSwitchDictionaryTooBig = false;
-					Memory.Flush();
-				}
-				if (MahouUI.LoggingEnabled && MahouUI.AutoSwitchEnabled) {
-					watch.Stop();
-					Logging.Log(()=>"AutoSwitch dictionary init finished, elapsed ["+watch.Elapsed.TotalMilliseconds+"] ms.");
-				}
+
+		public static void ReInitSnippets(string snippets) {
+			var watch = MahouUI.LoggingEnabled ? Stopwatch.StartNew() : null;
+			GetSnippetsData(snippets);
+			if (watch != null && snippets != null) {
+				watch.Stop();
+				Logging.Log(() => "Snippets init finished, elapsed [" + watch.Elapsed.TotalMilliseconds + "] ms.");
+				watch.Restart();
 			}
-			Memory.Flush();
+			if (!MahouUI.AutoSwitchEnabled || !MahouUI.SnippetsEnabled) {
+				autoSwitchIndex = endingIndex = null;
+				MahouUI.AutoSwitchDictionaryTooBig = false;
+				return;
+			}
+			if (MahouUI.AutoSwitchDictionaryRaw == null) return;
+			GetSnippetsData(MahouUI.AutoSwitchDictionaryRaw, false);
+			if (MahouUI.AutoSwitchDictionaryTooBig) MahouUI.AutoSwitchDictionaryRaw = null;
+			if (watch != null) {
+				watch.Stop();
+				Logging.Log(() => "AutoSwitch dictionary init finished, elapsed [" + watch.Elapsed.TotalMilliseconds + "] ms.");
+			}
 		}
 		#region Snippets Aliases
 		static readonly string pipe_esc = "__pipeEscape::";

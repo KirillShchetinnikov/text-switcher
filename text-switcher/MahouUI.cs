@@ -45,7 +45,12 @@ namespace Mahou {
 						   hk_result, multi_continue = true, ZxZ = true, configs_loading, AutoSwitchUsePaste;
 		public static List<int> HKBlockAlt = new List<int>();
 		public static bool BlockAltUpNOW = false;
-		static bool snip_checking, as_checking, check_ASD_size = true;
+		static bool check_ASD_size = true;
+		readonly Timer snippetCountTimer = new Timer { Interval = 1000 };
+		readonly Timer dictionaryCountTimer = new Timer { Interval = 1500 };
+		readonly string defaultSnippets;
+		string savedSnippets, savedDictionary, dictionaryPath;
+		DateTime dictionaryWriteTime;
 		public static bool ENABLED = true, reload_snip = false;
 		#region Timers
 		static Timer overlay_excluder;
@@ -223,9 +228,18 @@ namespace Mahou {
 				chk_StartupUpdatesCheck.IsEnabled = btn_CheckForUpdates.IsEnabled = false;
 			}
 			// Visual designer always wants to put that string into resources, blast it!
-			txt_Snippets.Text = "-><"+KMHook.__ANY__+">====><"+KMHook.__ANY__+">__cursorhere()</"+KMHook.__ANY__+"><====\r\n->textswitcher\r\n====>" + KMHook.exps[0] + "<====\r\n->eml\r\n====>BladeMight@" +
+			defaultSnippets = "-><"+KMHook.__ANY__+">====><"+KMHook.__ANY__+">__cursorhere()</"+KMHook.__ANY__+"><====\r\n->textswitcher\r\n====>" + KMHook.exps[0] + "<====\r\n->eml\r\n====>BladeMight@" +
 	"gmail.com<====\r\n->nowtime====>__date(HH:mm:ss)<====\r\n->nowdate====>__date(dd/MM/yyyy)<====\r\n->datepretty====>__date(dd, ddd MMM)<===="+
 	"\r\n->textswitcherver====>__version()<====\r\n->textswitchertitle====>__title()<====\r\n->env_system====>__system()<====\r\n->date_esc====>\\__date(HH:mm:ss)<====";
+			snippetCountTimer.Tick += (_, __) => {
+				snippetCountTimer.Stop();
+				UpdateSnippetCountLabel(txt_Snippets.Text, lbl_SnippetsCount);
+			};
+			dictionaryCountTimer.Tick += (_, __) => {
+				dictionaryCountTimer.Stop();
+				UpdateSnippetCountLabel(txt_AutoSwitchDictionary.Text, lbl_AutoSwitchWordsCount, false);
+			};
+			Disposed += (_, __) => { snippetCountTimer.Dispose(); dictionaryCountTimer.Dispose(); };
 			// Switch to more secure connection.
 			ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072;
 			nud_LangTTPositionX.Minimum = nud_LangTTPositionY.Minimum = -100;
@@ -418,14 +432,10 @@ namespace Mahou {
 				if (m.WParam.ToInt32() == 774) {
 					AutoSwitchEnabled = !AutoSwitchEnabled;
 					ShowTooltip(MMain.Lang[Languages.Element.tab_AutoSwitch] + ": "+ (AutoSwitchEnabled?"ON":"OFF"), 1000);
-					if (AutoSwitchEnabled && (KMHook.as_corrects == null)) {
-						if (File.Exists(AS_dictfile)) {
-							AutoSwitchDictionaryRaw = File.ReadAllText(AS_dictfile);
-							AutoSwitchDictionaryTooBig = AutoSwitchDictionaryRaw.Length > 710000;
-							ChangeAutoSwitchDictionaryTextBox();
-							UpdateSnippetCountLabel(AutoSwitchDictionaryRaw, lbl_AutoSwitchWordsCount, false);
-						}
-						KMHook.ReInitSnippets();
+					if (AutoSwitchEnabled && SnippetsEnabled && !KMHook.HasAutoSwitchRules) {
+						if (savedDictionary == null && !AutoSwitchDictionaryTooBig)
+							LoadDictionaryEditor();
+						KMHook.ReInitSnippets(null);
 						Debug.WriteLine("Reinit AutoSwitch Dictionary");
 					}
 					Debug.WriteLine("ToggleAutoSwitch..$" + AutoSwitchEnabled);
@@ -1262,8 +1272,7 @@ namespace Mahou {
 				MMain.MyConfs.Write("Snippets", "SnippetsEnabled", chk_Snippets.IsOn.ToString());
 				MMain.MyConfs.Write("Snippets", "SpaceAfter", chk_SnippetsSpaceAfter.IsOn.ToString());
 				MMain.MyConfs.Write("Snippets", "SwitchToGuessLayout", chk_SnippetsSwitchToGuessLayout.IsOn.ToString());
-				if (SnippetsEnabled)
-					File.WriteAllText(snipfile, txt_Snippets.Text, Encoding.UTF8);
+				SaveEditedText(Path.Combine(nPath, "snippets.txt"), ref savedSnippets, txt_Snippets.Text);
 				MMain.MyConfs.Write("Snippets", "SnippetExpandKey", cbb_SnippetExpandKeys.SelectedItem == null ? "null" : cbb_SnippetExpandKeys.SelectedItem.ToString());
 				MMain.MyConfs.Write("Snippets", "SnippetsExpKeyOther", ReadSnippetExpansionKey());
 				SaveNCRSets();
@@ -1272,8 +1281,7 @@ namespace Mahou {
 				MMain.MyConfs.Write("AutoSwitch", "Enabled", chk_AutoSwitch.IsOn.ToString());
 				MMain.MyConfs.Write("AutoSwitch", "SpaceAfter", chk_AutoSwitchSpaceAfter.IsOn.ToString());
 				MMain.MyConfs.Write("AutoSwitch", "SwitchToGuessLayout", chk_AutoSwitchSwitchToGuessLayout.IsOn.ToString());
-				if (AutoSwitchEnabled && !string.IsNullOrEmpty(AutoSwitchDictionaryRaw) && !AutoSwitchDictionaryTooBig)
-					File.WriteAllText(AS_dictfile, AutoSwitchDictionaryRaw, Encoding.UTF8);
+				SaveEditedText(Path.Combine(nPath, "AS_dict.txt"), ref savedDictionary, txt_AutoSwitchDictionary.Text);
 				MMain.MyConfs.Write("AutoSwitch", "UsePaste", chk_ASUsePaste.IsOn.ToString());
 				#endregion
 				#region Appearence & Hotkeys
@@ -1365,14 +1373,62 @@ namespace Mahou {
 			}
 			return rsl;
 		}
-		void ChangeAutoSwitchDictionaryTextBox() {
-			if (AutoSwitchDictionaryTooBig) {
-				txt_AutoSwitchDictionary.IsReadOnly = true;
-				txt_AutoSwitchDictionary.Text = MMain.Lang[Languages.Element.AutoSwitchDictionaryTooBigToDisplay];
-			} else {
-				txt_AutoSwitchDictionary.IsReadOnly = false;
-				txt_AutoSwitchDictionary.Text = AutoSwitchDictionaryRaw;
+		static void WriteProfileText(string path, string text) {
+			ProfileFiles.WriteAtomic(path, stream => {
+				using (var writer = new StreamWriter(stream, Encoding.UTF8, 4096, true))
+					writer.Write(text);
+			});
+		}
+		static bool SameEditorText(string left, string right) {
+			// WPF can normalize line endings when the user edits a file saved with LF.
+			return left == right || (left != null && right != null &&
+				left.Replace("\r\n", "\n").Replace('\r', '\n') == right.Replace("\r\n", "\n").Replace('\r', '\n'));
+		}
+		void SaveEditedText(string path, ref string saved, string text) {
+			// Null means the editor never loaded this file or only shows a placeholder.
+			if (saved == null) return;
+			if (SameEditorText(text, saved)) {
+				if (latest_save_dir != nPath && !File.Exists(path)) WriteProfileText(path, text);
+				return;
 			}
+			if (File.Exists(path)) {
+				var current = File.ReadAllText(path);
+				if (SameEditorText(current, text)) { saved = text; return; }
+				if (!SameEditorText(current, saved))
+					throw new IOException(SyncText("Файл изменён в другой программе. ", "File changed in another program. ") + path);
+			}
+			WriteProfileText(path, text);
+			saved = text;
+		}
+		void LoadSnippetEditor(bool createIfMissing) {
+			var exists = File.Exists(snipfile);
+			var text = exists ? File.ReadAllText(snipfile) : defaultSnippets;
+			if (!exists && createIfMissing) WriteProfileText(snipfile, text);
+			txt_Snippets.Text = text;
+			savedSnippets = txt_Snippets.Text;
+			snippetCountTimer.Stop();
+			UpdateSnippetCountLabel(savedSnippets, lbl_SnippetsCount);
+		}
+		void LoadDictionaryEditor() {
+			// Large dictionaries release their source text after parsing. Reuse only within this profile.
+			if (AutoSwitchDictionaryTooBig && dictionaryPath == AS_dictfile &&
+				File.Exists(AS_dictfile) && File.GetLastWriteTimeUtc(AS_dictfile) == dictionaryWriteTime) {
+				txt_AutoSwitchDictionary.Text = MMain.Lang[Languages.Element.AutoSwitchDictionaryTooBigToDisplay];
+				return;
+			}
+			SetDictionaryEditor(File.Exists(AS_dictfile) ? File.ReadAllText(AS_dictfile) : "");
+		}
+		void SetDictionaryEditor(string text) {
+			dictionaryPath = text == null ? null : AS_dictfile;
+			dictionaryWriteTime = text == null ? DateTime.MinValue : File.GetLastWriteTimeUtc(AS_dictfile);
+			AutoSwitchDictionaryRaw = text ?? "";
+			AutoSwitchDictionaryTooBig = AutoSwitchDictionaryRaw.Length > 710000;
+			txt_AutoSwitchDictionary.IsReadOnly = AutoSwitchDictionaryTooBig;
+			txt_AutoSwitchDictionary.Text = AutoSwitchDictionaryTooBig ?
+				MMain.Lang[Languages.Element.AutoSwitchDictionaryTooBigToDisplay] : AutoSwitchDictionaryRaw;
+			savedDictionary = text == null || AutoSwitchDictionaryTooBig ? null : txt_AutoSwitchDictionary.Text;
+			dictionaryCountTimer.Stop();
+			UpdateSnippetCountLabel(AutoSwitchDictionaryRaw, lbl_AutoSwitchWordsCount, false);
 		}
 		Color GetColor(string color_html) {
 			Color color = SystemColors.WindowText;
@@ -1747,27 +1803,18 @@ namespace Mahou {
 			AutoSwitchSpaceAfter = chk_AutoSwitchSpaceAfter.IsOn = MMain.MyConfs.ReadBool("AutoSwitch", "SpaceAfter");
 			AutoSwitchSwitchToGuessLayout = chk_AutoSwitchSwitchToGuessLayout.IsOn = MMain.MyConfs.ReadBool("AutoSwitch", "SwitchToGuessLayout");
 			check_ASD_size = true;
-			if(AutoSwitchEnabled && SnippetsEnabled)
-				if (File.Exists(AS_dictfile) && !AutoSwitchDictionaryTooBig) {
-					AutoSwitchDictionaryRaw = File.ReadAllText(AS_dictfile);
-					AutoSwitchDictionaryTooBig = AutoSwitchDictionaryRaw.Length > 710000;
-					ChangeAutoSwitchDictionaryTextBox();
-					UpdateSnippetCountLabel(AutoSwitchDictionaryRaw, lbl_AutoSwitchWordsCount, false);
-				}
-			MahouUIActivated((object)1, new EventArgs());
-			if (SnippetsEnabled) {
-				if (!File.Exists(snipfile))
-					File.WriteAllText(snipfile, txt_Snippets.Text, Encoding.UTF8);
-				if (File.Exists(snipfile)) {
-					txt_Snippets.Text = File.ReadAllText(snipfile);
-					UpdateSnippetCountLabel(txt_Snippets.Text, lbl_SnippetsCount);
-					KMHook.ReInitSnippets();
-					KMHook.DoLater( () => {
-					               	if (KMHook.snipps.Length != SnippetsCount || KMHook.as_corrects.Length != AutoSwitchCount)
-					               		KMHook.ReInitSnippets();
-					               }, 650);
-				}
+			reload_snip = false;
+			if (SnippetsEnabled) LoadSnippetEditor(true);
+			else {
+				savedSnippets = null;
+				txt_Snippets.Text = "";
+				snippetCountTimer.Stop();
+				UpdateSnippetCountLabel("", lbl_SnippetsCount);
 			}
+			if (SnippetsEnabled && AutoSwitchEnabled) LoadDictionaryEditor();
+			else SetDictionaryEditor(null);
+			KMHook.ReInitSnippets(savedSnippets ?? "");
+			MahouUIActivated((object)1, new EventArgs());
 			AutoSwitchUsePaste = chk_ASUsePaste.IsOn = MMain.MyConfs.ReadBool("AutoSwitch", "UsePaste");
 			#endregion
 			LoadTemps();
@@ -1944,11 +1991,13 @@ namespace Mahou {
 			for (int k = 0; k < snippets.Length-1; k++) {
 				// Do not try to store snippets[k] & snippets[k+n] to string variable, that will be significally slower.
 				// with string.Concat() ~x15 slower, with string.Format() ~x45 slower.			
-				var cml = KMHook.SnippetsLineCommented(snippets, k);
-				if(cml.Item1) { 
-					com++;
-					k+= cml.Item2;
-					continue;
+				if (k == 0 || snippets[k - 1] == '\n') {
+					var cml = KMHook.SnippetsLineCommented(snippets, k);
+					if (cml.Item1) {
+						com++;
+						k += cml.Item2;
+						continue;
+					}
 				}
 				if(!in_exp && !ci_st && cil == -1 && (snippets[k].Equals('-') && snippets[k+1].Equals('>'))) {
 					ci_st = true;
@@ -2129,7 +2178,7 @@ namespace Mahou {
 			// Snippets tab
 			lbl_NCR.IsEnabled = lbl_NCRCount.IsEnabled = pan_NoConvertRules.IsEnabled = btn_NCRAdd.IsEnabled = btn_NCR_Sub.IsEnabled = lbl_SnippetsCount.IsEnabled = lbl_SnippetExpandKey.IsEnabled = cbb_SnippetExpandKeys.IsEnabled = txt_Snippets.IsEnabled = chk_SnippetsSwitchToGuessLayout.IsEnabled = chk_SnippetsSpaceAfter.IsEnabled = lnk_SnipOpen.IsEnabled = chk_Snippets.IsOn;
 			// Auto Switch tab
-			chk_ASUsePaste.IsEnabled = lbl_AutoSwitchWordsCount.IsEnabled = btn_UpdateAutoSwitchDictionary.IsEnabled = txt_AutoSwitchDictionary.IsEnabled = chk_AutoSwitchSwitchToGuessLayout.IsEnabled = chk_AutoSwitchSpaceAfter.IsEnabled = chk_AutoSwitch.IsOn;
+			chk_ASUsePaste.IsEnabled = lbl_AutoSwitchWordsCount.IsEnabled = btn_UpdateAutoSwitchDictionary.IsEnabled = txt_AutoSwitchDictionary.IsEnabled = chk_AutoSwitchSwitchToGuessLayout.IsEnabled = chk_AutoSwitchSpaceAfter.IsEnabled = chk_Snippets.IsOn && chk_AutoSwitch.IsOn;
 			// Persistent Layout tab
 			chk_ChangeLayoutOnlyOnce.IsEnabled = chk_OnlyOnWindowChange.IsOn;
 			persistentLayout1Programs.Editor.IsEnabled = chk_PersistentLayout1Active.IsOn;
@@ -4165,30 +4214,13 @@ namespace Mahou {
 				if (!dictionary.Contains("====>") || !dictionary.Contains("<===="))
 					throw new InvalidDataException("The response does not contain an auto-switch dictionary.");
 				dictionary = Regex.Replace(dictionary, "\r?\n", Environment.NewLine);
-				SaveDownloadedAutoSwitchDictionary(dictionary);
-
-				AutoSwitchDictionaryRaw = dictionary;
-				AutoSwitchDictionaryTooBig = dictionary.Length > 710000;
-				ChangeAutoSwitchDictionaryTextBox();
-				UpdateSnippetCountLabel(AutoSwitchDictionaryRaw, lbl_AutoSwitchWordsCount, false);
+				WriteProfileText(AS_dictfile, dictionary);
+				SetDictionaryEditor(dictionary);
 				ShowAutoSwitchDictionaryStatus("OK", "Accent");
 			} catch (Exception ex) {
 				check_ASD_size = true;
 				Logging.Log(() => "Updating the auto-switch dictionary from " + AutoSwitchDictionaryUrl + " failed: " + ex.Message, 1);
 				ShowAutoSwitchDictionaryStatus(MMain.Lang[Languages.Element.Error], "Warning");
-			}
-		}
-
-		static void SaveDownloadedAutoSwitchDictionary(string dictionary) {
-			var temporaryFile = AS_dictfile + "." + Guid.NewGuid().ToString("N") + ".tmp";
-			try {
-				File.WriteAllText(temporaryFile, dictionary, Encoding.UTF8);
-				if (File.Exists(AS_dictfile))
-					File.Replace(temporaryFile, AS_dictfile, null);
-				else
-					File.Move(temporaryFile, AS_dictfile);
-			} finally {
-				File.Delete(temporaryFile);
 			}
 		}
 
@@ -4243,7 +4275,7 @@ namespace Mahou {
 			return myProxy;
 		}
 		void UpdateSnippetCountLabel(string snippets, WpfTextBlock target, bool isSnip = true) {
-			if (!isSnip && string.IsNullOrEmpty(snippets)) { return; }
+			if (snippets == null) return;
 			var snipc = GetSnippetsCount(snippets);
 			target.Text = target.Text.Split(' ')[0] + " "  + snipc.Item1 + ((snipc.Item2 == Color.Red) ? "?" : "") + "(#" + snipc.Item3 +")";
 			var t = SettingsControls.GetToolTip(target);
@@ -4643,9 +4675,8 @@ namespace Mahou {
 		void Lnk_SnipOpenLinkClicked(object sender, LinkLabelLinkClickedEventArgs e) {
 			try {
 				if (!File.Exists(snipfile)) {
-					using (var file = new FileStream(snipfile, FileMode.CreateNew, FileAccess.Write))
-					using (var writer = new StreamWriter(file, Encoding.UTF8))
-						writer.Write(txt_Snippets.Text);
+					WriteProfileText(snipfile, txt_Snippets.Text);
+					savedSnippets = txt_Snippets.Text;
 				}
 				Process.Start(snipfile);
 				reload_snip = true;
@@ -5201,6 +5232,16 @@ namespace Mahou {
 			}
 		}
 		void Chk_CheckedChanged(object sender, EventArgs e) {
+			if (!configs_loading && (sender == chk_Snippets || sender == chk_AutoSwitch) && chk_Snippets.IsOn) {
+				try {
+					if (savedSnippets == null) LoadSnippetEditor(false);
+					if (chk_AutoSwitch.IsOn && dictionaryPath == null) LoadDictionaryEditor();
+				} catch (Exception error) {
+					((SettingsToggle)sender).IsOn = false;
+					MessageBox.Show(SettingsOwner, error.Message, MMain.Lang[Languages.Element.Error],
+						MessageBoxButtons.OK, MessageBoxIcon.Warning);
+				}
+			}
 			ToggleDependentControlsEnabledState();
 		}
 		void chk_EnableSnd_CheckedChanged(object sender, EventArgs e) {
@@ -5363,8 +5404,8 @@ namespace Mahou {
 			if (reload_snip) {
 				reload_snip = false;
 				try {
-					if (File.Exists(snipfile))
-						txt_Snippets.Text = File.ReadAllText(snipfile);
+					if (File.Exists(snipfile) && SameEditorText(txt_Snippets.Text, savedSnippets))
+						LoadSnippetEditor(false);
 				} catch (Exception ex) {
 					ShowSnippetFileError(ex);
 				}
@@ -5378,7 +5419,7 @@ namespace Mahou {
 				ToggleTimers();
 			}
 			if (CurrentSettingsPage == tab_autoswitch) {
-				if (!SnippetsEnabled) {
+				if (!chk_Snippets.IsOn) {
 					chk_AutoSwitchSpaceAfter.Visibility = chk_AutoSwitch.Visibility = WpfVisibility.Collapsed;
 					chk_AutoSwitchSwitchToGuessLayout.IsEnabled = btn_UpdateAutoSwitchDictionary.IsEnabled = txt_AutoSwitchDictionary.IsEnabled = false;
 					lbl_AutoSwitchDependsOnSnippets.Visibility = WpfVisibility.Visible;
@@ -5391,30 +5432,12 @@ namespace Mahou {
 			}
 		}
 		void Txt_AutoSwitchDictionaryTextChanged(object sender, EventArgs e) {
-			if (!AutoSwitchDictionaryTooBig && !txt_AutoSwitchDictionary.IsReadOnly)
-				AutoSwitchDictionaryRaw = txt_AutoSwitchDictionary.Text;
-			if(!as_checking) {
-				as_checking = true;
-				tmr.Tick += (_, __) => {
-					UpdateSnippetCountLabel(AutoSwitchDictionaryRaw, lbl_AutoSwitchWordsCount, false);
-					as_checking = false;
-					tmr.Dispose(); tmr = new Timer();
-				};
-				tmr.Interval = 1500;
-				tmr.Start();
-			}
+			dictionaryCountTimer.Stop();
+			if (!configs_loading && !txt_AutoSwitchDictionary.IsReadOnly) dictionaryCountTimer.Start();
 		}
 		void Txt_SnippetsTextChanged(object sender, EventArgs e) {
-			if(!snip_checking) {
-				snip_checking = true;
-				tmr.Tick += (_, __) => {
-					UpdateSnippetCountLabel(txt_Snippets.Text, lbl_SnippetsCount);
-					snip_checking = false;
-					tmr.Dispose(); tmr = new Timer();
-				};
-				tmr.Interval = 1000;
-				tmr.Start();
-			}
+			snippetCountTimer.Stop();
+			if (!configs_loading) snippetCountTimer.Start();
 		}
 		void Cbb_TrMethodSelectedIndexChanged(object sender, EventArgs e) {
 			TranslatePanel.useGS = (cbb_TrMethod.SelectedIndex == 1) ? true : false;
