@@ -1099,14 +1099,17 @@ namespace Mahou {
 			var previousDirectory = nPath;
 			var previousPath = Configs.filePath;
 			var previousConfigs = MMain.MyConfs;
+			// Custom and forced profiles edit this same object before the text files are written.
+			var previousRaw = previousConfigs._INI.Raw;
 			var wasForced = Configs.forceAppData;
 			bool saved = false;
+			Exception saveError = null;
 			try {
 				saved = TrySaveConfigs();
 			} catch (IOException error) {
-				Configs.ShowSaveError(error);
+				saveError = error;
 			} catch (UnauthorizedAccessException error) {
-				Configs.ShowSaveError(error);
+				saveError = error;
 			}
 			if (saved) {
 				LoadConfigs();
@@ -1116,6 +1119,7 @@ namespace Mahou {
 			}
 			nPath = previousDirectory;
 			Configs.filePath = previousPath;
+			previousConfigs._INI = new INI(previousRaw, previousConfigs._INI.DEBUG);
 			MMain.MyConfs = previousConfigs;
 			if (wasForced != Configs.forceAppData) {
 				Configs.forceAppData = wasForced;
@@ -1125,6 +1129,8 @@ namespace Mahou {
 					else File.Delete(marker);
 				} catch (Exception error) { Configs.ShowSaveError(error); }
 			}
+			// Restore the applied settings before a modal dialog can dispatch sync or tray events.
+			if (saveError != null) Configs.ShowSaveError(saveError);
 			return false;
 		}
 		bool TrySaveConfigs() {
