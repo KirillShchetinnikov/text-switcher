@@ -1882,7 +1882,9 @@ namespace Mahou {
 			txt_PDApiKey.Password = Safify(MMain.MyConfs.Read("Sync", "PixelDrainAPIKey"));
 			grb_backup.IsEnabled = txt_PDApiKey.Password != "";
 			#endregion
-			LLHook._ACTIVE = (AutoSwitchEnabled || RemapCapslockAsF18 || SnippetsExpandType != "Space" || MahouMM || LLHook.redefines.len > 0);
+			LLHook._ACTIVE = AutoSwitchEnabled || RemapCapslockAsF18 || SnippetsExpandType != "Space" || MahouMM ||
+				LLHook.redefines.len > 0 || Layout1ModifierKey != 0 || Layout2ModifierKey != 0 ||
+				LayoutDModifierKey != 0 || LayoutSModifierKey != 0;
 			if (LLHook._ACTIVE)
 				LLHook.Set();
 			else
