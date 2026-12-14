@@ -79,7 +79,7 @@ namespace Mahou {
 			var _source = new string[source.Length+1];
 			if (pos == -1) {
 				_source[0] = NewLine;
-				Array.Copy(source, pos+1, _source, pos+2, source.Length-1);
+				Array.Copy(source, 0, _source, 1, source.Length);
 			} else { 
 				if (pos != 0)
 					Array.Copy(source, 0, _source, 0, pos);
