@@ -35,7 +35,7 @@ namespace Mahou {
 			sambaAutomatic.Checked += (_, __) => ChangeSambaAutomatic();
 			sambaAutomatic.Unchecked += (_, __) => ChangeSambaAutomatic();
 			tab_samba.AddCard("Сетевая папка", "Network folder", Field(sambaFolderLabel, sambaFolder, true),
-				sambaStatus, sambaAutomatic, sambaSelection.Versions, Row(sambaConnect, sambaSync, sambaDisconnect));
+				sambaSelection.Connection, sambaStatus, sambaAutomatic, sambaSelection.Versions, Row(sambaConnect, sambaSync, sambaDisconnect));
 			RefreshSambaControls();
 		}
 
@@ -54,6 +54,7 @@ namespace Mahou {
 		void RefreshSambaControls() {
 			var connected = samba != null && samba.Folder != null;
 			var resolving = sambaSelection.Heads != null;
+			sambaSelection.Describe(connected, false, connected ? samba.LastSyncUtcTicks : 0, MMain.Lang == Languages.Russian);
 			sambaUpdatingControls = true;
 			try {
 				sambaFolderLabel.Text = SyncText(@"Путь к папке, например \\server\share",
@@ -76,7 +77,7 @@ namespace Mahou {
 				sambaSelection.Versions.Visibility = resolving ? Visibility.Visible : Visibility.Collapsed;
 				AutomationProperties.SetName(sambaSelection.Versions, SyncText("Версия настроек", "Settings version"));
 				sambaStatus.Text = sambaStatusRu == null
-					? (connected ? SyncText("Папка подключена.", "Folder connected.")
+					? (connected ? SyncText("Синхронизируются сохранённые настройки текста и горячих клавиш.", "Sync includes saved text settings and shortcuts.")
 						: SyncText("Windows использует доступ к папке из текущего сеанса.",
 							"Windows uses the folder access from the current session."))
 					: SyncText(sambaStatusRu, sambaStatusEn);

@@ -23,6 +23,16 @@ namespace Mahou {
 		sealed class SyncSelection {
 			internal readonly ComboBox Versions = new ComboBox();
 			internal SettingsRevision[] Heads;
+			internal readonly TextBlock Connection = SecondaryText();
+
+			internal void Describe(bool connected, bool authRequired, long ticks, bool ru) {
+				Connection.Text = !connected ? (ru ? "Не подключено" : "Disconnected") :
+					authRequired ? (ru ? "Требуется повторный вход" : "Sign in again") :
+					(ru ? "Подключено" : "Connected");
+				if (connected && ticks > 0 && ticks <= DateTime.MaxValue.Ticks)
+					Connection.Text += (ru ? "   ·   Последнее обновление " : "   ·   Last update ") +
+						new DateTime(ticks, DateTimeKind.Utc).ToLocalTime().ToString("g");
+			}
 
 			internal void Clear() {
 				Heads = null;
@@ -182,7 +192,7 @@ namespace Mahou {
 		static void ReportSyncComplete(SyncSelection selection, Action<string, string> report) {
 			selection.Clear();
 			var time = DateTime.Now.ToString("g");
-			report("Синхронизировано " + time, "Synced " + time);
+			report("Последняя успешная синхронизация " + time, "Last successful sync " + time);
 		}
 	}
 }

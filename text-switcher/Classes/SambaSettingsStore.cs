@@ -17,6 +17,7 @@ namespace Mahou {
 			public string Folder { get; set; }
 			public string BaselineId { get; set; }
 			public string BaselineHash { get; set; }
+			public long LastSyncUtcTicks { get; set; }
 			public bool Automatic { get; set; }
 		}
 
@@ -32,6 +33,7 @@ namespace Mahou {
 		}
 
 		internal string Folder { get { return current == null ? null : current.Folder; } }
+		internal long LastSyncUtcTicks { get { return current == null ? 0 : current.LastSyncUtcTicks; } }
 		internal bool Automatic { get { return current != null && current.Automatic; } }
 		internal override string BackupDirectory { get { return directoryPath; } }
 		internal override string BaselineId { get { return current.BaselineId; } }
@@ -63,12 +65,14 @@ namespace Mahou {
 		}
 
 		internal void SetAutomatic(bool enabled) {
-			Save(new Session { Folder = current.Folder, Automatic = enabled, BaselineId = BaselineId, BaselineHash = BaselineHash });
+			Save(new Session { Folder = current.Folder, Automatic = enabled, BaselineId = BaselineId, BaselineHash = BaselineHash,
+				LastSyncUtcTicks = current.LastSyncUtcTicks });
 		}
 
 		internal override void SetBaseline(string id, string hash) {
 			if (id == BaselineId && hash == BaselineHash) return;
-			Save(new Session { Folder = current.Folder, Automatic = Automatic, BaselineId = id, BaselineHash = hash });
+			Save(new Session { Folder = current.Folder, Automatic = Automatic, BaselineId = id, BaselineHash = hash,
+				LastSyncUtcTicks = DateTime.UtcNow.Ticks });
 		}
 
 		void Save(Session session) {

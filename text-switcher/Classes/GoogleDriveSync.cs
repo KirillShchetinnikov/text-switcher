@@ -31,6 +31,7 @@ namespace Mahou {
 			public string refresh_token { get; set; }
 			public string BaselineId { get; set; }
 			public string BaselineHash { get; set; }
+			public long LastSyncUtcTicks { get; set; }
 			public bool Automatic { get; set; }
 		}
 
@@ -326,6 +327,7 @@ namespace Mahou {
 			var updated = ProfileFiles.ParseJson<Session>(ProfileFiles.ToJson(Current));
 			updated.BaselineId = id;
 			updated.BaselineHash = hash;
+			updated.LastSyncUtcTicks = DateTime.UtcNow.Ticks;
 			Save(updated);
 		}
 

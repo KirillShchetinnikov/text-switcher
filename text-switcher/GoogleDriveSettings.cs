@@ -36,7 +36,7 @@ namespace Mahou {
 			driveSync.Click += async (_, __) => await RunGoogleDriveSync(true);
 			driveAutomatic.Checked += (_, __) => ChangeGoogleDriveAutomatic();
 			driveAutomatic.Unchecked += (_, __) => ChangeGoogleDriveAutomatic();
-			tab_drive.AddCard("Синхронизация настроек", "Settings sync", driveStatus, driveAutomatic, driveSelection.Versions,
+			tab_drive.AddCard("Синхронизация настроек", "Settings sync", driveSelection.Connection, driveStatus, driveAutomatic, driveSelection.Versions,
 				Row(driveConnect, driveSync, driveDisconnect));
 			RefreshGoogleDriveControls();
 		}
@@ -83,6 +83,7 @@ namespace Mahou {
 		void RefreshGoogleDriveControls() {
 			var connected = drive != null && drive.Current != null;
 			var resolving = driveSelection.Heads != null;
+			driveSelection.Describe(connected, driveAuthRequired, connected ? drive.Current.LastSyncUtcTicks : 0, MMain.Lang == Languages.Russian);
 			driveUpdatingControls = true;
 			try {
 				driveConnect.Text = driveSignIn != null ? SyncText("Отменить вход", "Cancel sign-in") :
@@ -103,7 +104,7 @@ namespace Mahou {
 				driveSelection.Versions.Visibility = resolving ? Visibility.Visible : Visibility.Collapsed;
 				AutomationProperties.SetName(driveSelection.Versions, SyncText("Версия настроек", "Settings version"));
 				driveStatus.Text = driveStatusRu == null ?
-					(connected ? SyncText("Google Диск подключён.", "Google Drive connected.") :
+					(connected ? SyncText("Синхронизируются сохранённые настройки текста и горячих клавиш.", "Sync includes saved text settings and shortcuts.") :
 						SyncText("Для подключения выберите JSON-файл настольного OAuth-клиента Google.", "To connect, select the JSON file for a Google desktop OAuth client.")) :
 					SyncText(driveStatusRu, driveStatusEn);
 			} finally { driveUpdatingControls = false; }
