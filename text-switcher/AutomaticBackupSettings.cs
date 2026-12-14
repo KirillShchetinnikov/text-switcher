@@ -23,7 +23,7 @@ namespace Mahou {
 			chooseAutomaticBackupFolder.Click += (_, __) => ChooseAutomaticBackupFolder();
 			enableAutomaticBackup.Checked += (_, __) => ChangeAutomaticBackupEnabled();
 			enableAutomaticBackup.Unchecked += (_, __) => ChangeAutomaticBackupEnabled();
-			tab_backup.AddCard("Автобэкап на диск", "Automatic backups to disk",
+			tab_backup.AddCard("Автоматические копии на диске", "Automatic backups to disk",
 				enableAutomaticBackup, automaticBackupFolder, Row(chooseAutomaticBackupFolder), automaticBackupStatus);
 			RefreshAutomaticBackupControls();
 		}
@@ -71,7 +71,7 @@ namespace Mahou {
 				automaticBackupFolder.Text = folder ?? "";
 				automaticBackupFolder.Visibility = String.IsNullOrEmpty(folder) ? Visibility.Collapsed : Visibility.Visible;
 				if (automaticBackupFailed)
-					automaticBackupStatus.Text = SyncText("Не удалось сохранить автобэкап. Проверьте доступ к папке.",
+					automaticBackupStatus.Text = SyncText("Не удалось сохранить автоматическую копию. Проверьте доступ к папке.",
 						"Could not save an automatic backup. Check folder access.");
 				else if (time.HasValue)
 					automaticBackupStatus.Text = SyncText("Последняя копия ", "Last backup ") + time.Value.ToString("g");
@@ -100,6 +100,7 @@ namespace Mahou {
 					if (store != automaticBackup ||
 						!String.Equals(automaticBackupProfile, Configs.filePath, StringComparison.OrdinalIgnoreCase)) return;
 					store.ChooseFolder(dialog.SelectedPath);
+					ListArchives();
 				}
 				automaticBackupFailed = false;
 			} catch (Exception) { automaticBackupFailed = true; }
@@ -149,6 +150,7 @@ namespace Mahou {
 				if (!IsDisposed) {
 					if (!String.Equals(path, Configs.filePath, StringComparison.OrdinalIgnoreCase)) ScheduleAutomaticBackup();
 					RefreshArchiveControls();
+					if (previousTime != store.LatestTime) ListArchives();
 					if (wasFailed != automaticBackupFailed || previousTime != store.LatestTime)
 						AnnounceTransferStatus(automaticBackupStatus);
 				}
