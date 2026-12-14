@@ -151,6 +151,10 @@ namespace Mahou {
 			tab_autoswitch.AddCard("Словарь", "Dictionary", Row(btn_UpdateAutoSwitchDictionary, lbl_AutoSwitchWordsCount),
 				EditorFrame(txt_AutoSwitchDictionary));
 			AutomationProperties.SetLabeledBy(txt_AutoSwitchDictionary, chk_AutoSwitch);
+			tab_autoswitch.AddCard("Личный словарь", "Personal dictionary",
+				Hint("Введите слова на том языке, на котором их нужно сохранить. Автоисправление пропускает их независимо от регистра.",
+					"Enter words in the language you want to keep. Auto-correction skips them regardless of capitalization."),
+				ProtectedWordsEditor());
 			tab_autoswitch.AddGroup("Паузы и условия срабатывания", "Pauses and activation rules", "\uE769",
 				null,
 				Field(Hlbl_ASEndSymbols, Htxt_ASEndSymbols), Field(Hlbl_AutoSwitchHotkey, Htxt_AutoSwitchHotkeyStr),

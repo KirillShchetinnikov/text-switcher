@@ -427,7 +427,7 @@ namespace Mahou {
 			results.Children.Add(noMatches);
 			fields.Children.Add(results);
 			Button add;
-			var dialog = CreateExclusionDialog(title, 470, 440, fields, out add);
+			var dialog = CreateListDialog(title, 470, 440, fields, out add);
 			add.IsEnabled = false;
 			add.Click += (_, __) => dialog.DialogResult = true;
 			list.SelectionChanged += (_, __) => add.IsEnabled = list.SelectedIndex >= 0;
@@ -457,7 +457,7 @@ namespace Mahou {
 			fields.Children.Add(label);
 			fields.Children.Add(name);
 			Button add;
-			var dialog = CreateExclusionDialog(lang[Languages.Element.ExclusionManualTitle], 445, 178, fields, out add);
+			var dialog = CreateListDialog(lang[Languages.Element.ExclusionManualTitle], 445, 178, fields, out add);
 			add.IsEnabled = false;
 			name.TextChanged += (_, __) => add.IsEnabled = !String.IsNullOrWhiteSpace(name.Text);
 			string processName = null;
@@ -474,7 +474,7 @@ namespace Mahou {
 			return dialog.ShowDialog() == true ? processName + ".exe" : null;
 		}
 
-		Window CreateExclusionDialog(string title, double width, double height, UIElement content, out Button add) {
+		Window CreateListDialog(string title, double width, double height, UIElement content, out Button add) {
 			var dialog = new Window {
 				Owner = settingsWindow, Title = title, Width = width, Height = height, ShowInTaskbar = false,
 				ResizeMode = ResizeMode.NoResize, WindowStartupLocation = WindowStartupLocation.CenterOwner,

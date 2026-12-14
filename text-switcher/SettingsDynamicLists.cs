@@ -10,14 +10,110 @@ using Keys = System.Windows.Forms.Keys;
 namespace Mahou {
 	public partial class MahouUI {
 		readonly ObservableCollection<string> protectedWords = new ObservableCollection<string>();
+		readonly ListBox protectedWordList = new ListBox { Height = 160 };
 
 		void LoadProtectedWords(string value) {
 			// Keep pending edits separate from the set used by the keyboard hook until Apply.
 			var applied = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+			var selected = protectedWordList.SelectedItem;
 			protectedWords.Clear();
 			foreach (var word in value.Split((char[])null, StringSplitOptions.RemoveEmptyEntries))
 				if (applied.Add(word)) protectedWords.Add(word);
+			protectedWordList.SelectedItem = selected;
 			KMHook.ProtectedWords = applied;
+		}
+
+		StackPanel ProtectedWordsEditor() {
+			protectedWordList.ItemsSource = protectedWords;
+			var add = new Button();
+			var edit = new Button { IsEnabled = false };
+			var remove = new Button { IsEnabled = false };
+			presentationUpdates.Add(() => {
+				AutomationProperties.SetName(protectedWordList, SyncText("Личный словарь", "Personal dictionary"));
+				add.Content = MMain.Lang[Languages.Element.ExclusionAdd];
+				edit.Content = SyncText("Изменить", "Edit");
+				remove.Content = MMain.Lang[Languages.Element.ExclusionRemove];
+			});
+			add.Click += (_, __) => EditProtectedWords(-1);
+			edit.Click += (_, __) => EditProtectedWords(protectedWordList.SelectedIndex);
+			remove.Click += (_, __) => RemoveProtectedWord();
+			protectedWordList.SelectionChanged += (_, __) =>
+				edit.IsEnabled = remove.IsEnabled = protectedWordList.SelectedIndex >= 0;
+			protectedWordList.MouseDoubleClick += (_, e) => {
+				if (ItemsControl.ContainerFromElement(protectedWordList, e.OriginalSource as DependencyObject) is ListBoxItem)
+					EditProtectedWords(protectedWordList.SelectedIndex);
+			};
+			protectedWordList.PreviewKeyDown += (_, e) => {
+				if (protectedWordList.SelectedIndex < 0) return;
+				if (e.Key == System.Windows.Input.Key.Delete) RemoveProtectedWord();
+				else if (e.Key == System.Windows.Input.Key.F2) EditProtectedWords(protectedWordList.SelectedIndex);
+				else return;
+				e.Handled = true;
+			};
+			var panel = new StackPanel();
+			panel.Children.Add(protectedWordList);
+			panel.Children.Add(Row(add, edit, remove));
+			return panel;
+		}
+
+		void RemoveProtectedWord() {
+			int index = protectedWordList.SelectedIndex;
+			if (index < 0) return;
+			protectedWords.RemoveAt(index);
+			protectedWordList.SelectedIndex = Math.Min(index, protectedWords.Count - 1);
+			protectedWordList.Focus();
+		}
+
+		void EditProtectedWords(int index) {
+			bool adding = index < 0;
+			var title = adding ? SyncText("Добавить слова", "Add words") : SyncText("Изменить слово", "Edit word");
+			var label = new TextBlock { Text = adding ? SyncText("По одному слову в строке", "One word per line")
+				: SyncText("Слово", "Word") };
+			var input = new TextBox {
+				Text = adding ? "" : protectedWords[index], AcceptsReturn = adding, Margin = new Thickness(0, 5, 0, 0),
+				VerticalScrollBarVisibility = adding ? ScrollBarVisibility.Auto : ScrollBarVisibility.Hidden
+			};
+			LabelFor(label, input);
+			var fields = new DockPanel();
+			DockPanel.SetDock(label, System.Windows.Controls.Dock.Top);
+			fields.Children.Add(label);
+			fields.Children.Add(input);
+			Button confirm;
+			var dialog = CreateListDialog(title, 445, adding ? 300 : 178, fields, out confirm);
+			if (!adding) confirm.Content = SyncText("Сохранить", "Save");
+			confirm.IsEnabled = !adding;
+			input.TextChanged += (_, __) => confirm.IsEnabled = !String.IsNullOrWhiteSpace(input.Text);
+			dialog.Loaded += (_, __) => { input.Focus(); input.SelectAll(); };
+			confirm.Click += (_, __) => {
+				var words = input.Text.Split('\r', '\n').Select(line => line.Trim()).Where(line => line.Length > 0).ToArray();
+				if (words.Any(word => word.Any(Char.IsWhiteSpace)) || (!adding && words.Length != 1)) {
+					System.Windows.MessageBox.Show(dialog, SyncText("Введите по одному слову в строке без пробелов.",
+						"Enter one word per line without spaces."), title, MessageBoxButton.OK, MessageBoxImage.Warning);
+					input.Focus();
+					return;
+				}
+				var existing = new HashSet<string>(protectedWords, StringComparer.OrdinalIgnoreCase);
+				if (adding) {
+					foreach (var word in words)
+						if (existing.Add(word)) protectedWords.Add(word);
+				} else {
+					existing.Remove(protectedWords[index]);
+					if (existing.Contains(words[0])) {
+						System.Windows.MessageBox.Show(dialog, SyncText("Это слово уже есть в словаре.",
+							"This word is already in the dictionary."), title, MessageBoxButton.OK, MessageBoxImage.Information);
+						input.Focus();
+						return;
+					}
+					protectedWords[index] = words[0];
+				}
+				protectedWordList.SelectedItem = protectedWords.First(word =>
+					String.Equals(word, words[0], StringComparison.OrdinalIgnoreCase));
+				dialog.DialogResult = true;
+			};
+			if (dialog.ShowDialog() == true) {
+				protectedWordList.ScrollIntoView(protectedWordList.SelectedItem);
+				protectedWordList.Focus();
+			}
 		}
 
 		sealed class RuleRow {

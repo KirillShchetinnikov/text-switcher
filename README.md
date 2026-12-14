@@ -26,6 +26,7 @@ Text Switcher — переключатель раскладок для Windows. 
 - **Настройки для программ → Исключения** — поиск программ и фильтр по отключённой функции. Можно выбрать запущенную программу, файл EXE или ввести имя вручную.
 - **Обработка текста → Ручное исправление → Смена регистра и повторное выделение** — выберите действия флажками, а порядок смены регистра настройте стрелками.
 - **Обработка текста → Подстановки текста** — включите подстановки и нажмите **Применить**. Затем на вкладке **Автоисправление** включите автоматическое исправление, нажмите **Обновить словарь** и подтвердите скачивание. После загрузки нажмите **Применить**. Для ручной установки сохраните [AS_dict.txt](https://raw.githubusercontent.com/KirillShchetinnikov/text-switcher/main/AS_dict.txt) рядом с `TextSwitcher.ini`.
+- **Обработка текста → Автоисправление → Личный словарь** — нажмите **Добавить** и введите по одному слову в строке на том языке, на котором его нужно сохранить. Автоисправление пропускает эти слова в любом регистре. Чтобы изменить или удалить слово, выберите его в списке. Нажмите **Применить**. Обновление основного словаря не затрагивает личный.
 
 ### Горячие клавиши по умолчанию
 
@@ -105,6 +106,7 @@ Press **Ctrl + F** to search labels and descriptions. Choose a result to open th
 - **App settings → Exclusions** — search apps or filter by disabled feature. Choose a running app, select an EXE file or enter a name.
 - **Text tools → Manual correction → Change case and reselect** — select actions and use the arrows to reorder case changes.
 - **Text tools → Text expansion** — enable text expansion and click **Apply**. Under **Auto-correction**, enable automatic correction, update the dictionary and confirm the download. Click **Apply** after it finishes. To install the dictionary manually, save [AS_dict.txt](https://raw.githubusercontent.com/KirillShchetinnikov/text-switcher/main/AS_dict.txt) beside `TextSwitcher.ini`.
+- **Text tools → Auto-correction → Personal dictionary** — click **Add** and enter one word per line in the language you want to keep. Auto-correction skips these words regardless of capitalization. Select a word to edit or remove it. Click **Apply**. Updating the main dictionary leaves your personal dictionary intact.
 
 #### Default shortcuts
 
