@@ -1107,12 +1107,42 @@ namespace Mahou {
 		/// <summary>
 		/// Saves current settings to INI.
 		/// </summary>
-		void SaveConfigs() {
+		bool SaveConfigs() {
+			var previousDirectory = nPath;
+			var previousPath = Configs.filePath;
+			var previousConfigs = MMain.MyConfs;
+			var wasForced = Configs.forceAppData;
+			bool saved = false;
+			try {
+				saved = TrySaveConfigs();
+			} catch (IOException error) {
+				Configs.ShowSaveError(error);
+			} catch (UnauthorizedAccessException error) {
+				Configs.ShowSaveError(error);
+			}
+			if (saved) {
+				LoadConfigs();
+				ScheduleSettingsSync();
+				ScheduleAutomaticBackup();
+				return true;
+			}
+			nPath = previousDirectory;
+			Configs.filePath = previousPath;
+			MMain.MyConfs = previousConfigs;
+			if (wasForced != Configs.forceAppData) {
+				Configs.forceAppData = wasForced;
+				var marker = Path.Combine(ProfileFiles.AppDataDirectory, ".force");
+				try {
+					if (wasForced) ProfileFiles.WriteAtomic(marker, new byte[0]);
+					else File.Delete(marker);
+				} catch (Exception error) { Configs.ShowSaveError(error); }
+			}
+			return false;
+		}
+		bool TrySaveConfigs() {
 			if (Configs.forceAppData && !chk_AppDataConfigs.IsOn) {
-				try { 
-					File.Delete(Path.Combine(ProfileFiles.AppDataDirectory, ".force"));
-					Configs.forceAppData = false;
-				} catch { Logging.Log(()=>"Force AppData file was missing...", 2); }
+				File.Delete(Path.Combine(ProfileFiles.AppDataDirectory, ".force"));
+				Configs.forceAppData = false;
 			}
 			bool only_load = false;
 			if (!MMain.C_SWITCH) {
@@ -1139,9 +1169,12 @@ namespace Mahou {
 			if (!exist) {
 				Configs.filePath = ProfileFiles.SettingsPath(nPath);
 				Logging.Log(()=>"Creating new configs file ["+ Configs.filePath + "].");
-				Configs.CreateConfigsFile();
+				if (!Configs.CreateConfigsFile(true)) return false;
 			}
-			DoInMainConfigs(() => { MMain.MyConfs.WriteSave("Functions", "AppDataConfigs", chk_AppDataConfigs.IsOn.ToString()); return (object)0; });
+			if (!(bool)DoInMainConfigs(() =>
+				MMain.MyConfs.ReadBool("Functions", "AppDataConfigs") == chk_AppDataConfigs.IsOn ||
+				MMain.MyConfs.WriteSave("Functions", "AppDataConfigs", chk_AppDataConfigs.IsOn.ToString(), true)))
+				return false;
 			if (!only_load) {
 				tmpLangTTAppearenceIndex = lsb_LangTTAppearenceForList.SelectedIndex;
 				tmpHotkeysIndex = lsb_Hotkeys.SelectedIndex;
@@ -1329,12 +1362,10 @@ namespace Mahou {
 				SaveSleepSettings();
 				SaveTrayMenuSettings();
 				saveHidden();
-				MMain.MyConfs.WriteToDisk();
+				if (!MMain.MyConfs.WriteToDisk(true)) return false;
 				Logging.Log(()=>"All configurations saved.");
 			}
-			LoadConfigs();
-			ScheduleSettingsSync();
-			ScheduleAutomaticBackup();
+			return true;
 		}
 		object DoInMainConfigs(Func<object> act) {
 			if (Configs.forceAppData || MMain.C_SWITCH) return (object)true;
@@ -5290,8 +5321,7 @@ namespace Mahou {
 			}
 		}
 		void Btn_OKClick(object sender, EventArgs e) {
-			ToggleVisibility();
-			SaveConfigs();
+			if (SaveConfigs()) SetSettingsVisible(false);
 		}
 		void Btn_ApplyClick(object sender, EventArgs e) {
 			SaveConfigs();

@@ -130,8 +130,9 @@ namespace Mahou {
         public static string filePath = ProfileFiles.SettingsPath(MahouUI.nPath);
         
         public INI _INI;
+        string savedRaw;
         /// <summary> Imports or creates the settings file and checks that it is readable. </summary>
-        public static void CreateConfigsFile() {
+        public static bool CreateConfigsFile(bool showError = false) {
             if (!MMain.C_SWITCH && File.Exists(Path.Combine(ProfileFiles.AppDataDirectory, ".force"))) {
                 filePath = ProfileFiles.SettingsPath(ProfileFiles.AppDataDirectory);
         		forceAppData = true;
@@ -142,24 +143,31 @@ namespace Mahou {
                 create = !File.Exists(ProfileFiles.ReadSettingsPath(directory));
                 ProfileFiles.ImportSettings(directory);
                 if (!File.Exists(filePath)) {
-	                File.WriteAllText(filePath, "!Unicode(✔), Text Switcher settings file", Encoding.Unicode);
+                    ProfileFiles.WriteAtomic(filePath, Encoding.Unicode.GetBytes("\uFEFF!Unicode(✔), Text Switcher settings file"));
         		} else { 
 			    	using (var sr = new StreamReader(filePath)) {
 	    				sr.Read();
 	        		}
         		}
         		fine = true;
+                return true;
         	} catch(Exception e) {
-        		fine = false;
-        		if (!SwitchToAppData(create, e)) 
-        			System.Diagnostics.Process.GetCurrentProcess().Kill();
+                if (showError && (MMain.C_SWITCH || MahouUI.ReadOnlyNA ||
+                    String.Equals(filePath, ProfileFiles.SettingsPath(ProfileFiles.AppDataDirectory), StringComparison.OrdinalIgnoreCase))) {
+                    ShowSaveError(e);
+                    return false;
+                }
+                return SwitchToAppData(create, e);
         	}
         }
-        public static bool SwitchToAppData(bool create, Exception e) {
+        static bool ConfirmAppData(bool create, Exception e) {
         	if (MMain.C_SWITCH) { return false; }
         	Logging.Log(()=>"Configs read/write error, details: " + e.Message +"\n"+e.StackTrace);
-         	if (MessageBox.Show(MMain.Lang[Languages.Element.ConfigsCannot]+(create ? MMain.Lang[Languages.Element.Created] : MMain.Lang[Languages.Element.Readen])+", "+ MMain.Lang[Languages.Element.Error].ToLower() + ":\r\n" + e.Message + "\r\n" + MMain.Lang[Languages.Element.RetryInAppData],
-        		                    MMain.Lang[Languages.Element.Error], MessageBoxButtons.YesNo, MessageBoxIcon.Error) == DialogResult.Yes) {
+            return MessageBox.Show(MMain.Lang[Languages.Element.ConfigsCannot]+(create ? MMain.Lang[Languages.Element.Created] : MMain.Lang[Languages.Element.Readen])+", "+ MMain.Lang[Languages.Element.Error].ToLower() + ":\r\n" + e.Message + "\r\n" + MMain.Lang[Languages.Element.RetryInAppData],
+                MMain.Lang[Languages.Element.Error], MessageBoxButtons.YesNo, MessageBoxIcon.Error) == DialogResult.Yes;
+        }
+        public static bool SwitchToAppData(bool create, Exception e) {
+            if (ConfirmAppData(create, e)) {
 			var previous = ProfileFiles.ReadSettingsPath(Path.GetDirectoryName(filePath));
 			Directory.CreateDirectory(ProfileFiles.AppDataDirectory);
                 filePath = ProfileFiles.SettingsPath(ProfileFiles.AppDataDirectory);
@@ -204,7 +212,10 @@ namespace Mahou {
         }
         /// <summary> Initializes settings, if some of values or settings file, not exists it creates them with default value. </summary>
         public Configs() {
-        	CreateConfigsFile();
+            if (!CreateConfigsFile()) {
+                fine = false;
+                System.Diagnostics.Process.GetCurrentProcess().Kill();
+            }
         	ReadFromDisk();
         	#region Hidden
 			CheckInt("Hidden", "__pasteRestoreDelay", "300");
@@ -580,6 +591,7 @@ namespace Mahou {
         	#region FirstStart section
             CheckBool("FirstStart", "First", "true");
         	#endregion
+            savedRaw = _INI.Raw;
             fine = true;
         }
 		readonly System.Collections.Generic.Dictionary<string, string> defaults = new System.Collections.Generic.Dictionary<string, string>();
@@ -609,9 +621,9 @@ namespace Mahou {
             _INI.SetValue(section, key, value);
         }
         /// <summary> Writes "value" to "key" in "section" in INI configuration, and saves to disk. </summary>
-        public void WriteSave(string section, string key, string value) {
+        public bool WriteSave(string section, string key, string value, bool showError = false) {
             _INI.SetValue(section, key, value);
-            WriteToDisk();
+            return WriteToDisk(showError);
         }
         /// <summary> Reads "value" from "key" in "section" from INI configuration. </summary>
         public string Read(string section, string key) {
@@ -628,19 +640,46 @@ namespace Mahou {
             return Boolean.Parse(_INI.GetValue(section, key).ToLower());
         }
         public void ReadFromDisk() {
-        	_INI = new INI(File.ReadAllText(filePath));
+            savedRaw = File.ReadAllText(filePath);
+            _INI = new INI(savedRaw);
         }
-        public void WriteToDisk() {
-        	try {
-        		File.WriteAllText(filePath, _INI.Raw);
-        	} catch (Exception e) {
-        		Logging.Log(()=>"Can't write configs file by path: ["+filePath+"].", 1);
-        		if (!MahouUI.ReadOnlyNA) {
-        			SwitchToAppData(true, e);
-	        		_INI.SetValue("Functions", "AppDataConfigs", "true");
-	        		File.WriteAllText(filePath, _INI.Raw);
-        		}
-        	}
+        public bool WriteToDisk(bool showError = false) {
+            var raw = _INI.Raw;
+            try {
+                ProfileFiles.WriteAtomic(filePath, Encoding.UTF8.GetBytes(raw));
+                savedRaw = raw;
+                return true;
+            } catch (Exception error) {
+                // Sync and backups read the in-memory INI. Do not publish a failed edit.
+                _INI = new INI(savedRaw);
+                Logging.Log(() => "Could not save settings: " + error.Message, 1);
+                var target = ProfileFiles.SettingsPath(ProfileFiles.AppDataDirectory);
+                if (MahouUI.ReadOnlyNA || MMain.C_SWITCH || String.Equals(filePath, target, StringComparison.OrdinalIgnoreCase)) {
+                    if (showError) ShowSaveError(error);
+                    return false;
+                }
+                if (!ConfirmAppData(true, error)) return false;
+                try {
+                    var retry = new INI(raw);
+                    retry.SetValue("Functions", "AppDataConfigs", "true");
+                    Directory.CreateDirectory(ProfileFiles.AppDataDirectory);
+                    ProfileFiles.WriteAtomic(target, Encoding.UTF8.GetBytes(retry.Raw));
+                    ProfileFiles.WriteAtomic(Path.Combine(ProfileFiles.AppDataDirectory, ".force"), new byte[0]);
+                    filePath = target;
+                    forceAppData = true;
+                    _INI = retry;
+                    savedRaw = retry.Raw;
+                    return true;
+                } catch (Exception retryError) {
+                    ShowSaveError(retryError);
+                    return false;
+                }
+            }
+        }
+        internal static void ShowSaveError(Exception error) {
+            var message = MMain.Lang == Languages.Russian ? "Не удалось сохранить настройки." : "Could not save settings.";
+            MessageBox.Show(message + "\r\n" + error.Message, MMain.Lang[Languages.Element.Error],
+                MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 }
