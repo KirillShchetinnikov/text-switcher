@@ -1519,11 +1519,16 @@ namespace Mahou {
 				try {
 		       		var exsni = expand;
 					if (!ignoreExpand) {
-		       			var backs = snip.Length+1;
+						var pasteTarget = IntPtr.Zero;
+						if (expand.Contains("__paste")) {
+							pasteTarget = PasteTarget();
+							if (pasteTarget == IntPtr.Zero) return;
+						}
+						var backs = snip.Length+1;
 		       			Debug.WriteLine("X2" + x2);
 		       			if ( /*x2||*/ MMain.mahou.SnippetsExpandType != "Space") backs--;
 		       			KInputs.MakeInput(KInputs.AddPress(Keys.Back, backs));
-		       			exsni = ExpandSnippetWithExpressions(expand);
+						exsni = ExpandSnippetWithExpressions(expand, pasteTarget);
 		       			var snipclear = !__setsnip;
 		       			ClearWord(true, true, snipclear, "Cleared due to snippet expansion" + (snipclear?"":" (snippet clear skipped by __setsnip!)"));
 						Debug.WriteLine("OK");
@@ -1560,7 +1565,11 @@ namespace Mahou {
 					DoLater(() => MMain.mahou.Invoke((MethodInvoker)delegate {
 						MMain.mahou.UpdateLDs();
 					}), snip.Length*2);
-		       	} catch(Exception e) {
+				} catch (OperationCanceledException) {
+					// Never retype the original shortcut or the remaining suffix in another window.
+					cursormove = -1;
+					ClearWord(true, true, true, "Snippet target changed");
+				} catch(Exception e) {
 					Logging.Log(() => "[SNI] Expansion failed: " + e.GetType().Name, 1);
 					// If not use TASK, form(MessageBox) won't accept the keys(Enter/Escape/Alt+F4).
 					var msg = new [] {"", ""};
@@ -1575,7 +1584,7 @@ namespace Mahou {
 		#region in Snippets expressions 
 		//                                                0         1          2             3         4             5          6                7            8            9            10         11               12           13           14              15             16             17           18        19       20    21      22               23
 		public static readonly string[] expressions = new []{ "__date", "__time", "__version", "__system", "__title", "__keyboard", "__execute", "__cursorhere", "__paste", "__textswitcherhome", "__mahouhome", "__delay", "__uppercase", "__convert", "__setlayout", "__selection", "__clearlsnip", "__replace", "__setsnip", "__setlsnip", "__if", "__nif", "__setclipboard", "__sendstring"};
-		static string ExpandSnippetWithExpressions(string expand) {
+		static string ExpandSnippetWithExpressions(string expand, IntPtr pasteTarget) {
 			StringBuilder ex, args, raw, err, allraw;
 			ex = new StringBuilder(); args = new StringBuilder(); raw = new StringBuilder(); err = new StringBuilder(); allraw = new StringBuilder();
 			bool args_getting = false, is_expr = false, escaped = false;
@@ -1664,7 +1673,7 @@ namespace Mahou {
 				}
 				if (args_get && !escaped) {
 					var curlefts = expand.Length - i -1;
-					ExecExpression(ex.ToString(), args.ToString(), curlefts, allraw.ToString());
+					ExecExpression(ex.ToString(), args.ToString(), curlefts, allraw.ToString(), pasteTarget);
 					is_expr = false;
 					args_get = false;
 					args.Clear(); ex.Clear();
@@ -1702,7 +1711,7 @@ namespace Mahou {
 			return allraw.ToString();
 				
 		}
-		static void ExprAgainTestOrSend(string estr, ref StringBuilder result) {
+		static void ExprAgainTestOrSend(string estr, ref StringBuilder result, IntPtr pasteTarget) {
 			var contains = false;
 			foreach (var e in expressions) {
 				if (estr.Contains(e)) {
@@ -1711,7 +1720,7 @@ namespace Mahou {
 				    }
 			}
 			if (contains){
-		    	ExpandSnippetWithExpressions(estr);
+				ExpandSnippetWithExpressions(estr, pasteTarget);
 			} else {
 				result.Append(estr);
 				KInputs.MakeInput(KInputs.AddString(estr));
@@ -1719,6 +1728,10 @@ namespace Mahou {
 		}
 		static StringBuilder EXSN_result;
 		public static void ExecExpression(string expr, string args, int curlefts = -1, string plaintext_pre = "") {
+			try { ExecExpression(expr, args, curlefts, plaintext_pre, PasteTarget()); }
+			catch (OperationCanceledException) { cursormove = -1; }
+		}
+		static void ExecExpression(string expr, string args, int curlefts, string plaintext_pre, IntPtr pasteTarget) {
 			if (EXSN_result == null) {
 				EXSN_result = new StringBuilder();
 			}
@@ -1728,7 +1741,17 @@ namespace Mahou {
 			switch (expr) {
 				case "__paste":
 					Logging.Log(()=>"[EXPR] > Pasting text from snippet.");
-					if (PasteSnippet(args)) EXSN_result.Append(args);
+					if (String.IsNullOrEmpty(args)) break;
+					EnsurePasteTarget(pasteTarget);
+					if (!PasteSnippet(args, pasteTarget)) {
+						// Expansion has already erased the abbreviation. A busy clipboard or
+						// an unsupported format must not silently discard the replacement.
+						EnsurePasteTarget(pasteTarget);
+						var keys = KInputs.AddString(Regex.Replace(args, "\r\n?|\n", "\n"));
+						EnsurePasteTarget(pasteTarget);
+						KInputs.MakeInput(keys);
+					}
+					EXSN_result.Append(args);
 					break;
 				case "__date":
 				case "__time":
@@ -1780,7 +1803,7 @@ namespace Mahou {
 					argv = SplitEsc(args.Substring(1,args.Length-1), sep);
 					argv[0] = argv[0].Replace("__selection()", snip_selection);
 					if (argv[0].Length >=1 && argv.Length >=2) {
-						ExprAgainTestOrSend(argv[1], ref EXSN_result);
+						ExprAgainTestOrSend(argv[1], ref EXSN_result, pasteTarget);
 					}
 					break;
 				case "__nif":
@@ -1788,7 +1811,7 @@ namespace Mahou {
 					argv = SplitEsc(args.Substring(1,args.Length-1), sep);
 					argv[0] = argv[0].Replace("__selection()", snip_selection);
 					if (argv[0].Length ==0 && argv.Length >=2) {
-						 ExprAgainTestOrSend(argv[1], ref EXSN_result);
+						ExprAgainTestOrSend(argv[1], ref EXSN_result, pasteTarget);
 					}
 					break;
 				case "__execute":
@@ -2695,13 +2718,25 @@ namespace Mahou {
 					Logging.Log(() => "[" + tn + "] Selection conversion failed: " + e.GetType().Name, 1);
 				}
 		}
-		static bool PasteSnippet(string text) {
+		static IntPtr PasteTarget() {
+			var info = new WinAPI.GUITHREADINFO {
+				cbSize = System.Runtime.InteropServices.Marshal.SizeOf(typeof(WinAPI.GUITHREADINFO))
+			};
+			return WinAPI.GetGUIThreadInfo(0, ref info) && info.hwndFocus != IntPtr.Zero
+				? info.hwndFocus : WinAPI.GetForegroundWindow();
+		}
+		static void EnsurePasteTarget(IntPtr target) {
+			if (target == IntPtr.Zero || target != PasteTarget()) throw new OperationCanceledException();
+		}
+		static bool PasteSnippet(string text, IntPtr target) {
 			var clipboard = NativeClipboard.Snapshot.Capture(MahouUI.ClipBackOnlyText);
 			if (clipboard == null) return false;
 			bool scheduled = false;
 			try {
+				EnsurePasteTarget(target);
 				if (!clipboard.SetTemporaryText(Regex.Replace(text, "\r?\n|\r", Environment.NewLine))) return false;
 				if (MahouUI.__pasteKeyPressDelay > 0) Thread.Sleep(MahouUI.__pasteKeyPressDelay);
+				EnsurePasteTarget(target);
 				if (!clipboard.Current) return false;
 				KInputs.MakeInput(KInputs.AddPress(Keys.V), (int)WinAPI.MOD_CONTROL);
 				DoLater(clipboard.Dispose, MahouUI.__pasteRestoreDelay);
