@@ -8,6 +8,7 @@ using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
 
@@ -190,19 +191,19 @@ namespace Mahou {
 				throw new InvalidDataException("The release tag does not match the executable.");
 		}
 
-		internal static void StartInstaller(string stage) {
+		internal static void StartInstaller(string stage, string profile, string executable) {
 			// Snapshot only after the last settings save, including a possible switch to AppData.
 			var plan = ReadProtected<InstallPlan>(Path.Combine(stage, PlanName));
 			plan.InstanceMutex = MMain.GGPU_Mutex;
 			NormalizeProfileArgument(plan.Arguments);
 			WriteProtected(Path.Combine(stage, PlanName), plan);
-			var profile = Path.GetFullPath(Configs.filePath);
+			profile = Path.GetFullPath(profile);
 			var journal = new UpdateJournal {
 				Id = Guid.ParseExact(Path.GetFileName(stage).Substring(StagePrefix.Length), "N"),
 				ProfileId = ProfileFiles.Hash(profile.ToUpperInvariant()),
 				Settings = Convert.ToBase64String(File.ReadAllBytes(profile))
 			};
-			ResolveProfile(journal, Path.GetDirectoryName(Application.ExecutablePath), plan.Arguments);
+			ResolveProfile(journal, Path.GetDirectoryName(executable), plan.Arguments);
 			WriteProtected(Path.Combine(stage, "profile"), journal);
 			using (var current = Process.GetCurrentProcess())
 			using (var installer = Start(Path.Combine(stage, "Updater.exe"), new[] { ApplyFlag, current.Id.ToString() })) {
@@ -233,17 +234,24 @@ namespace Mahou {
 					throw new InvalidDataException("Invalid application path.");
 				executable = Path.Combine(Path.GetDirectoryName(stage), plan.ExecutableName);
 				if (!EnterUpdate(executable, out gate)) return true;
-				WaitForExit(parentId);
-				using (var instance = new Mutex(false, plan.InstanceMutex)) {
-					try { if (!instance.WaitOne(0)) return true; }
-					catch (AbandonedMutexException) { }
-					instance.ReleaseMutex();
-				}
-				quiet = true;
-				var expectedVersion = Version.Parse(plan.ReleaseVersion);
-				if (System.Reflection.AssemblyName.GetAssemblyName(Path.Combine(stage, ExecutableName)).Version != expectedVersion)
-					throw new InvalidDataException("The staged executable version changed.");
-				Install(stage, executable, plan.Arguments ?? new string[0]);
+				ShowInstallProgress(plan, progress => {
+					WaitForExit(parentId);
+					using (var instance = new Mutex(false, plan.InstanceMutex)) {
+						try {
+							if (!instance.WaitOne(0))
+								throw new IOException(plan.Russian ? "Закройте другой экземпляр Text Switcher." :
+									"Close the other instance of Text Switcher.");
+						}
+						catch (AbandonedMutexException) { }
+						instance.ReleaseMutex();
+					}
+					quiet = true;
+					var expectedVersion = Version.Parse(plan.ReleaseVersion);
+					if (System.Reflection.AssemblyName.GetAssemblyName(Path.Combine(stage, ExecutableName)).Version != expectedVersion)
+						throw new InvalidDataException("The staged executable version changed.");
+					Install(stage, executable, plan.Arguments ?? new string[0], progress);
+					quiet = false;
+				});
 			} catch (Exception e) {
 				bool canRestart = quiet && !(e is RollbackException) && File.Exists(executable);
 				if (canRestart) {
@@ -262,6 +270,54 @@ namespace Mahou {
 				if (gate != null) gate.Dispose();
 			}
 			return true;
+		}
+
+		enum InstallStep { Backup, Replace, Restart, Restore }
+
+		// The helper has its own UI thread and never loads the main settings or keyboard hooks.
+		static void ShowInstallProgress(InstallPlan plan, Action<IProgress<InstallStep>> install) {
+			Application.EnableVisualStyles();
+			bool ru = plan.Russian;
+			using (var window = new Form {
+				Text = "Text Switcher " + plan.ReleaseVersion,
+				StartPosition = FormStartPosition.CenterScreen, FormBorderStyle = FormBorderStyle.FixedDialog,
+				ControlBox = false, AutoScaleMode = AutoScaleMode.Font, Font = System.Drawing.SystemFonts.MessageBoxFont,
+				ClientSize = new System.Drawing.Size(390, 96), Padding = new Padding(18)
+			}) {
+				var status = new Label { Dock = DockStyle.Fill,
+					Text = ru ? "Ждём завершения Text Switcher…" : "Waiting for Text Switcher to close…" };
+				var bar = new ProgressBar { Dock = DockStyle.Bottom, Height = 12, Style = ProgressBarStyle.Marquee };
+				window.Controls.Add(status);
+				window.Controls.Add(bar);
+				Exception failure = null;
+				bool finished = false;
+				window.FormClosing += (_, e) => {
+					if (!finished && e.CloseReason == CloseReason.UserClosing) e.Cancel = true;
+				};
+				window.Shown += async (_, __) => {
+					var progress = new Progress<InstallStep>(step => {
+						switch (step) {
+							case InstallStep.Backup: status.Text = ru ? "Сохраняем предыдущую версию…" : "Backing up the previous version…"; break;
+							case InstallStep.Replace: status.Text = ru ? "Устанавливаем обновление…" : "Installing the update…"; break;
+							case InstallStep.Restart: status.Text = ru ? "Проверяем запуск новой версии…" : "Checking that the new version starts…"; break;
+							case InstallStep.Restore: status.Text = ru ? "Восстанавливаем предыдущую версию…" : "Restoring the previous version…"; break;
+						}
+					});
+					try {
+						await Task.Run(() => install(progress));
+						bar.Style = ProgressBarStyle.Continuous;
+						bar.Value = bar.Maximum;
+						status.Text = ru ? "Обновление установлено." : "Update installed.";
+						await Task.Delay(1200);
+					} catch (Exception error) { failure = error; }
+					finally {
+						finished = true;
+						window.Close();
+					}
+				};
+				window.ShowDialog();
+				if (failure != null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
+			}
 		}
 
 		// Presence of the handle, including while waiting for the old process, serializes helpers.
@@ -313,7 +369,8 @@ namespace Mahou {
 				return BitConverter.ToString(sha.ComputeHash(file));
 		}
 
-		internal static void Install(string stage, string executable, string[] arguments) {
+		static void Install(string stage, string executable, string[] arguments, IProgress<InstallStep> progress) {
+			progress.Report(InstallStep.Backup);
 			var targets = PackageTargets(executable);
 			var backup = Directory.CreateDirectory(Path.Combine(stage, "backup"));
 			if ((backup.Attributes & FileAttributes.ReparsePoint) != 0)
@@ -333,6 +390,7 @@ namespace Mahou {
 			WriteProtected(executable + PendingSuffix, journal);
 			bool childRunning = false;
 			try {
+				progress.Report(InstallStep.Replace);
 				for (int i = 0; i < targets.Length; i++) {
 					var staged = Path.Combine(stage, PackageFiles[i]);
 					if (File.Exists(targets[i]))
@@ -340,6 +398,7 @@ namespace Mahou {
 					else
 						File.Move(staged, targets[i]);
 				}
+				progress.Report(InstallStep.Restart);
 				using (var app = Restart(executable, stage, arguments, true)) {
 					childRunning = true;
 					var timeout = Stopwatch.StartNew();
@@ -360,6 +419,7 @@ namespace Mahou {
 			} catch (Exception e) {
 				// Never replace live files. The next normal launch can retry after the child exits.
 				if (childRunning) throw new RollbackException("Update recovery files: " + backup.FullName, new[] { e });
+				progress.Report(InstallStep.Restore);
 				try { Restore(stage, executable, arguments, journal); }
 				catch (Exception restoreError) {
 					throw new RollbackException("Update recovery files: " + backup.FullName, new[] { e, restoreError });

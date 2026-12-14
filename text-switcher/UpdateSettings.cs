@@ -275,13 +275,29 @@ namespace Mahou {
 				stage = await Task.Run(() => ReleaseUpdate.Prepare(release, proxy, executable, arguments, russian, progress));
 				// The user may have continued editing while the download was in progress.
 				if (IsDisposed) return;
+				if (profileTransferBusy) {
+					releaseDownloadStatus.Finish(SyncText("Дождитесь завершения операции с профилем и повторите обновление.",
+						"Wait for the profile operation to finish and retry the update."), true);
+					return;
+				}
 				if (!SaveChangesBeforeUpdate() || !MMain.MyConfs.WriteToDisk(true)) {
 					releaseDownloadStatus.Finish(SyncText("Установка отменена.", "Installation cancelled."));
 					return;
 				}
 				releaseDownloadStatus.Start(UpdateStep.StartInstaller);
-				ReleaseUpdate.StartInstaller(stage);
-				installerStarted = true;
+				// Lock edits only for the final profile snapshot and handoff, keeping the UI thread free.
+				var profile = Configs.filePath;
+				settingsWindow.IsEnabled = false;
+				SetProfileTransferBusy(true);
+				try {
+					await Task.Run(() => ReleaseUpdate.StartInstaller(stage, profile, executable));
+					installerStarted = true;
+				} finally {
+					if (!installerStarted) {
+						SetProfileTransferBusy(false);
+						if (!IsDisposed) settingsWindow.IsEnabled = true;
+					}
+				}
 			} catch (Exception error) {
 				Logging.Log(() => "Update preparation failed: " + error.Message, 1);
 				if (!IsDisposed)

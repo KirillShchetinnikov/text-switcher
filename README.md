@@ -12,7 +12,7 @@ Text Switcher — переключатель раскладок для Windows. 
 2. Распакуйте весь архив в папку, где у вас есть права на запись.
 3. Запустите `TextSwitcher.exe`. Открыть настройки можно через значок в трее или сочетанием <kbd>Win</kbd>+<kbd>Alt</kbd>+<kbd>M</kbd>.
 
-Основная версия по умолчанию проверяет обновления при запуске. Для ручной проверки откройте **Обновления → Проверить наличие обновлений**.
+Основная версия по умолчанию проверяет обновления при запуске. Для ручной проверки откройте **Общие настройки → Версия и обновления → Проверить наличие обновлений**. Нажмите **Обновить до…**, чтобы скачать новую версию. В настройках отображаются ход загрузки и проверка архива. После закрытия программы отдельное окно показывает установку и запуск новой версии.
 
 Настройки хранятся в `TextSwitcher.ini` рядом с программой или в `%AppData%\TextSwitcher`, если включено хранение в AppData.
 
@@ -91,7 +91,7 @@ Requires Windows 10 or 11 and .NET Framework 4.8 or later.
 2. Extract the entire archive to a folder you can write to.
 3. Run `TextSwitcher.exe`. Open Settings from the tray icon or press <kbd>Win</kbd>+<kbd>Alt</kbd>+<kbd>M</kbd>.
 
-The main build checks for updates at startup by default. To check manually, open **Updates → Check for updates**.
+The main build checks for updates at startup by default. To check manually, open **General settings → Version and updates → Check for updates**. Click **Update to…** to download the new version. Settings shows the download and archive verification progress. Once the app closes, a separate window shows installation and startup progress.
 
 Settings are stored in `TextSwitcher.ini` beside the executable or in `%AppData%\TextSwitcher` when AppData storage is enabled.
 
