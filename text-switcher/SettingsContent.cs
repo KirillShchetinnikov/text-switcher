@@ -105,10 +105,7 @@ namespace Mahou {
 				Hint("В Dev отслеживание через JKL отключено.", "JKL tracking is unavailable in Dev.", () => MMain.IsDevelopment),
 				Row(chk_MCDS_support, lnk_plugin));
 
-			tab_hotkeys.AddCard(null, null, lsb_Hotkeys);
-			tab_hotkeys.AddCard(null, null, Group(grb_Hotkey, chk_HotKeyEnabled, chk_DoubleHotkey, Row(chk_WinInHotKey, txt_Hotkey),
-				Row(lbl_HotkeyHelp)));
-			AutomationProperties.SetLabeledBy(txt_Hotkey, grb_Hotkey);
+			BuildShortcutEditor();
 			tab_hotkeys.AddExpandableCard("Двойное нажатие и модификаторы", "Double press and modifiers",
 				Field(lbl_DoubleHK2ndPressWaitTime, nud_DoubleHK2ndPressWaitTime), chk_BlockHKWithCtrl, chk_RePress);
 

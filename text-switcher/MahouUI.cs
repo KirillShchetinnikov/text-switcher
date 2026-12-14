@@ -2144,7 +2144,7 @@ namespace Mahou {
 			btn_LPBorderColor.IsEnabled = !chk_LPAeroColor.IsOn;
 			// Hotkeys tab
 			chk_DoubleHotkey.IsEnabled = chk_WinInHotKey.IsEnabled = txt_Hotkey.IsEnabled = chk_HotKeyEnabled.IsOn;
-			chk_DoubleHotkey.IsEnabled = lsb_Hotkeys.SelectedIndex != 13;
+			chk_DoubleHotkey.IsEnabled = chk_HotKeyEnabled.IsOn && lsb_Hotkeys.SelectedIndex != 13;
 			// Timings tab
 			nud_DelayAfterBackspaces.IsEnabled = chk_UseDelayAfterBackspaces.IsOn;
 			nud_SelectedTextGetTriesCount.IsEnabled = chk_SelectedTextGetMoreTries.IsOn;
@@ -3804,7 +3804,7 @@ namespace Mahou {
 		/// Calls UpdateHotkeyControls() which updates hotkey controls based on selected [layout appearence]. 
 		/// </summary>
 		void UpdateHotkeyControlsSwitch() {
-			chk_DoubleHotkey.IsEnabled = lsb_Hotkeys.SelectedIndex != 13;
+			chk_DoubleHotkey.IsEnabled = chk_HotKeyEnabled.IsOn && lsb_Hotkeys.SelectedIndex != 13;
 			ReadHotkey(lsb_Hotkeys.SelectedIndex, UpdateHotkeyControls);
 		}
 		void ReadHotkey(int index, Action<bool, bool, string, int> read) {
@@ -4016,6 +4016,7 @@ namespace Mahou {
 					break;
 			}
 			RefreshShortcutBadges();
+			QueueSettingsRefresh(null, null);
 		}
 		/// <summary>
 		/// Returns selected hotkey's Double bool.

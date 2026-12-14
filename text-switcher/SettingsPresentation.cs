@@ -19,6 +19,7 @@ namespace Mahou {
 
 		TextBlock Hint(string ru, string en, Func<bool> show = null) {
 			var hint = SecondaryText();
+			hint.Tag = "Description";
 			presentationUpdates.Add(() => {
 				hint.Text = SyncText(ru, en);
 				hint.Visibility = show == null || show() ? Visibility.Visible : Visibility.Collapsed;

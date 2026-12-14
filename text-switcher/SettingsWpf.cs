@@ -51,6 +51,7 @@ namespace Mahou {
 			if (englishTitle != null) {
 				var heading = new TextBlock { FontSize = 15, FontWeight = FontWeights.SemiBold,
 					TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 6) };
+				heading.Tag = "SearchLabel";
 				content.Children.Add(heading);
 				captions.Add(ru => heading.Text = ru ? russianTitle : englishTitle);
 			}
@@ -168,6 +169,7 @@ namespace Mahou {
 
 		static void LabelFor(TextBlock label, FrameworkElement control) {
 			FormatLabel(label);
+			label.Tag = "SearchLabel";
 			var number = control as SettingsNumber;
 			if (number != null) number.LabelWith(label);
 			else AutomationProperties.SetLabeledBy(control, label);

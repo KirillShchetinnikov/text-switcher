@@ -21,7 +21,6 @@ namespace Mahou {
 		TextBlock settingsHeading;
 		TextBlock sectionTitle;
 		TextBlock[] sectionLabels;
-		TextBlock[] shortcutBadges;
 		bool disposingSettingsWindow;
 		bool capturingSnippetExpansion;
 		internal IntPtr SettingsHandle { get; private set; }
@@ -165,6 +164,7 @@ namespace Mahou {
 			Grid.SetColumn(footer, 1);
 			Grid.SetRow(footer, 2);
 			layout.Children.Add(footer);
+			InstallSearch(navigation, layout);
 			settingsWindow.Content = layout;
 
 			settingsSections.SelectionChanged += (_, e) => {
@@ -235,45 +235,6 @@ namespace Mahou {
 			RefreshSambaControls();
 			RefreshPresentation();
 			RefreshArchiveControls();
-		}
-
-		void SetShortcutNames(string[] names) {
-			shortcutBadges = null;
-			lsb_Hotkeys.Items.Clear();
-			lsb_Hotkeys.ItemTemplate = null;
-			shortcutBadges = new TextBlock[names.Length];
-			for (int index = 0; index < names.Length; index++) {
-				var badgeText = new TextBlock { VerticalAlignment = VerticalAlignment.Center };
-				shortcutBadges[index] = badgeText;
-				var badge = new Border { Child = badgeText, Padding = new Thickness(8, 2, 8, 2),
-					Margin = new Thickness(10, 0, 0, 0), CornerRadius = new CornerRadius(5), BorderThickness = new Thickness(1) };
-				badge.SetResourceReference(Border.BackgroundProperty, "Field");
-				badge.SetResourceReference(Border.BorderBrushProperty, "Border");
-				DockPanel.SetDock(badge, System.Windows.Controls.Dock.Right);
-				var row = new DockPanel();
-				row.Children.Add(badge);
-				row.Children.Add(new TextBlock { Text = names[index], TextWrapping = TextWrapping.Wrap,
-					VerticalAlignment = VerticalAlignment.Center });
-				var item = new ListBoxItem { Content = row };
-				AutomationProperties.SetName(item, names[index]);
-				lsb_Hotkeys.Items.Add(item);
-			}
-			RefreshShortcutBadges();
-		}
-
-		void RefreshShortcutBadges() {
-			if (shortcutBadges == null) return;
-			for (int index = 0; index < shortcutBadges.Length; index++) {
-				var badge = shortcutBadges[index];
-				ReadHotkey(index, (enabled, twice, mods, key) => {
-					mods = mods ?? "";
-					string keys = HotkeyReadable(mods, (System.Windows.Forms.Keys)key, true, twice, false);
-					if (mods.Contains("Win")) keys = keys.Length == 0 ? "Win" : "Win + " + keys;
-					badge.Text = keys.Length == 0 ? "—" : keys;
-					badge.SetResourceReference(TextElement.ForegroundProperty, enabled ? "Text" : "Muted");
-					AutomationProperties.SetHelpText((ListBoxItem)lsb_Hotkeys.Items[index], badge.Text);
-				});
-			}
 		}
 
 		void SettingsSystemThemeChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e) {
