@@ -36,6 +36,11 @@ namespace Mahou {
 						item == nud_LangTTHeight || item == nud_LangTTPositionX || item == nud_LangTTPositionY ||
 						item == txt_backupId || item == txt_restoreId || item == txt_backupStatus || item == txt_restoreStatus ||
 						item == txt_Help || item == txt_UpdateDetails || transientFields.Contains(item)) continue;
+					// Downloaded dictionaries are already saved. Track only edits to the current file.
+					if (item == txt_AutoSwitchDictionary) {
+						yield return DictionaryEdited;
+						continue;
+					}
 					if (item is CheckBox) yield return ((CheckBox)item).IsChecked;
 					if (item is ComboBox) yield return ((ComboBox)item).SelectedIndex;
 					if (item is TextBox) yield return ((TextBox)item).Text;

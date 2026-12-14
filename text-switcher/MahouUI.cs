@@ -46,7 +46,7 @@ namespace Mahou {
 						   hk_result, multi_continue = true, ZxZ = true, configs_loading, AutoSwitchUsePaste;
 		public static List<int> HKBlockAlt = new List<int>();
 		public static bool BlockAltUpNOW = false;
-		static bool check_ASD_size = true;
+		Action pendingDictionary;
 		readonly Timer snippetCountTimer = new Timer { Interval = 1000 };
 		readonly Timer dictionaryCountTimer = new Timer { Interval = 1500 };
 		readonly string defaultSnippets;
@@ -1419,11 +1419,19 @@ namespace Mahou {
 			if (AutoSwitchDictionaryTooBig && dictionaryPath == AS_dictfile &&
 				File.Exists(AS_dictfile) && File.GetLastWriteTimeUtc(AS_dictfile) == dictionaryWriteTime) {
 				txt_AutoSwitchDictionary.Text = MMain.Lang[Languages.Element.AutoSwitchDictionaryTooBigToDisplay];
+				ApplyPreparedDictionary();
 				return;
 			}
 			SetDictionaryEditor(File.Exists(AS_dictfile) ? File.ReadAllText(AS_dictfile) : "");
 		}
-		void SetDictionaryEditor(string text) {
+		void ApplyPreparedDictionary() {
+			if (pendingDictionary == null || !SnippetsEnabled || !AutoSwitchEnabled) return;
+			pendingDictionary();
+			pendingDictionary = null;
+			AutoSwitchDictionaryRaw = null;
+		}
+		void SetDictionaryEditor(string text, Tuple<int, Color, int, string> count = null, Action prepared = null) {
+			pendingDictionary = prepared;
 			dictionaryPath = text == null ? null : AS_dictfile;
 			dictionaryWriteTime = text == null ? DateTime.MinValue : File.GetLastWriteTimeUtc(AS_dictfile);
 			AutoSwitchDictionaryRaw = text ?? "";
@@ -1433,7 +1441,8 @@ namespace Mahou {
 				MMain.Lang[Languages.Element.AutoSwitchDictionaryTooBigToDisplay] : AutoSwitchDictionaryRaw;
 			savedDictionary = text == null || AutoSwitchDictionaryTooBig ? null : txt_AutoSwitchDictionary.Text;
 			dictionaryCountTimer.Stop();
-			UpdateSnippetCountLabel(AutoSwitchDictionaryRaw, lbl_AutoSwitchWordsCount, false);
+			UpdateSnippetCountLabel(AutoSwitchDictionaryRaw, lbl_AutoSwitchWordsCount, false, count);
+			ApplyPreparedDictionary();
 		}
 		Color GetColor(string color_html) {
 			Color color = SystemColors.WindowText;
@@ -1806,7 +1815,6 @@ namespace Mahou {
 			LoadProtectedWords(MMain.MyConfs.Read("AutoSwitch", "ProtectedWords"));
 			AutoSwitchSpaceAfter = chk_AutoSwitchSpaceAfter.IsOn = MMain.MyConfs.ReadBool("AutoSwitch", "SpaceAfter");
 			AutoSwitchSwitchToGuessLayout = chk_AutoSwitchSwitchToGuessLayout.IsOn = MMain.MyConfs.ReadBool("AutoSwitch", "SwitchToGuessLayout");
-			check_ASD_size = true;
 			reload_snip = false;
 			if (SnippetsEnabled) LoadSnippetEditor(true);
 			else {
@@ -1974,7 +1982,7 @@ namespace Mahou {
 			    c.Refresh();
 		    }
 		}
-		Tuple<int, Color, int, string> GetSnippetsCount(string snippets) {
+		static Tuple<int, Color, int, string> GetSnippetsCount(string snippets) {
 			if (String.IsNullOrEmpty(snippets)) return new Tuple<int, Color, int, string>(0, Color.Black, 0, "");
 			Logging.Log(()=>"Starting counting snippets...");
 			Stopwatch watch = null;
@@ -2184,7 +2192,8 @@ namespace Mahou {
 			// Snippets tab
 			lbl_NCR.IsEnabled = lbl_NCRCount.IsEnabled = pan_NoConvertRules.IsEnabled = btn_NCRAdd.IsEnabled = btn_NCR_Sub.IsEnabled = lbl_SnippetsCount.IsEnabled = lbl_SnippetExpandKey.IsEnabled = cbb_SnippetExpandKeys.IsEnabled = txt_Snippets.IsEnabled = chk_SnippetsSwitchToGuessLayout.IsEnabled = chk_SnippetsSpaceAfter.IsEnabled = lnk_SnipOpen.IsEnabled = chk_Snippets.IsOn;
 			// Auto Switch tab
-			chk_ASUsePaste.IsEnabled = lbl_AutoSwitchWordsCount.IsEnabled = btn_UpdateAutoSwitchDictionary.IsEnabled = txt_AutoSwitchDictionary.IsEnabled = chk_AutoSwitchSwitchToGuessLayout.IsEnabled = chk_AutoSwitchSpaceAfter.IsEnabled = chk_Snippets.IsOn && chk_AutoSwitch.IsOn;
+			chk_ASUsePaste.IsEnabled = lbl_AutoSwitchWordsCount.IsEnabled = chk_AutoSwitchSwitchToGuessLayout.IsEnabled = chk_AutoSwitchSpaceAfter.IsEnabled = chk_Snippets.IsOn && chk_AutoSwitch.IsOn;
+			RefreshDictionaryControls();
 			// Persistent Layout tab
 			chk_ChangeLayoutOnlyOnce.IsEnabled = chk_OnlyOnWindowChange.IsOn;
 			persistentLayout1Programs.Editor.IsEnabled = chk_PersistentLayout1Active.IsOn;
@@ -4121,66 +4130,6 @@ namespace Mahou {
 			WinAPI.SetForegroundWindow(MMmenu.Handle);
 		}
 		#region Updates functions
-		const string AutoSwitchDictionaryUrl = "https://raw.githubusercontent.com/KirillShchetinnikov/text-switcher/main/AS_dict.txt";
-
-		HttpWebResponse OpenAutoSwitchDictionary(string method) {
-			var request = (HttpWebRequest)WebRequest.Create(AutoSwitchDictionaryUrl);
-			request.Method = method;
-			request.Timeout = 15000;
-			request.ReadWriteTimeout = 30000;
-			if (!String.IsNullOrEmpty(txt_ProxyServerPort.Text))
-				request.Proxy = MakeProxy();
-			return (HttpWebResponse)request.GetResponse();
-		}
-
-		void btn_UpdateAutoSwitchDictionary_Click(object sender, EventArgs e) {
-			try {
-				if (check_ASD_size) {
-					using (var response = OpenAutoSwitchDictionary("HEAD")) {
-						string size = response.ContentLength > 0
-							? String.Format(" ({0:0.##} MB)", response.ContentLength / (1024d * 1024))
-							: "";
-						SetSettingsWarning(btn_UpdateAutoSwitchDictionary, false);
-						btn_UpdateAutoSwitchDictionary.Text = "AS_dict.txt" + size + " " + MMain.Lang[Languages.Element.Download] + "?";
-					}
-					check_ASD_size = false;
-					return;
-				}
-
-				check_ASD_size = true;
-				btn_UpdateAutoSwitchDictionary.Text = MMain.Lang[Languages.Element.Checking];
-				string dictionary;
-				using (var response = OpenAutoSwitchDictionary("GET"))
-				using (var reader = new StreamReader(response.GetResponseStream(), Encoding.UTF8))
-					dictionary = reader.ReadToEnd();
-
-				if (!dictionary.Contains("====>") || !dictionary.Contains("<===="))
-					throw new InvalidDataException("The response does not contain an auto-switch dictionary.");
-				dictionary = Regex.Replace(dictionary, "\r?\n", Environment.NewLine);
-				WriteProfileText(AS_dictfile, dictionary);
-				SetDictionaryEditor(dictionary);
-				ShowAutoSwitchDictionaryStatus("OK", "Accent");
-			} catch (Exception ex) {
-				check_ASD_size = true;
-				Logging.Log(() => "Updating the auto-switch dictionary from " + AutoSwitchDictionaryUrl + " failed: " + ex.Message, 1);
-				ShowAutoSwitchDictionaryStatus(MMain.Lang[Languages.Element.Error], "Warning");
-			}
-		}
-
-		void ShowAutoSwitchDictionaryStatus(string status, string foreground) {
-			var button = btn_UpdateAutoSwitchDictionary;
-			button.Text = status;
-			button.SetResourceReference(System.Windows.Controls.Control.ForegroundProperty, foreground);
-			var statusTimer = new Timer { Interval = 350 };
-			statusTimer.Tick += delegate {
-				statusTimer.Dispose();
-				if (!IsDisposed && button.Text == status) {
-					button.Text = MMain.Lang[Languages.Element.AutoSwitchUpdateDictionary];
-					button.ClearValue(System.Windows.Controls.Control.ForegroundProperty);
-				}
-			};
-			statusTimer.Start();
-		}
 		static Regex rx = new Regex(@"\\u([a-fA-F0-9]{4})", RegexOptions.Compiled);
 		public static string UnescapeUnicode(string x) {
 			if (!x.Contains("\\u")) return x;
@@ -4217,9 +4166,10 @@ namespace Mahou {
 				myProxy.Credentials = new NetworkCredential(txt_ProxyLogin.Text, txt_ProxyPassword.Password);
 			return myProxy;
 		}
-		void UpdateSnippetCountLabel(string snippets, WpfTextBlock target, bool isSnip = true) {
+		void UpdateSnippetCountLabel(string snippets, WpfTextBlock target, bool isSnip = true,
+				Tuple<int, Color, int, string> count = null) {
 			if (snippets == null) return;
-			var snipc = GetSnippetsCount(snippets);
+			var snipc = count ?? GetSnippetsCount(snippets);
 			target.Text = target.Text.Split(' ')[0] + " "  + snipc.Item1 + ((snipc.Item2 == Color.Red) ? "?" : "") + "(#" + snipc.Item3 +")";
 			var t = SettingsControls.GetToolTip(target);
 			if (t.StartsWith("ERR: ")) {
@@ -4365,7 +4315,9 @@ namespace Mahou {
 			chk_AutoSwitch.Text = MMain.Lang[Languages.Element.AutoSwitchEnabled];
 			chk_AutoSwitchSpaceAfter.Text = MMain.Lang[Languages.Element.AutoSwitchSpaceAfter];
 			chk_AutoSwitchSwitchToGuessLayout.Text = MMain.Lang[Languages.Element.AutoSwitchSwitchToGuessLayout];
-			btn_UpdateAutoSwitchDictionary.Text = MMain.Lang[Languages.Element.AutoSwitchUpdateDictionary];
+			dictionarySize = null;
+			dictionaryStatus.RefreshLanguage();
+			RefreshDictionaryControls();
 			lbl_AutoSwitchDependsOnSnippets.Text = MMain.Lang[Languages.Element.AutoSwitchDependsOnSnippets];
 			if (lbl_AutoSwitchWordsCount.Text.Contains(" ")) {
 				var t = lbl_AutoSwitchWordsCount.Text.Split(new[]{' '}, 2);
@@ -5370,7 +5322,6 @@ namespace Mahou {
 					lbl_AutoSwitchDependsOnSnippets.Visibility = WpfVisibility.Visible;
 				} else {
 					chk_AutoSwitchSpaceAfter.Visibility = chk_AutoSwitch.Visibility = WpfVisibility.Visible;
-					chk_AutoSwitchSwitchToGuessLayout.IsEnabled = btn_UpdateAutoSwitchDictionary.IsEnabled = txt_AutoSwitchDictionary.IsEnabled = true;
 					lbl_AutoSwitchDependsOnSnippets.Visibility = WpfVisibility.Collapsed;
 					ToggleDependentControlsEnabledState();
 				}

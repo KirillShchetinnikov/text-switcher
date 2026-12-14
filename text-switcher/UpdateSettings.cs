@@ -1,7 +1,10 @@
 using System;
+using System.Drawing;
+using System.IO;
 using System.Linq;
 using System.Net;
 using System.Reflection;
+using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
@@ -11,6 +14,147 @@ namespace Mahou {
 		readonly UpdateStatus releaseCheckStatus = new UpdateStatus();
 		readonly UpdateStatus releaseDownloadStatus = new UpdateStatus();
 		bool updateBusy;
+		bool installingRelease;
+
+		const string AutoSwitchDictionaryUrl = "https://raw.githubusercontent.com/KirillShchetinnikov/text-switcher/main/AS_dict.txt";
+		const int MaxDictionaryBytes = 32 * 1024 * 1024;
+		readonly UpdateStatus dictionaryStatus = new UpdateStatus();
+		bool dictionaryBusy;
+		long? dictionarySize;
+
+		bool DictionaryEdited {
+			get { return savedDictionary != null && txt_AutoSwitchDictionary.Text != savedDictionary; }
+		}
+
+		void RefreshDictionaryControls() {
+			bool enabled = chk_Snippets.IsOn && chk_AutoSwitch.IsOn && !dictionaryBusy;
+			txt_AutoSwitchDictionary.IsEnabled = enabled;
+			btn_UpdateAutoSwitchDictionary.IsEnabled = enabled && !installingRelease;
+			btn_UpdateAutoSwitchDictionary.Text = dictionarySize.HasValue ?
+				MMain.Lang[Languages.Element.Download] + " AS_dict.txt" + (dictionarySize.Value > 0 ?
+					" (" + UpdateStatus.Size(dictionarySize.Value, MMain.Lang == Languages.Russian) + ")" : "") :
+				MMain.Lang[Languages.Element.AutoSwitchUpdateDictionary];
+		}
+
+		static HttpWebResponse OpenAutoSwitchDictionary(string method, IWebProxy proxy) {
+			var request = (HttpWebRequest)WebRequest.Create(AutoSwitchDictionaryUrl);
+			request.Method = method;
+			request.Timeout = 15000;
+			request.ReadWriteTimeout = 30000;
+			if (proxy != null) request.Proxy = proxy;
+			return (HttpWebResponse)request.GetResponse();
+		}
+
+		sealed class DictionaryUpdate {
+			internal string Text;
+			internal Tuple<int, Color, int, string> Count;
+			internal Action Apply;
+		}
+
+		static DictionaryUpdate DownloadDictionary(IWebProxy proxy, IProgress<UpdateProgress> progress) {
+			string text;
+			using (var response = OpenAutoSwitchDictionary("GET", proxy))
+			using (var source = response.GetResponseStream())
+			using (var data = new MemoryStream()) {
+				UpdateProgress.CopyDownload(source, data, response.ContentLength, MaxDictionaryBytes, progress);
+				progress.Report(new UpdateProgress(UpdateStep.ValidateDictionary));
+				data.Position = 0;
+				using (var reader = new StreamReader(data, new UTF8Encoding(false, true)))
+					text = reader.ReadToEnd().Replace("\r\n", "\n").Replace("\n", Environment.NewLine);
+			}
+			var count = GetSnippetsCount(text);
+			if (count.Item1 == 0 || count.Item2 == Color.Red)
+				throw new InvalidDataException("Invalid auto-correction dictionary.");
+			progress.Report(new UpdateProgress(UpdateStep.IndexDictionary));
+			var apply = KMHook.PrepareAutoSwitch(text, count.Item1);
+			if (apply == null) throw new InvalidDataException("Empty auto-correction dictionary.");
+			return new DictionaryUpdate { Text = text, Count = count, Apply = apply };
+		}
+
+		async void btn_UpdateAutoSwitchDictionary_Click(object sender, EventArgs e) {
+			if (dictionaryBusy || installingRelease) return;
+			if (DictionaryEdited) {
+				dictionaryStatus.Finish(SyncText("Сохраните или отмените правки словаря перед обновлением.",
+					"Save or discard your dictionary edits before updating."), true);
+				return;
+			}
+			bool checkSize = !dictionarySize.HasValue;
+			dictionaryBusy = true;
+			dictionarySize = null;
+			RefreshDictionaryControls();
+			RefreshReleaseDownloadButton();
+			var progress = dictionaryStatus.Start(checkSize ? UpdateStep.CheckDictionary : UpdateStep.Connect);
+			dictionaryStatus.BringIntoView();
+			try {
+				var path = AS_dictfile;
+				var proxy = GetUpdateProxy();
+				if (checkSize) {
+					var size = await Task.Run(() => {
+						using (var response = OpenAutoSwitchDictionary("HEAD", proxy)) return response.ContentLength;
+					});
+					if (IsDisposed) return;
+					if (size > MaxDictionaryBytes) throw new InvalidDataException("Dictionary exceeds the size limit.");
+					if (path == AS_dictfile) dictionarySize = size;
+					dictionaryStatus.Finish(dictionarySize.HasValue ?
+						SyncText("Нажмите «Скачать», чтобы заменить основной словарь. Личный словарь сохранится.",
+							"Click Download to replace the main dictionary. Your personal dictionary will be kept.") : "");
+					return;
+				}
+
+				var originalTime = dictionaryWriteTime;
+				var update = await Task.Run(() => DownloadDictionary(proxy, progress));
+				if (IsDisposed) return;
+				if (path != AS_dictfile || profileTransferBusy || DictionaryEdited ||
+						!chk_Snippets.IsOn || !chk_AutoSwitch.IsOn) {
+					dictionaryStatus.Finish(SyncText("Словарь или настройки изменились. Повторите обновление.",
+						"The dictionary or settings changed. Please try again."), true);
+					return;
+				}
+				dictionaryStatus.Start(UpdateStep.SaveDictionary);
+				SetProfileTransferBusy(true);
+				try {
+					bool saved = await Task.Run(() => {
+						if (File.GetLastWriteTimeUtc(path) != originalTime) return false;
+						WriteProfileText(path, update.Text);
+						return true;
+					});
+					if (IsDisposed) return;
+					if (!saved) {
+						dictionaryStatus.Finish(SyncText("Файл словаря изменился. Откройте настройки заново.",
+							"The dictionary file changed. Reopen Settings."), true);
+						return;
+					}
+				} finally { SetProfileTransferBusy(false); }
+				if (IsDisposed) return;
+				if (path != AS_dictfile) {
+					dictionaryStatus.Finish(SyncText("Словарь сохранён в предыдущем профиле.",
+						"Dictionary saved to the previous profile."));
+					return;
+				}
+				SetDictionaryEditor(update.Text, update.Count, update.Apply);
+				dictionaryStatus.Finish(pendingDictionary == null ?
+					SyncText("Словарь обновлён и уже используется.", "Dictionary updated and in use.") :
+					SyncText("Словарь загружен. Нажмите «Применить», чтобы включить автоисправление.",
+						"Dictionary downloaded. Click Apply to enable auto-correction."));
+			} catch (Exception error) {
+				var web = error as WebException;
+				if (web != null && web.Response != null) web.Response.Dispose();
+				Logging.Log(() => "Dictionary update failed: " + error.Message, 1);
+				if (!IsDisposed) {
+					var message = checkSize ? SyncText("Не удалось узнать размер словаря.", "Could not check the dictionary size.") :
+						SyncText("Не удалось обновить словарь.", "Could not update the dictionary.");
+					var reason = error is InvalidDataException || error is DecoderFallbackException ?
+						SyncText("Проверьте размер и формат файла.", "Check the file size and format.") : error.Message;
+					dictionaryStatus.Finish(message + " " + reason, true);
+				}
+			} finally {
+				dictionaryBusy = false;
+				if (!IsDisposed) {
+					RefreshDictionaryControls();
+					RefreshReleaseDownloadButton();
+				}
+			}
+		}
 
 		internal void ScheduleStartupUpdateCheck() {
 			if (MMain.IsDevelopment || !chk_StartupUpdatesCheck.IsOn)
@@ -91,7 +235,7 @@ namespace Mahou {
 			btn_DownloadUpdate.Text = availableRelease == null ? MMain.Lang[Languages.Element.DownloadUpdate] :
 				String.Format(caption, availableRelease.Version);
 			grb_DownloadUpdate.IsEnabled = availableRelease != null;
-			btn_DownloadUpdate.IsEnabled = !updateBusy && !MMain.IsDevelopment;
+			btn_DownloadUpdate.IsEnabled = !updateBusy && !dictionaryBusy && !MMain.IsDevelopment;
 		}
 
 		async void Btn_CheckForUpdatesClick(object sender, EventArgs e) {
@@ -110,10 +254,11 @@ namespace Mahou {
 		}
 
 		async void Btn_DownloadUpdateClick(object sender, EventArgs e) {
-			if (MMain.IsDevelopment || updateBusy || availableRelease == null)
+			if (MMain.IsDevelopment || updateBusy || dictionaryBusy || availableRelease == null)
 				return;
 
-			updateBusy = true;
+			updateBusy = installingRelease = true;
+			RefreshDictionaryControls();
 			btn_CheckForUpdates.IsEnabled = btn_DownloadUpdate.IsEnabled = false;
 			releaseDownloadStatus.Finish("");
 			var release = availableRelease;
@@ -145,8 +290,9 @@ namespace Mahou {
 			} finally {
 				if (!installerStarted) {
 					if (stage != null) System.Threading.ThreadPool.QueueUserWorkItem(_ => ReleaseUpdate.Cleanup(stage));
-					updateBusy = false;
+					updateBusy = installingRelease = false;
 					if (!IsDisposed) {
+						RefreshDictionaryControls();
 						btn_CheckForUpdates.IsEnabled = true;
 						RefreshReleaseDownloadButton();
 					}

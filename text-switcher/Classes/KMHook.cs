@@ -1016,21 +1016,24 @@ namespace Mahou {
 			}
 		}
 
-		static void IndexAutoSwitch(List<string> sources, List<string> corrections) {
-			if (corrections.Count == 0) {
-				autoSwitchIndex = endingIndex = null;
-				return;
-			}
+		internal static Action PrepareAutoSwitch(string text, int count) {
+			List<string> sources, corrections;
+			ParseSnippets(text, false, count, out sources, out corrections);
+			if (corrections.Count == 0) return null;
 			var reverseKeys = new HashSet<string>(StringComparer.Ordinal);
 			foreach (var source in sources)
 				reverseKeys.Add(source.ToLowerInvariant());
 			var index = new AutoSwitchIndex(sources, corrections, reverseKeys, CultureInfo.InvariantCulture);
 			// Only the ending-symbol branch historically used the current culture.
 			// Share the index when both casings agree, even if endings are enabled later.
-			endingIndex = corrections.Any(c => c.ToLowerInvariant() != c.ToLower())
+			var endings = corrections.Any(c => c.ToLowerInvariant() != c.ToLower())
 				? new AutoSwitchIndex(sources, corrections, reverseKeys, CultureInfo.CurrentCulture)
 				: index;
-			autoSwitchIndex = index;
+			// A download can build both indexes off-thread. Only the UI thread publishes them.
+			return () => {
+				endingIndex = endings;
+				autoSwitchIndex = index;
+			};
 		}
 
 		static bool FindAutoSwitchRule(int length, string converted, out AutoSwitchRule rule, out string ending) {
@@ -4349,13 +4352,10 @@ namespace Mahou {
 			}
 			return new Tuple<bool, int>(false, 0);
 		}
-		public static void GetSnippetsData(string snippets, bool isSnip = true) {
-			// Null means the large dictionary was already indexed and its source released.
-			// An explicitly empty editor must instead replace any previous rules.
-			if (snippets == null) return;
-			var capacity = snippets.Length == 0 ? 0 : (isSnip ? MahouUI.SnippetsCount : MahouUI.AutoSwitchCount);
-			var smalls = new List<string>(capacity);
-			var bigs = new List<string>(capacity);
+		static void ParseSnippets(string snippets, bool isSnip, int capacity,
+				out List<string> smalls, out List<string> bigs) {
+			smalls = new List<string>(capacity);
+			bigs = new List<string>(capacity);
 			snippets = snippets.Replace("\r", "");
 			for (int k = 0; k < snippets.Length-6; k++) {
 				if (k == 0 || snippets[k-1] == '\n') {
@@ -4395,17 +4395,16 @@ namespace Mahou {
 				}
 			}
 			if (smalls.Count > bigs.Count) smalls.RemoveRange(bigs.Count, smalls.Count - bigs.Count);
-			if (isSnip) {
-				snipps = smalls.ToArray();
-				exps = bigs.ToArray();
-			} else {
-				IndexAutoSwitch(smalls, bigs);
-			}
 		}
 
 		public static void ReInitSnippets(string snippets) {
 			var watch = MahouUI.LoggingEnabled ? Stopwatch.StartNew() : null;
-			GetSnippetsData(snippets);
+			if (snippets != null) {
+				List<string> smalls, bigs;
+				ParseSnippets(snippets, true, snippets.Length == 0 ? 0 : MahouUI.SnippetsCount, out smalls, out bigs);
+				snipps = smalls.ToArray();
+				exps = bigs.ToArray();
+			}
 			if (watch != null && snippets != null) {
 				watch.Stop();
 				Logging.Log(() => "Snippets init finished, elapsed [" + watch.Elapsed.TotalMilliseconds + "] ms.");
@@ -4417,7 +4416,9 @@ namespace Mahou {
 				return;
 			}
 			if (MahouUI.AutoSwitchDictionaryRaw == null) return;
-			GetSnippetsData(MahouUI.AutoSwitchDictionaryRaw, false);
+			var apply = PrepareAutoSwitch(MahouUI.AutoSwitchDictionaryRaw, MahouUI.AutoSwitchCount);
+			if (apply == null) autoSwitchIndex = endingIndex = null;
+			else apply();
 			if (MahouUI.AutoSwitchDictionaryTooBig) MahouUI.AutoSwitchDictionaryRaw = null;
 			if (watch != null) {
 				watch.Stop();
