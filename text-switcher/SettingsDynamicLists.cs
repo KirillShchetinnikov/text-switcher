@@ -55,6 +55,33 @@ namespace Mahou {
 		readonly List<SpecificKeyRow> specificKeyRows = new List<SpecificKeyRow>();
 		readonly List<SpecificKey> activeSpecificKeys = new List<SpecificKey>();
 
+		bool ValidateNCRSets() {
+			for (int i = 0; i < ruleRows.Count; i++) {
+				var editor = ruleRows[i].Rule;
+				if (KMHook.ParseSkipPattern(editor.Text) != null) continue;
+
+				settingsQuery.Clear();
+				SelectSettingsPage(tab_snippets);
+				for (DependencyObject parent = editor; parent != null; parent = LogicalTreeHelper.GetParent(parent)) {
+					var group = parent as Expander;
+					if (group != null) group.IsExpanded = true;
+				}
+				string message = String.Format(SyncText(
+					"В правиле пропуска №{0} неверное регулярное выражение. Исправьте его в разделе «Подстановки текста». Настройки не сохранены.",
+					"Skip rule {0} contains an invalid regular expression. Correct it in Text expansion. Settings were not saved."), i + 1);
+				if (!chk_Snippets.IsOn) message += SyncText(
+					" Для редактирования временно включите подстановки.", " Temporarily enable text expansion to edit the rule.");
+				MessageBox.Show(settingsWindow, message, MMain.Lang[Languages.Element.Error], MessageBoxButton.OK, MessageBoxImage.Warning);
+				editor.BringIntoView();
+				if (editor.IsEnabled) {
+					editor.Focus();
+					editor.SelectAll();
+				}
+				return false;
+			}
+			return true;
+		}
+
 		void SaveNCRSets() {
 			var rows = ruleRows.Select((row, index) => String.Join("\0", "set_" + (index + 1), row.Rule.Text,
 				(row.Snippets.IsChecked == true).ToString(), (row.AutoSwitch.IsChecked == true).ToString())).ToArray();
@@ -74,7 +101,10 @@ namespace Mahou {
 					bool.TryParse(fields[2], out snippets);
 					bool.TryParse(fields[3], out autoSwitch);
 					AddRule(fields[1], snippets, autoSwitch);
-					rules.Add(new KMHook.NCR { rule = fields[1], isnip = snippets, iauto = autoSwitch });
+					// Keep malformed legacy rows editable, but never run them on keyboard input.
+					var pattern = KMHook.ParseSkipPattern(fields[1]);
+					if (pattern != null)
+						rules.Add(new KMHook.NCR { pattern = pattern, isnip = snippets, iauto = autoSwitch });
 				}
 			}
 			KMHook.NCRules = rules.ToArray();

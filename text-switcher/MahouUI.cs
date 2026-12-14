@@ -1095,6 +1095,7 @@ namespace Mahou {
 		/// Saves current settings to INI.
 		/// </summary>
 		bool SaveConfigs() {
+			if (!ValidateNCRSets()) return false;
 			var previousDirectory = nPath;
 			var previousPath = Configs.filePath;
 			var previousConfigs = MMain.MyConfs;

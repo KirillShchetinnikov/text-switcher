@@ -22,7 +22,7 @@ namespace Mahou {
 			keyAfterCTRLSHIFT, keyAfterALTSHIFT,
 			clickAfterCTRL, clickAfterALT, clickAfterSHIFT,
 			hotkeywithmodsfired, csdoing, incapt, waitfornum, 
-			IsHotkey, ff_chr_wheeled, preSnip, LMB_down, RMB_down, MMB_down,
+			IsHotkey, ff_chr_wheeled, LMB_down, RMB_down, MMB_down,
 			dbl_click, click, selfie, aftsingleAS, JKLERR, JKLERRchecking, last_snipANY,
 			_selis, _mselis, snipselshiftpressed, snipselwassel, 
 			AS_IGN_BACK, AS_IGN_DEL, AS_IGN_LS, was_back, was_del, was_ls, __setsnip, L_DOWN, 
@@ -617,36 +617,23 @@ namespace Mahou {
 				else if (allowSnippets && MMain.mahou.SnippetsExpandType != "Space") {
 					seKey = Keys.F20;
 				}
-				if (Key == seKey || seKey == Keys.F14 || seKey == Keys.F20)
-					preSnip = true;
-//				if (MSG == WinAPI.WM_KEYUP) {
-//					if (Key == seKeyDown)
-//						seKeyDown = Keys.None;
-//					if (Key == Keys.Space)
-//						aseKeyDown = Keys.None;
-//				}
-				if (MSG == WinAPI.WM_KEYDOWN) {
-					var ssb = new StringBuilder(); foreach(var c in c_snip) { ssb.Append(c); };
-					var snip = ssb.ToString();
+				if (MSG == WinAPI.WM_KEYDOWN && (Key == seKey || Key == Keys.Space)) {
+					var snippetTrigger = allowSnippets && Key == seKey;
+					var autoTrigger = allowAutoSwitch && HasAutoSwitchRules && Key == Keys.Space &&
+						!((AS_IGN_BACK && was_back) || (AS_IGN_DEL && was_del) || (AS_IGN_LS && was_ls));
+					var snip = new string(c_snip.ToArray());
 					var matched = false;
-					var NCRule = CheckNCS(snip);
-					if (allowSnippets && Key == seKey) {
-						if (NCRule.rule == "\0" || (NCRule.rule != "\0" && !NCRule.isnip)) {
-	//						if (seKeyDown == Keys.None) {
-				            	matched = CheckSnippet(snip);
-				            	if (!matched && !last_snipANY)
-				            		matched = CheckSnippet(last_snip+" "+snip, true);
-								if (MahouUI.__selection)
-									snip_selection = "";
-	//							seKeyDown = seKey;
-	//						}
-							if (matched || preSnip) {
-								if (__setsnip) 
-									__setsnip = false;
-								else
-									c_snip.Clear();
-							}
+					var skip = snippetTrigger || autoTrigger ? CheckNCS(snip) : default(NCR);
+					if (snippetTrigger) {
+						if (!skip.isnip) {
+							matched = CheckSnippet(snip);
+							if (!matched && !last_snipANY)
+								matched = CheckSnippet(last_snip + " " + snip, true);
+							if (MahouUI.__selection) snip_selection = "";
+							if (__setsnip) __setsnip = false;
+							else c_snip.Clear();
 						} else {
+							c_snip.Clear();
 							Logging.Log(() => "[NCR] Snippet expansion skipped by rule.");
 						}
 						if (!matched && seKey == Keys.F14) {
@@ -654,36 +641,16 @@ namespace Mahou {
 							DoSelf(()=>KInputs.MakeInput(KInputs.AddPress(Keys.Tab)), "Tab-restore-snippet-no-match");
 						}
 					}
-					bool IGN = false;
-					if (allowAutoSwitch) {
-						IGN = ((AS_IGN_BACK && was_back) || (AS_IGN_DEL && was_del) || (AS_IGN_LS && was_ls));
-						if (!matched && HasAutoSwitchRules && Key == Keys.Space && !IGN) {
-							if (NCRule.rule == "\0" || (NCRule.rule != "\0" && !NCRule.iauto)) {
-								var CW = c_word_backup;
-								var CLW = c_word_backup_last;
-								if (MahouUI.AddOneSpace) {
-									CW = MMain.c_word;
-									CLW = c_word_backup;
-								}
-								if (MahouUI.QWERTZ_fix) {
-									var ASsymDR = ASsymDiffReplace(snip);
-									snip = ASsymDR;
-								}
-								asls = matched = CheckAutoSwitch(snip, CW);
-								if (!matched) {
-									var snip2x = last_snip + " " + snip;
-									asls = matched = CheckAutoSwitch(snip2x, CW, CLW);
-								}
-				            	if (!matched) {
-			    					var snl = WordGuessLayout(snip).Item2;
-		    						as_lword_layout = snl;
-			    					Logging.Log(()=>"[AS] > Last AS word layout: " +snl );
-				            	}
-							} else {
-								Logging.Log(() => "[NCR] AutoSwitch skipped by rule.");
-							}
-//							aseKeyDown = Key;
+					if (!matched && autoTrigger && !skip.iauto) {
+						var currentWord = MahouUI.AddOneSpace ? MMain.c_word : c_word_backup;
+						var previousWord = MahouUI.AddOneSpace ? c_word_backup : c_word_backup_last;
+						if (MahouUI.QWERTZ_fix) snip = ASsymDiffReplace(snip);
+						asls = CheckAutoSwitch(snip, currentWord);
+						if (!asls) {
+							var snip2x = last_snip + " " + snip;
+							asls = CheckAutoSwitch(snip2x, currentWord, previousWord);
 						}
+						if (!asls) as_lword_layout = WordGuessLayout(snip).Item2;
 					}
 					if (Key == seKey && !asls) {
 						if (lsnip_noset <= 0) 
@@ -734,7 +701,6 @@ namespace Mahou {
 			#region Reset Modifiers in Hotkeys
 			MahouUI.ShiftInHotkey = MahouUI.AltInHotkey = MahouUI.WinInHotkey = MahouUI.CtrlInHotkey = false;
 			#endregion
-			preSnip = false;
 			#region Update LD
 			MMain.mahou.UpdateLDs();
 			#endregion
@@ -1162,23 +1128,39 @@ namespace Mahou {
 			last_snip = corr;
 			return true;
 		}
-		static NCR CheckNCS(string snip) {
-			for (int i = 0; i != NCRules.Length; i++) {
-				if (Regex.IsMatch(snip, NCRules[i].rule)) {
-					return NCRules[i];
-				}
+		static readonly TimeSpan InputRegexTimeout = TimeSpan.FromMilliseconds(50);
+
+		internal static Regex ParseSkipPattern(string pattern) {
+			try {
+				return new Regex(pattern, RegexOptions.None, InputRegexTimeout);
+			} catch (ArgumentException) {
+				return null;
 			}
-			return new NCR(){rule="\0"};
 		}
-		static bool CheckSnippet(string snip, bool xx2 = false) {
+
+		static NCR CheckNCS(string snip) {
+			try {
+				foreach (var rule in NCRules)
+					if (rule.pattern.IsMatch(snip)) return rule;
+			} catch (RegexMatchTimeoutException) {
+				Logging.Log(() => "[NCR] Pattern timed out. Skipping text changes.", 1);
+				return new NCR { isnip = true, iauto = true };
+			}
+			return default(NCR);
+		}
+		static bool CheckSnippet(string input, bool xx2 = false) {
 			var matched = false;
 			var x2 = xx2; //&& aftsingleAS && !MahouUI.AutoSwitchSpaceAfter;
 			var doublefirst = false;
-			if (String.IsNullOrEmpty(snip)) return matched;
+			if (String.IsNullOrEmpty(input)) return matched;
 			for (int i = 0; i < snipps.Length; i++) {
+				// A non-matching D* pattern must not change the text or deletion length of the next rule.
+				var snip = input;
+				doublefirst = false;
 				var snipi = snipps[i];
 				if (snipi == null) break;
 				if (snipi.StartsWith("D*", StringComparison.InvariantCulture)) {
+					if (xx2) continue; // Already tried the previous word on the first pass.
 					snipi = snipi.Substring(2);
 					if (!String.IsNullOrEmpty(last_snip)) {
 						snip = last_snip + " " + snip;
@@ -1219,16 +1201,18 @@ namespace Mahou {
 					}
 				}
 				var igncase = snipi.EndsWith("/i", StringComparison.InvariantCulture);
-				if (snipi.StartsWith(REGEXSNIP, StringComparison.InvariantCulture) &&
-				    (snipi.EndsWith("/", StringComparison.InvariantCulture) || igncase)) {
-					var regex_r = snipi.Substring(6, snipi.Length-7 +(igncase ? -1 : 0));
-					var repl = RegexREPLACEP(snip, regex_r, exps[i], igncase);
-					if (!String.IsNullOrEmpty(repl)) {
-					  ExpandSnippet(snip, repl, MahouUI.SnippetSpaceAfter, MahouUI.SnippetsSwitchToGuessLayout, false, x2);
-					  aftsingleAS = false;
-					  matched = true;
-					  break;
-				    }
+				if (snipi.StartsWith(REGEXSNIP, StringComparison.InvariantCulture)) {
+					if (!igncase && !snipi.EndsWith("/", StringComparison.InvariantCulture)) continue;
+					var length = snipi.Length - REGEXSNIP.Length - (igncase ? 2 : 1);
+					if (length < 0) continue;
+					var pattern = snipi.Substring(REGEXSNIP.Length, length);
+					var repl = RegexREPLACEP(snip, pattern, exps[i], igncase);
+					// A failed regex must never fall through to wildcard or literal expansion.
+					if (String.IsNullOrEmpty(repl)) continue;
+					ExpandSnippet(snip, repl, MahouUI.SnippetSpaceAfter, MahouUI.SnippetsSwitchToGuessLayout, false, x2);
+					aftsingleAS = false;
+					matched = true;
+					break;
 				}
 				if (snipi.Contains(__ANY__)) {
 					var any = "";
@@ -1289,7 +1273,6 @@ namespace Mahou {
 						break;
 					}
 				}
-				doublefirst = false;
 			}
 			if (matched && doublefirst) {
 				last_snip = "";
@@ -1519,19 +1502,17 @@ namespace Mahou {
 			return input;
 		}
 		public static string RegexREPLACEP(string input, string regex_raw, string replacement, bool ignorecase = false) {
-			bool ism = false;
-			RegexOptions ics = (ignorecase ? RegexOptions.IgnoreCase : RegexOptions.None);
+			var options = ignorecase ? RegexOptions.IgnoreCase : RegexOptions.None;
 			try {
-			  ism = Regex.IsMatch(input, regex_raw, ics);
-			} catch(Exception e) {
-				Logging.Log(() => "[RegexRP] Invalid regular expression: " + e.GetType().Name, 1);
-				return input;
+				if (!Regex.IsMatch(input, regex_raw, options, InputRegexTimeout)) return "";
+				return UL_no_e12(Regex.Replace(input, regex_raw, replacement, options, InputRegexTimeout));
+			} catch (RegexMatchTimeoutException) {
+				Logging.Log(() => "[RegexRP] Pattern timed out.", 1);
+			} catch (ArgumentException) {
+				Logging.Log(() => "[RegexRP] Invalid regular expression or replacement.", 1);
 			}
-			if (ism) {
-				input = Regex.Replace(input, regex_raw, replacement, ics);
-				input = UL_no_e12(input);
-			} else { return ""; }
-			return input;
+			// Both snippet and dictionary callers treat empty results as no match.
+			return "";
 		}
 		static void ExpandSnippet(string snip, string expand, bool spaceAft, bool switchLayout, bool ignoreExpand = false, bool x2 = false, uint guessl = 0) {
 			DoSelf(() => {
@@ -4390,7 +4371,7 @@ namespace Mahou {
 			public List<Keys> numpads;
 		}
 		public struct NCR {
-			public string rule;
+			public Regex pattern;
 			public bool isnip;
 			public bool iauto;
 		}
