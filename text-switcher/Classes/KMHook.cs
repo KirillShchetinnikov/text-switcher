@@ -4400,7 +4400,7 @@ namespace Mahou {
 			}
 			return new Tuple<bool, int>(false, 0);
 		}
-		static void ParseSnippets(string snippets, bool isSnip, int capacity,
+		internal static void ParseSnippets(string snippets, bool isSnip, int capacity,
 				out List<string> smalls, out List<string> bigs) {
 			smalls = new List<string>(capacity);
 			bigs = new List<string>(capacity);

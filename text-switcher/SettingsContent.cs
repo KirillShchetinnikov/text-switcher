@@ -151,7 +151,7 @@ namespace Mahou {
 				autoSwitchOnEnter, chk_AutoSwitchSpaceAfter, chk_AutoSwitchSwitchToGuessLayout, chk_ASUsePaste, keepPunctuation);
 			FormatLabel(lbl_AutoSwitchDependsOnSnippets);
 			tab_autoswitch.AddCard("Словарь", "Dictionary", Row(btn_UpdateAutoSwitchDictionary, lbl_AutoSwitchWordsCount),
-				dictionaryStatus, EditorFrame(txt_AutoSwitchDictionary));
+				dictionaryStatus, DictionaryEditor());
 			AutomationProperties.SetLabeledBy(txt_AutoSwitchDictionary, chk_AutoSwitch);
 			tab_autoswitch.AddCard("Личный словарь", "Personal dictionary",
 				Hint("Введите слова на том языке, на котором их нужно сохранить. Автоисправление пропускает их независимо от регистра.",

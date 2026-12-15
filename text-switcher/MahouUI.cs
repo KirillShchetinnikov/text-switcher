@@ -1444,6 +1444,7 @@ namespace Mahou {
 			AutoSwitchDictionaryRaw = null;
 		}
 		void SetDictionaryEditor(string text, Tuple<int, Color, int, string> count = null, Action prepared = null) {
+			dictionaryQuery.Clear();
 			pendingDictionary = prepared;
 			dictionaryPath = text == null ? null : AS_dictfile;
 			dictionaryWriteTime = text == null ? DateTime.MinValue : File.GetLastWriteTimeUtc(AS_dictfile);

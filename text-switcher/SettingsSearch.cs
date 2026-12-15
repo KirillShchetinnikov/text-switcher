@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -127,6 +129,100 @@ namespace Mahou {
 				if (e.Key == Key.Escape && editor.Text.Length != 0) { editor.Clear(); e.Handled = true; }
 			};
 			return panel;
+		}
+
+		readonly TextBox dictionaryQuery = new TextBox();
+		readonly ListBox dictionaryMatches = new ListBox();
+		readonly TextBlock dictionarySearchStatus = SecondaryText();
+		Task<DictionaryEntries> dictionaryEntries;
+		int dictionarySearchVersion;
+
+		sealed class DictionaryEntries {
+			readonly List<string> sources, corrections;
+
+			internal DictionaryEntries(string text) {
+				KMHook.ParseSnippets(text, false, 0, out sources, out corrections);
+			}
+
+			internal List<string> Find(string query) {
+				var exact = new List<string>();
+				var partial = new List<string>();
+				const StringComparison comparison = StringComparison.OrdinalIgnoreCase;
+				for (int i = 0; i < sources.Count; i++) {
+					string source = sources[i], correction = corrections[i];
+					if (source.IndexOf(query, comparison) < 0 && correction.IndexOf(query, comparison) < 0) continue;
+					var matches = source.Equals(query, comparison) || correction.Equals(query, comparison) ? exact : partial;
+					matches.Add(source + " → " + correction);
+				}
+				exact.AddRange(partial);
+				return exact;
+			}
+		}
+
+		StackPanel DictionaryEditor() {
+			var panel = new StackPanel();
+			panel.Children.Add(SearchBox(dictionaryQuery, "Поиск по словарю", "Search dictionary"));
+			var results = new DockPanel { Height = txt_AutoSwitchDictionary.Height };
+			DockPanel.SetDock(dictionarySearchStatus, System.Windows.Controls.Dock.Top);
+			results.Children.Add(dictionarySearchStatus);
+			results.Children.Add(dictionaryMatches);
+			var content = new Grid();
+			content.Children.Add(results);
+			content.Children.Add(txt_AutoSwitchDictionary);
+			panel.Children.Add(EditorFrame(content));
+			dictionaryMatches.Visibility = dictionarySearchStatus.Visibility = Visibility.Collapsed;
+			transientFields.Add(dictionaryMatches);
+			VirtualizingPanel.SetVirtualizationMode(dictionaryMatches, VirtualizationMode.Recycling);
+			dictionaryQuery.TextChanged += (_, __) => SearchDictionary();
+			dictionaryQuery.Unloaded += (_, __) => dictionaryQuery.Clear();
+			presentationUpdates.Add(() => AutomationProperties.SetName(dictionaryMatches,
+				SyncText("Результаты поиска", "Search results")));
+			return panel;
+		}
+
+		async void SearchDictionary() {
+			int version = ++dictionarySearchVersion;
+			string query = dictionaryQuery.Text.Trim();
+			bool searching = query.Length != 0;
+			txt_AutoSwitchDictionary.Visibility = searching ? Visibility.Collapsed : Visibility.Visible;
+			dictionarySearchStatus.Visibility = searching ? Visibility.Visible : Visibility.Collapsed;
+			dictionaryMatches.ItemsSource = null;
+			dictionaryMatches.Visibility = Visibility.Collapsed;
+			if (!searching) {
+				dictionaryEntries = null;
+				return;
+			}
+			dictionarySearchStatus.Text = SyncText("Поиск…", "Searching…");
+			await Task.Delay(200);
+			if (version != dictionarySearchVersion) return;
+			try {
+				// Large or inactive dictionaries may not be loaded in the editor.
+				// Reuse parsed entries only while the search is active.
+				if (dictionaryEntries == null) {
+					string path = AS_dictfile;
+					string text = savedDictionary == null ? null : txt_AutoSwitchDictionary.Text;
+					dictionaryEntries = Task.Run(() => new DictionaryEntries(text ?? File.ReadAllText(path)));
+				}
+				var entries = await dictionaryEntries;
+				if (version != dictionarySearchVersion) return;
+				var matches = await Task.Run(() => entries.Find(query));
+				if (version != dictionarySearchVersion) return;
+				dictionarySearchStatus.Text = matches.Count == 0 ? SyncText("Ничего не найдено", "No matches") :
+					SyncText("Найдено: ", "Matches: ") + matches.Count;
+				if (matches.Count == 0) return;
+				dictionaryMatches.ItemsSource = matches;
+				dictionaryMatches.Visibility = Visibility.Visible;
+				dictionaryMatches.ScrollIntoView(matches[0]);
+			} catch (FileNotFoundException) {
+				if (version != dictionarySearchVersion) return;
+				dictionaryEntries = null;
+				dictionarySearchStatus.Text = SyncText("Словарь не загружен", "Dictionary not downloaded");
+			} catch (Exception error) {
+				if (!(error is IOException || error is UnauthorizedAccessException)) throw;
+				if (version != dictionarySearchVersion) return;
+				dictionaryEntries = null;
+				dictionarySearchStatus.Text = SyncText("Не удалось прочитать словарь", "Could not read the dictionary");
+			}
 		}
 
 		void InstallSearch(DockPanel navigation, Grid layout) {
