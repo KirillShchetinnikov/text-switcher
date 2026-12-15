@@ -2538,6 +2538,10 @@ namespace Mahou {
 				for (int I=0; I!=ClipStr.Length; I++) {
 					var sm = false;
 					var c = ClipStr[I];
+					if (KeepSymbol(c)) {
+						result.Append(c);
+						continue;
+					}
 					if (c == 'ո' || c == 'Ո') {
 						if (c == 'ո') sm = true;
 						if (ClipStr.Length > I+1) {
@@ -2618,6 +2622,11 @@ namespace Mahou {
 							var q = new List<WinAPI.INPUT>();
 							foreach (char c in ClipStr) {
 								items++;
+								if (KeepSymbol(c)) {
+									q.AddRange(KInputs.AddString(c.ToString()));
+									index++;
+									continue;
+								}
 								wasLocale = wawasLocale;
 								var s = "";
 								var sb = "";
@@ -2636,9 +2645,7 @@ namespace Mahou {
 									var y = ToUnicodeExMulti((uint)scan, (IntPtr)wasLocale, state==1);
 									if (y != '\0') s += y;
 									if (ClipStr[index].ToString() == s) {
-										if (!SymbolIgnoreRules((Keys)(scan & 0xff), state == 1, wasLocale, ref q)) {
-											q.Add(KInputs.AddString(InAnother(c, wasLocale, nowLocale))[0]);
-										}
+										q.AddRange(KInputs.AddString(InAnother(c, wasLocale, nowLocale)));
 										index++;
 										continue;
 									}
@@ -2668,13 +2675,11 @@ namespace Mahou {
 									WinAPI.INPUT unr = KInputs.AddString(unrecognized)[0];
 									q.Add(unr);
 								} else {
-									if (!SymbolIgnoreRules(yk.key, yk.upper, wasLocale, ref q)) {
-										if (yk.upper)
-											q.Add(KInputs.AddKey(Keys.LShiftKey, true));
-										q.AddRange(KInputs.AddPress(yk.key));
-										if (yk.upper)
-											q.Add(KInputs.AddKey(Keys.LShiftKey, false));
-									}
+									if (yk.upper)
+										q.Add(KInputs.AddKey(Keys.LShiftKey, true));
+									q.AddRange(KInputs.AddPress(yk.key));
+									if (yk.upper)
+										q.Add(KInputs.AddKey(Keys.LShiftKey, false));
 								}
 								index++;
 							}
@@ -3317,11 +3322,18 @@ namespace Mahou {
 						q.Add(KInputs.AddKey(Keys.LMenu, false));
 					} else {
 						var k = YuKeys[i].key; var u = YuKeys[i].upper;
+						if (MahouUI.SymIgnEnabled) {
+							var original = ToUnicodeExMulti((uint)k, (IntPtr)(int)wasLocale, u);
+							if (KeepSymbol(original)) {
+								q.AddRange(KInputs.AddString(original.ToString()));
+								if (!skipsnip) c_snip.Add(original);
+								continue;
+							}
+						}
 						var upp = u && !Control.IsKeyLocked(Keys.CapsLock);
 						if (upp)
 							q.Add(KInputs.AddKey(Keys.LShiftKey, true));
-						if (!SymbolIgnoreRules(k, u, wasLocale, ref q))
-							q.AddRange(KInputs.AddPress(k));
+						q.AddRange(KInputs.AddPress(k));
 						if (upp)
 							q.Add(KInputs.AddKey(Keys.LShiftKey, false));
 						if (!skipsnip) {
@@ -3540,73 +3552,8 @@ namespace Mahou {
 			Debug.WriteLine("===============> Fin");
 			MMain.mahou.UpdateLDs();
 		}
-		static bool SymbolIgnoreRules(char c) {
-			var ign = "<,>./?'\";:[]{}\\|";
-			return ign.Contains(c);
-		}
-		/// <summary>
-		/// Rules to ignore symbols in ConvertLast() function.
-		/// </summary>
-		/// <param name="key">Key to be checked.</param>
-		/// <param name="upper">State of key to be checked.</param>
-		/// <param name="wasLocale">Last layout id.</param>
-		/// <returns></returns>
-		static bool SymbolIgnoreRules(Keys key, bool upper, uint wasLocale, ref List<WinAPI.INPUT> q) {
-			wasLocale = wasLocale>>16;
-			if (MahouUI.SymIgnEnabled &&
-			    (wasLocale == 1033 || wasLocale == 1041) &&
-			    ((Locales.AllList().Length < 3 && !MahouUI.SwitchBetweenLayouts) ||
-			    MahouUI.SwitchBetweenLayouts) && (
-			        key == Keys.Oem5 ||
-			        key == Keys.OemOpenBrackets ||
-			        key == Keys.Oem6 ||
-			        key == Keys.Oem1 ||
-			        key == Keys.Oem7 ||
-			        key == Keys.Oemcomma ||
-			        key == Keys.OemPeriod ||
-			        key == Keys.OemQuestion)) {
-				if (upper && key == Keys.OemOpenBrackets)
-					q.AddRange(KInputs.AddString("{"));
-				if (!upper && key == Keys.OemOpenBrackets)
-					q.AddRange(KInputs.AddString("["));
-
-				if (upper && key == Keys.Oem5)
-					q.AddRange(KInputs.AddString("|"));
-				if (!upper && key == Keys.Oem5)
-					q.AddRange(KInputs.AddString("\\"));
-
-				if (upper && key == Keys.Oem6)
-					q.AddRange(KInputs.AddString("}"));
-				if (!upper && key == Keys.Oem6)
-					q.AddRange(KInputs.AddString("]"));
-
-				if (upper && key == Keys.Oem1)
-					q.AddRange(KInputs.AddString(":"));
-				if (!upper && key == Keys.Oem1)
-					q.AddRange(KInputs.AddString(";"));
-
-				if (upper && key == Keys.Oem7)
-					q.AddRange(KInputs.AddString("\""));
-				if (!upper && key == Keys.Oem7)
-					q.AddRange(KInputs.AddString("'"));
-
-				if (upper && key == Keys.Oemcomma)
-					q.AddRange(KInputs.AddString("<"));
-				if (!upper && key == Keys.Oemcomma)
-					q.AddRange(KInputs.AddString(","));
-
-				if (upper && key == Keys.OemPeriod)
-					q.AddRange(KInputs.AddString(">"));
-				if (!upper && key == Keys.OemPeriod)
-					q.AddRange(KInputs.AddString("."));
-
-				if (upper && key == Keys.OemQuestion)
-					q.AddRange(KInputs.AddString("?"));
-				if (!upper && key == Keys.OemQuestion)
-					q.AddRange(KInputs.AddString("/"));
-				return true;
-			} else
-				return false;
+		static bool KeepSymbol(char c) {
+			return MahouUI.SymIgnEnabled && MahouUI.IgnoredSymbols.IndexOf(c) >= 0;
 		}
 		public static bool IsConhost() {
 			return Locales.ActiveWindowClassName(100).Contains("ConsoleWindowClass");
@@ -4250,7 +4197,7 @@ namespace Mahou {
 //				var nany = false;
 				for (int I = 0; I!=word.Length; I++) {
 					var c = word[I];
-					if (Char.IsNumber(c)) {
+					if (Char.IsNumber(c) || KeepSymbol(c)) {
 						wordL.Append(c);
 						wordL2.Append(c);
 						mux1.Append(c);
@@ -4288,13 +4235,6 @@ namespace Mahou {
 						if (T3 != "") {
 							wordL.Append(T3);
 							wordL2.Append(T3);
-							continue;
-						}
-					}
-					if (MahouUI.SymIgnEnabled) {
-						if (SymbolIgnoreRules(c)) {
-							wordL.Append(c);
-							wordL2.Append(c);
 							continue;
 						}
 					}
@@ -4339,8 +4279,11 @@ namespace Mahou {
 				}
 				if (wordLMinuses == wordL2Minuses) {
 					if (wordLMinuses == 0 && wordL2Minuses == 0) {
-						lay = l;
-						result = wordL;
+						// A lone semicolon exists in both layouts. Prefer its letter mapping (ж) over $.
+						bool preferReverse = MahouUI.SymIgnEnabled && !word.Any(Char.IsLetter) &&
+							!wordL.ToString().Any(Char.IsLetter) && wordL2.ToString().Any(Char.IsLetter);
+						lay = preferReverse ? l2 : l;
+						result = preferReverse ? wordL2 : wordL;
 					} else {
 						thismin = wordLMinuses;
 						lay = 0;

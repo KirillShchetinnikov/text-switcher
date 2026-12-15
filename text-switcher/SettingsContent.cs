@@ -16,6 +16,8 @@ namespace Mahou {
 		readonly SettingsLink autoSwitchRulesLink = new SettingsLink();
 		readonly SettingsToggle autoSwitchOnEnter = new SettingsToggle();
 		readonly SettingsToggle keepPunctuation = new SettingsToggle();
+		readonly TextBlock ignoredSymbolsLabel = new TextBlock();
+		readonly TextBox ignoredSymbols = new TextBox();
 		readonly SettingsLink originalProjectLink = new SettingsLink();
 		PersistentLayoutProgramList persistentLayout1Programs, persistentLayout2Programs;
 		const string TrayMenuSection = "TrayMenu";
@@ -148,7 +150,8 @@ namespace Mahou {
 				lbl_AutoSwitchDependsOnSnippets, autoSwitchSnippetsAction,
 				chk_AutoSwitch,
 				Hint("Слова проверяются по словарю. Например, ghbdtn → привет.", "Checks words against the dictionary. For example, ghbdtn → привет."),
-				autoSwitchOnEnter, chk_AutoSwitchSpaceAfter, chk_AutoSwitchSwitchToGuessLayout, chk_ASUsePaste, keepPunctuation);
+				autoSwitchOnEnter, chk_AutoSwitchSpaceAfter, chk_AutoSwitchSwitchToGuessLayout, chk_ASUsePaste, keepPunctuation,
+				Field(ignoredSymbolsLabel, ignoredSymbols, true));
 			FormatLabel(lbl_AutoSwitchDependsOnSnippets);
 			tab_autoswitch.AddCard("Словарь", "Dictionary", Row(btn_UpdateAutoSwitchDictionary, lbl_AutoSwitchWordsCount),
 				dictionaryStatus, DictionaryEditor());
@@ -428,6 +431,7 @@ namespace Mahou {
 			autoSwitchRulesLink.Text = ru ? "Правила для подстановок и автоисправления" : "Snippet and correction rules";
 			autoSwitchOnEnter.Text = ru ? "Автоисправление при нажатии Enter" : "Auto-correct on Enter";
 			keepPunctuation.Text = ru ? "Не менять знаки препинания при исправлении раскладки" : "Keep punctuation when correcting the keyboard layout";
+			ignoredSymbolsLabel.Text = ru ? "Какие знаки сохранять" : "Symbols to keep";
 			SettingsControls.SetToolTip(keepPunctuation, MMain.Lang[Languages.Element.TT_SymbolIgnore]);
 			originalProjectLink.Text = ru ? "Оригинальный проект — Mahou от BladeMight" : "Original project — Mahou by BladeMight";
 			SetActionLabel(pctBkpCopy, ru ? "Копировать ID" : "Copy ID");

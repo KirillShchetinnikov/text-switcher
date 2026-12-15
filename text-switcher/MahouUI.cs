@@ -71,6 +71,7 @@ namespace Mahou {
 		#region [Hidden]
 		public static bool __setlayoutForce, __setlayoutOnlyWM, nomemoryflush, LibreCtrlAltShiftV, __selection, __selection_nomouse, CycleCaseReset,
 							OVEXDisabled, ClipBackOnlyText, MahouMMTrayHoverLostFocusClose, CycleCaseSaveBase, cmdbackfix;
+		internal static string IgnoredSymbols = Configs.DefaultIgnoredSymbols;
 		public static string ReselectCustoms, AutoCopyTranslation = "", CycleCaseBase;
 		static string CycleCaseOrder = "TULSR", tas, ncs;
 		static int arm;
@@ -1200,6 +1201,7 @@ namespace Mahou {
 				MMain.MyConfs.Write("Functions", "CapsLockTimer", chk_CapsLockDTimer.IsOn.ToString());
 				MMain.MyConfs.Write("Functions", "BlockMahouHotkeysWithCtrl", chk_BlockHKWithCtrl.IsOn.ToString());
 				MMain.MyConfs.Write("Functions", "SymbolIgnoreModeEnabled", keepPunctuation.IsOn.ToString());
+				MMain.MyConfs.Write("Functions", "IgnoredSymbols", ignoredSymbols.Text);
 //				MMain.MyConfs.Write("Functions", "MCDServerSupport", chk_MCDS_support.IsOn.ToString());
 				MMain.MyConfs.Write("Functions", "OneLayoutWholeWord", chk_OneLayoutWholeWord.IsOn.ToString());
 				MMain.MyConfs.Write("Appearence", "MouseLTAlways", chk_MouseTTAlways.IsOn.ToString());
@@ -1691,6 +1693,7 @@ namespace Mahou {
 			CapsLockDisablerTimer = chk_CapsLockDTimer.IsOn = MMain.MyConfs.ReadBool("Functions", "CapsLockTimer");
 			BlockHKWithCtrl = chk_BlockHKWithCtrl.IsOn = MMain.MyConfs.ReadBool("Functions", "BlockMahouHotkeysWithCtrl");
 			SymIgnEnabled = keepPunctuation.IsOn = MMain.MyConfs.ReadBool("Functions", "SymbolIgnoreModeEnabled");
+			IgnoredSymbols = ignoredSymbols.Text = MMain.MyConfs.Read("Functions", "IgnoredSymbols");
 //			MCDSSupport = chk_MCDS_support.IsOn = MMain.MyConfs.ReadBool("Functions", "MCDServerSupport");
 			OneLayoutWholeWord = chk_OneLayoutWholeWord.IsOn = MMain.MyConfs.ReadBool("Functions", "OneLayoutWholeWord");
 			MouseLangTooltipEnabled = MMain.MyConfs.ReadBool("Appearence", "DisplayLangTooltipForMouse");

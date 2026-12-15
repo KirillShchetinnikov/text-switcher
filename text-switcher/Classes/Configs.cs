@@ -121,6 +121,8 @@ namespace Mahou {
 		#endregion
 	}
     class Configs {
+        // Different symbols on the same US/Russian keys, excluding symbols paired with letters.
+        internal const string DefaultIgnoredSymbols = "@#№$^&?/|";
     	public static bool forceAppData;
     	public static bool fine = false;
         /// <summary> Path to the current settings file. </summary>
@@ -572,6 +574,8 @@ namespace Mahou {
             CheckBool("Functions", "OneLayoutWholeWord", "true");
 //            CheckBool("Functions", "MCDServerSupport", "false");
             CheckBool("Functions", "SymbolIgnoreModeEnabled", "false");
+            if (_INI.HasValue(_INI.HasSection("Functions"), "IgnoredSymbols") < 0)
+                Write("Functions", "IgnoredSymbols", DefaultIgnoredSymbols);
             CheckBool("Functions", "BlockMahouHotkeysWithCtrl", "false");
             CheckBool("Functions", "TrayFlags", "true");
             CheckBool("Functions", "CapsLockTimer", "false");
