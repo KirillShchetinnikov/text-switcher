@@ -85,7 +85,7 @@ namespace Mahou {
             Clip = new ToolStripMenuItem("Clipboard"); Clip.DropDownItems.AddRange(new []{CConvert, CTransli, CLast});
             Exi = new ToolStripMenuItem("Exit",null,ExitHandler);
             ShHi = new ToolStripMenuItem("Show",null,ShowHideHandler);
-            EnDis = new ToolStripMenuItem("Enable",null,EnaDisableHandler);
+            EnDis = new ToolStripMenuItem("Disable", null, EnaDisableHandler);
             keepAwake = new ToolStripMenuItem("Turn keep awake on", null, (_, e) => {
                 if (KeepAwakeToggled != null) KeepAwakeToggled(this, e);
             });
@@ -96,7 +96,6 @@ namespace Mahou {
             TTOC = new ToolStripMenuItem("Tooltip caret",null,TooltipOnCaretToggle);
             EnSo = new ToolStripMenuItem("Enable sounds",null,EnableSoundsToggle);
             QuTo = new ToolStripMenuItem("Extra"); QuTo.DropDownItems.AddRange(new []{SwBe, TTOM, TTOC, EnSo});
-            EnDis.Checked = true;
             cMenu.Items.Add(ShHi);
             cMenu.Items.Add(Clip);
             cMenu.Items.Add(QuTo);
@@ -123,8 +122,8 @@ namespace Mahou {
         public void CheckShHi(bool shhi) {
         	ShHi.Checked = shhi;
         }
-        public void CheckEnDis(bool endis) {
-        	EnDis.Checked = endis;
+        internal void SetToggleAction(string text) {
+            EnDis.Text = text;
         }
         internal void SetKeepAwake(bool enabled, string text) {
             keepAwake.Checked = enabled;
@@ -230,7 +229,7 @@ namespace Mahou {
             if (!String.IsNullOrEmpty(ExiText))
             	Exi.Text = ExiText;
             if (!String.IsNullOrEmpty(EnaDisText))
-            	EnDis.Text = EnaDisText;
+                SetToggleAction(EnaDisText);
             if (!String.IsNullOrEmpty(ChLaText))
             	ChLa.Text = ChLaText;
             if (!String.IsNullOrEmpty(RestartText))

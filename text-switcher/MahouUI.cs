@@ -745,6 +745,10 @@ namespace Mahou {
 			if (!done) CCPos++;
 		}
 		public static Point last_CR = new Point(0, 0);
+		string TrayToggleAction {
+			get { return ENABLED ? SyncText("Выключить", "Disable") : MMain.Lang[Languages.Element.Enable]; }
+		}
+
 		public void ToggleMahou() {
 			if (ENABLED) {
 				ENABLED = false;
@@ -779,7 +783,7 @@ namespace Mahou {
 				icon.trIcon.Text = icon.trIcon.Text.Replace(" ["+MMain.Lang[Languages.Element.Disabled]+"]", "");
 				RefreshAllIcons(true);
 			}
-			icon.CheckEnDis(ENABLED);
+			icon.SetToggleAction(TrayToggleAction);
 			Logging.Log(()=>"Switched " + Program.DisplayName + " enabled state to: ["+ENABLED+"].");
 		}
 		public static void ShowSelectionTranslation(bool mouse = false) {
@@ -4433,7 +4437,7 @@ namespace Mahou {
 			#endregion
 			#region Misc
 			icon.RefreshText(Program.DisplayName + (ENABLED ? "" : " [" + MMain.Lang[Languages.Element.Disabled] + "]"), MMain.Lang[Languages.Element.ShowHide],
-			                 MMain.Lang[Languages.Element.ExitMahou], MMain.Lang[Languages.Element.Enable],
+			                 MMain.Lang[Languages.Element.ExitMahou], TrayToggleAction,
 			                 MMain.Lang[Languages.Element.RestartMahou], MMain.Lang[Languages.Element.Convert],
 			                 MMain.Lang[Languages.Element.Transliterate], MMain.Lang[Languages.Element.Clipboard],
 			                 MMain.Lang[Languages.Element.Latest], MMain.Lang[Languages.Element.ChangeLayout],
