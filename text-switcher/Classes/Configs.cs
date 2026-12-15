@@ -589,6 +589,7 @@ namespace Mahou {
             CheckBool("Functions", "ConvertSelectionLayoutSwitching", "false");
             CheckBool("Functions", "TrayIconVisible", "true");
             CheckBool("Functions", "AutoStartAsAdmin", "false");
+            CheckBool("Functions", "ShowSettingsOnStartup", "false");
             #endregion
         	#region FirstStart section
             CheckBool("FirstStart", "First", "true");

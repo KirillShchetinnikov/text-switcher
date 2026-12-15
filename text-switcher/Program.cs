@@ -244,6 +244,7 @@ namespace Mahou
 					};
 					Application.Idle += startupComplete;
 				}
+				mahou.ShowStartupSettings();
 				try { Application.Run(); }
 				finally { Logging.Shutdown(); }
 				mutex.ReleaseMutex();

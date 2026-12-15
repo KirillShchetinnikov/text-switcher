@@ -10,6 +10,7 @@ using System.Windows.Data;
 namespace Mahou {
 	public partial class MahouUI {
 		readonly TextBlock layoutModifierTargetLabel = new TextBlock();
+		readonly SettingsToggle showSettingsOnStartup = new SettingsToggle();
 		readonly SettingsToggle autoSwitchOnEnter = new SettingsToggle();
 		readonly SettingsToggle keepPunctuation = new SettingsToggle();
 		readonly TextBlock ignoredSymbolsLabel = new TextBlock();
@@ -260,7 +261,8 @@ namespace Mahou {
 			lbl_AutoStartArrow.Text = "→";
 			tab_general.AddCard("Запуск", "Startup",
 				Row(chk_AutoStart, lbl_LinkExist, lbl_TaskExist, lbl_AutoStartArrow, cbb_AutostartType),
-				Hint("В Dev автозапуск отключён.", "Startup is disabled in Dev.", () => MMain.IsDevelopment));
+				Hint("В Dev автозапуск отключён.", "Windows autostart is disabled in Dev.", () => MMain.IsDevelopment),
+				showSettingsOnStartup);
 			AutomationProperties.SetLabeledBy(cbb_AutostartType, chk_AutoStart);
 			tab_general.AddCard("Интерфейс", "Interface", Field(lbl_Language, cbb_Language), Hchk_DARK);
 			tab_general.AddGroup("Файлы и история ввода", "Files and input history", "\uE8B7",
@@ -401,6 +403,7 @@ namespace Mahou {
 			RefreshAdvancedSettingsLabels();
 			ShowSnippetError();
 			TranslateSleepSettings(ru);
+			showSettingsOnStartup.Text = ru ? "Запускать в открытом состоянии" : "Open settings on startup";
 			showTrayClipboard.Text = ru ? "Буфер обмена" : "Clipboard";
 			showTrayQuickToggle.Text = ru ? "Быстрое переключение" : "Quick toggle";
 			showTrayEnable.Text = ru ? "Включение и выключение Text Switcher" : "Enable or disable Text Switcher";

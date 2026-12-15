@@ -45,6 +45,7 @@ namespace Mahou {
 			DefaultFor(chk_Add1NL, "Functions", "AddOneEnterToLastWord");
 			DefaultFor(chk_CSLayoutSwitchingPlus, "Functions", "ConvertSelectionLayoutSwitchingPlus");
 			DefaultFor(chk_HighlightScroll, "Functions", "ScrollTip");
+			if (!MMain.IsDevelopment) DefaultFor(showSettingsOnStartup, "Functions", "ShowSettingsOnStartup");
 			DefaultFor(chk_StartupUpdatesCheck, "Updates", "CheckAtStartup");
 			DefaultFor(chk_Logging, "Functions", "Logging");
 			DefaultFor(chk_CapsLockDTimer, "Functions", "CapsLockTimer");

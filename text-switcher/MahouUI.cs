@@ -225,6 +225,7 @@ namespace Mahou {
 			}
 			if (MMain.IsDevelopment) {
 				chk_AutoStart.IsEnabled = cbb_AutostartType.IsEnabled = false;
+				showSettingsOnStartup.IsEnabled = false;
 				chk_GetLayoutFromJKL.IsEnabled = false;
 				chk_StartupUpdatesCheck.IsEnabled = btn_CheckForUpdates.IsEnabled = false;
 			}
@@ -1186,6 +1187,7 @@ namespace Mahou {
 				tmpHotkeysIndex = lsb_Hotkeys.SelectedIndex;
 				#region Functions
 				MMain.MyConfs.Write("Functions", "AutoStartAsAdmin", AutoStartAsAdmin.ToString());
+				if (!MMain.IsDevelopment) MMain.MyConfs.Write("Functions", "ShowSettingsOnStartup", showSettingsOnStartup.IsOn.ToString());
 				MMain.MyConfs.Write("Functions", "TrayIconVisible", chk_TrayIcon.IsOn.ToString());
 				MMain.MyConfs.Write("Functions", "ConvertSelectionLayoutSwitching", chk_CSLayoutSwitching.IsOn.ToString());
 				MMain.MyConfs.Write("Functions", "ReSelect", chk_ReSelect.IsOn.ToString());
@@ -1677,6 +1679,7 @@ namespace Mahou {
 			LoadTrayMenuSettings();
 			AutoStartAsAdmin = MMain.MyConfs.ReadBool("Functions", "AutoStartAsAdmin");
 			chk_AutoStart.IsOn = AutoStartExist(AutoStartAsAdmin);
+			showSettingsOnStartup.IsOn = MMain.IsDevelopment || MMain.MyConfs.ReadBool("Functions", "ShowSettingsOnStartup");
 			lbl_TaskExist.Visibility = AutoStartExist(true) ? WpfVisibility.Visible : WpfVisibility.Collapsed;
 			lbl_LinkExist.Visibility = AutoStartExist(false) ? WpfVisibility.Visible : WpfVisibility.Collapsed;
 			ConvertSelectionLS = chk_CSLayoutSwitching.IsOn = MMain.MyConfs.ReadBool("Functions", "ConvertSelectionLayoutSwitching");
@@ -2266,6 +2269,10 @@ namespace Mahou {
 		/// <summary>
 		/// Toggles visibility of main window.
 		/// </summary>
+		internal void ShowStartupSettings() {
+			if (showSettingsOnStartup.IsOn) SetSettingsVisible(true);
+		}
+
 		public void ToggleVisibility() {
 			SetSettingsVisible(!SettingsVisible);
 		}
