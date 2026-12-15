@@ -17,6 +17,7 @@ namespace Mahou {
 			new ComboBoxItem { Tag = KeepAwakeMode.WhileProgramRuns }
 		};
 		readonly SettingsToggle keepSleepDisplayOn = new SettingsToggle();
+		readonly SettingsToggle keepAwakeOnStartup = new SettingsToggle();
 		readonly StackPanel sleepProgramFields = new StackPanel();
 		readonly TextBlock sleepProgramLabel = new TextBlock();
 		readonly TextBox sleepProgram = new TextBox { IsReadOnly = true };
@@ -52,8 +53,9 @@ namespace Mahou {
 		void BuildSleepSettings() {
 			sleepProgramFields.Children.Add(Field(sleepProgramLabel, sleepProgram, true));
 			sleepProgramFields.Children.Add(Row(pickSleepProcess, pickSleepExecutable));
-			tab_sleep.AddCard(null, null, Field(sleepModeLabel, sleepMode, true), sleepProgramFields,
-				keepSleepDisplayOn, sleepStatus, Row(toggleSleep));
+			tab_sleep.AddCard("Сейчас", "Current status", sleepStatus, Row(toggleSleep));
+			tab_sleep.AddCard("Параметры", "Options", Field(sleepModeLabel, sleepMode, true), sleepProgramFields,
+				keepSleepDisplayOn, keepAwakeOnStartup);
 		}
 
 		void SetSleepProgram(string executable) {
@@ -73,6 +75,8 @@ namespace Mahou {
 			SetSleepProgram(config.Read(SleepSection, "Program"));
 			bool displayOn;
 			keepSleepDisplayOn.IsOn = Boolean.TryParse(config.Read(SleepSection, "KeepDisplayOn"), out displayOn) && displayOn;
+			bool onStartup;
+			keepAwakeOnStartup.IsOn = Boolean.TryParse(config.Read(SleepSection, "EnableOnStartup"), out onStartup) && onStartup;
 			ApplySleepSettings();
 		}
 
@@ -86,11 +90,12 @@ namespace Mahou {
 			config.Write(SleepSection, "Mode", SelectedSleepMode.ToString());
 			config.Write(SleepSection, "Program", sleepProgram.Text);
 			config.Write(SleepSection, "KeepDisplayOn", keepSleepDisplayOn.IsOn.ToString());
+			config.Write(SleepSection, "EnableOnStartup", keepAwakeOnStartup.IsOn.ToString());
 		}
 
 		void TranslateSleepSettings(bool russian) {
-			sleepModeLabel.Text = russian ? "Не давать компьютеру переходить в спящий режим" : "Keep the PC awake";
-			sleepModes[0].Content = russian ? "Пока не выключу режим" : "Until I turn it off";
+			sleepModeLabel.Text = russian ? "Как долго предотвращать сон" : "How long to stay awake";
+			sleepModes[0].Content = russian ? "До ручного выключения" : "Until I turn it off";
 			sleepModes[1].Content = russian ? "30 минут" : "30 minutes";
 			sleepModes[2].Content = russian ? "1 час" : "1 hour";
 			sleepModes[3].Content = russian ? "2 часа" : "2 hours";
@@ -99,6 +104,7 @@ namespace Mahou {
 			pickSleepProcess.Text = russian ? "Из запущенных" : "From running programs";
 			pickSleepExecutable.Text = russian ? "Выбрать файл .exe" : "Choose an .exe file";
 			keepSleepDisplayOn.Text = russian ? "Оставлять экран включённым" : "Keep the screen on";
+			keepAwakeOnStartup.Text = russian ? "Включать предотвращение сна при запуске Text Switcher" : "Enable keep awake when Text Switcher starts";
 			RefreshSleepStatus();
 		}
 
@@ -107,10 +113,10 @@ namespace Mahou {
 			string action = keepAwake.Enabled
 				? (ru ? "Разрешить переход в спящий режим" : "Turn keep awake off")
 				: (ru ? "Предотвращать переход в спящий режим" : "Turn keep awake on");
-			toggleSleep.Text = action;
+			toggleSleep.Text = keepAwake.Enabled ? (ru ? "Выключить" : "Turn off") : (ru ? "Включить" : "Turn on");
 			if (icon != null) icon.SetKeepAwake(keepAwake.Enabled, action);
 			if (!keepAwake.Enabled) {
-				sleepStatus.Text = ru ? "Компьютер может перейти в спящий режим" : "Keep awake is off";
+				sleepStatus.Text = ru ? "Предотвращение сна выключено" : "Keep awake is off";
 			} else if (!keepAwake.Holding) {
 				sleepStatus.Text = String.Format(ru ? "Ожидание запуска {0}" : "Waiting for {0} to start", keepAwake.ExecutableName);
 			} else if (keepAwake.EndsAt.HasValue) {
@@ -121,21 +127,29 @@ namespace Mahou {
 			}
 		}
 
+		bool ValidateSleepProgram() {
+			if (SelectedSleepMode != KeepAwakeMode.WhileProgramRuns || !String.IsNullOrEmpty(sleepProgram.Text)) return true;
+			SelectSettingsPage(tab_sleep);
+			ShowSleepNotice(SleepInRussian ? "Выберите программу." : "Choose a program.");
+			pickSleepProcess.Focus();
+			return false;
+		}
+
 		void ToggleSleepPrevention(bool fromSettings = false) {
 			if (keepAwake.Enabled) {
 				keepAwake.Stop();
 				return;
 			}
 			if (fromSettings) {
-				if (SelectedSleepMode == KeepAwakeMode.WhileProgramRuns && String.IsNullOrEmpty(sleepProgram.Text)) {
-					ShowSleepNotice(SleepInRussian ? "Выберите программу." : "Choose a program.");
-					pickSleepProcess.Focus();
-					return;
-				}
+				if (!ValidateSleepProgram()) return;
 				SaveSleepSettings();
 				MMain.MyConfs.WriteToDisk();
 				ApplySleepSettings();
 			}
+			StartSleepPrevention();
+		}
+
+		void StartSleepPrevention() {
 			if (keepAwake.CanEnable) keepAwake.Start();
 			else ShowSleepNotice(SleepInRussian
 				? "Выберите программу в разделе «Предотвращение сна» и нажмите «Применить»."

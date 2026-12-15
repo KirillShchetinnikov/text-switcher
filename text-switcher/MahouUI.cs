@@ -265,6 +265,7 @@ namespace Mahou {
 			}
 			BuildSettingsWindow();
 			RegisterHotkeys();
+			if (keepAwakeOnStartup.IsOn) StartSleepPrevention();
 		}
 		static readonly Keys[] lockKeys = { Keys.NumLock, Keys.CapsLock, Keys.Scroll };
 		static readonly string[] lockNames = { "Num Lock", "Caps Lock", "Scroll Lock" };
@@ -1109,6 +1110,7 @@ namespace Mahou {
 		/// </summary>
 		bool SaveConfigs() {
 			if (!ValidateNCRSets()) return false;
+			if (keepAwakeOnStartup.IsOn && !ValidateSleepProgram()) return false;
 			var previousDirectory = nPath;
 			var previousPath = Configs.filePath;
 			var previousConfigs = MMain.MyConfs;

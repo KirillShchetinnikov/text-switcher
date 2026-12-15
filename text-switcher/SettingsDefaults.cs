@@ -154,6 +154,7 @@ namespace Mahou {
 			foreach (var toggle in new[] { showTrayClipboard, showTrayQuickToggle, showTrayEnable, showTrayLayout,
 				showTrayKeepAwake, showTrayRestart }) ResetMenu(toggle, () => toggle.IsOn = true);
 			ResetMenu(keepSleepDisplayOn, () => keepSleepDisplayOn.IsOn = false);
+			ResetMenu(keepAwakeOnStartup, () => keepAwakeOnStartup.IsOn = false);
 			ResetMenu(sleepMode, () => sleepMode.SelectedIndex = 0);
 		}
 	}
