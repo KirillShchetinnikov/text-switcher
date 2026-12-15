@@ -209,7 +209,7 @@ namespace Mahou {
 			if (MahouUI.OnceSpecific && !down) {
 				MahouUI.OnceSpecific = false;
 			}
-			if (MahouUI.__selection) {
+			if (MahouUI.SnippetsEnabled && MahouUI.__selection) {
 				if (snipselwassel && snipselshiftpressed && (!shift && !shift_r)) {
 					if (!down) {
 						switch (Key) {
@@ -495,7 +495,7 @@ namespace Mahou {
 							MMain.c_words.RemoveAt(MMain.c_words.Count - 1);
 						}
 					}
-					if (MahouUI.SnippetsEnabled) {
+					if (MahouUI.SnippetsEnabled || MahouUI.AutoSwitchEnabled) {
 						if (c_snip.Count != 0) {
 							c_snip.RemoveAt(c_snip.Count - 1);
 						}
@@ -602,9 +602,9 @@ namespace Mahou {
 			}
 			#endregion
 			#region Snippets
-			var textExclusions = MahouUI.SnippetsEnabled ? GetProgramExclusions(hwnd) : ExcludedFeatures.None;
+			var textExclusions = MahouUI.SnippetsEnabled || MahouUI.AutoSwitchEnabled ? GetProgramExclusions(hwnd) : ExcludedFeatures.None;
 			bool allowSnippets = MahouUI.SnippetsEnabled && (textExclusions & ExcludedFeatures.Snippets) == 0;
-			bool allowAutoSwitch = MahouUI.SnippetsEnabled && MahouUI.AutoSwitchEnabled &&
+			bool allowAutoSwitch = MahouUI.AutoSwitchEnabled &&
 				(textExclusions & ExcludedFeatures.AutoSwitch) == 0;
 			if (allowSnippets || allowAutoSwitch) {
 				if (printable && printable_mod && down) {
@@ -652,10 +652,8 @@ namespace Mahou {
 							last_snip = snip;
 						else
 							lsnip_noset--;
-						if (!allowSnippets)
-							c_snip.Clear();
 					}
-					if (Key == Keys.Space && (seKey == Keys.F14 || seKey == Keys.F20))
+					if (Key == Keys.Space && !snippetTrigger)
 						c_snip.Clear();
 				}
 				if (MSG == WinAPI.WM_KEYUP) {
@@ -704,7 +702,7 @@ namespace Mahou {
 			sym_upr = false;
 		}
 		public static void ListenMouse(ushort MSG) {
-			if (MahouUI.__selection) {
+			if (MahouUI.SnippetsEnabled && MahouUI.__selection) {
 				if (MSG == (ushort)WinAPI.RawMouseButtons.LeftUp && ICheckings.IsICursor() && !MahouUI.__selection_nomouse) {
 					snipsel();
 					
@@ -1065,7 +1063,7 @@ namespace Mahou {
 		// Raw input arrives after the application has already seen Enter. Only defer
 		// a matching key, and leave the layout switch and editing outside the hook.
 		internal static bool TryAutoSwitchOnEnter() {
-			if (!MahouUI.AutoSwitchEnabled || !MahouUI.SnippetsEnabled ||
+			if (!MahouUI.AutoSwitchEnabled ||
 				!CanAutoSwitch() || waitfornum || skip_up != Keys.None || c_snip.Count == 0 ||
 				c_snip.Count != MMain.c_word.Count || IsProgramExcluded(ExcludedFeatures.AutoSwitch) ||
 				MMain.mahou.HasHotkey(new Hotkey(false, (uint)Keys.Enter, 0, 77))) return false;
@@ -1181,7 +1179,7 @@ namespace Mahou {
 
 		static bool CanReplaceBeforeEnter(IntPtr target, string original) {
 			return MahouUI.ENABLED && MahouUI.AutoSwitchEnabled && MahouUI.AutoSwitchOnEnter &&
-				MahouUI.SnippetsEnabled && target == PasteTarget() && c_snip.SequenceEqual(original);
+				target == PasteTarget() && c_snip.SequenceEqual(original);
 		}
 
 		// A missing or superseded JKL notification must not swallow Enter.
@@ -2466,11 +2464,7 @@ namespace Mahou {
 				}
 			}
 			if (Snippet) {
-				if (c_snip.Count > 0) {
-					if (MahouUI.SnippetsEnabled) {
-						c_snip.Clear();
-					}
-				}
+				c_snip.Clear();
 				if (lastSnippet) {
 					last_snip = "";
 				}
@@ -4401,7 +4395,7 @@ namespace Mahou {
 				Logging.Log(() => "Snippets init finished, elapsed [" + watch.Elapsed.TotalMilliseconds + "] ms.");
 				watch.Restart();
 			}
-			if (!MahouUI.AutoSwitchEnabled || !MahouUI.SnippetsEnabled) {
+			if (!MahouUI.AutoSwitchEnabled) {
 				autoSwitchIndex = endingIndex = null;
 				MahouUI.AutoSwitchDictionaryTooBig = false;
 				return;

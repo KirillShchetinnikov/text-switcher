@@ -12,7 +12,6 @@ using System.Windows.Threading;
 namespace Mahou {
 	public partial class MahouUI {
 		readonly TextBlock layoutModifierTargetLabel = new TextBlock();
-		readonly SettingsLink autoSwitchSnippetsLink = new SettingsLink();
 		readonly SettingsLink autoSwitchRulesLink = new SettingsLink();
 		readonly SettingsToggle autoSwitchOnEnter = new SettingsToggle();
 		readonly SettingsToggle keepPunctuation = new SettingsToggle();
@@ -139,20 +138,11 @@ namespace Mahou {
 				Hint("Может помочь в виртуальных машинах. Результат зависит от активной раскладки.",
 					"May help in virtual machines. The result depends on the active layout."), Hchk_cmdbackfix);
 
-			var autoSwitchSnippetsAction = Row(autoSwitchSnippetsLink);
-			autoSwitchSnippetsAction.SetBinding(UIElement.VisibilityProperty,
-				new Binding("Visibility") { Source = lbl_AutoSwitchDependsOnSnippets });
-			autoSwitchSnippetsLink.LinkClicked += (_, __) => {
-				SelectSettingsPage(tab_snippets);
-				settingsWindow.Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() => chk_Snippets.Focus()));
-			};
 			tab_autoswitch.AddCard("Автоисправление по словарю", "Dictionary-based correction",
-				lbl_AutoSwitchDependsOnSnippets, autoSwitchSnippetsAction,
 				chk_AutoSwitch,
 				Hint("Слова проверяются по словарю. Например, ghbdtn → привет.", "Checks words against the dictionary. For example, ghbdtn → привет."),
 				autoSwitchOnEnter, chk_AutoSwitchSpaceAfter, chk_AutoSwitchSwitchToGuessLayout, chk_ASUsePaste, keepPunctuation,
 				Field(ignoredSymbolsLabel, ignoredSymbols, true));
-			FormatLabel(lbl_AutoSwitchDependsOnSnippets);
 			tab_autoswitch.AddCard("Словарь", "Dictionary", Row(btn_UpdateAutoSwitchDictionary, lbl_AutoSwitchWordsCount),
 				dictionaryStatus, DictionaryEditor());
 			AutomationProperties.SetLabeledBy(txt_AutoSwitchDictionary, chk_AutoSwitch);
@@ -427,7 +417,6 @@ namespace Mahou {
 			showTrayLayout.Text = ru ? "Переключить раскладку" : "Switch layout";
 			showTrayKeepAwake.Text = ru ? "Предотвращение сна" : "Keep awake";
 			showTrayRestart.Text = ru ? "Перезапустить" : "Restart";
-			autoSwitchSnippetsLink.Text = ru ? "Открыть настройки подстановок" : "Open snippet settings";
 			autoSwitchRulesLink.Text = ru ? "Правила для подстановок и автоисправления" : "Snippet and correction rules";
 			autoSwitchOnEnter.Text = ru ? "Автоисправление при нажатии Enter" : "Auto-correct on Enter";
 			keepPunctuation.Text = ru ? "Не менять знаки препинания при исправлении раскладки" : "Keep punctuation when correcting the keyboard layout";

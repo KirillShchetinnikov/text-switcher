@@ -434,7 +434,7 @@ namespace Mahou {
 				if (m.WParam.ToInt32() == 774) {
 					AutoSwitchEnabled = !AutoSwitchEnabled;
 					ShowTooltip(MMain.Lang[Languages.Element.tab_AutoSwitch] + ": "+ (AutoSwitchEnabled?"ON":"OFF"), 1000);
-					if (AutoSwitchEnabled && SnippetsEnabled && !KMHook.HasAutoSwitchRules) {
+					if (AutoSwitchEnabled && !KMHook.HasAutoSwitchRules) {
 						if (savedDictionary == null && !AutoSwitchDictionaryTooBig)
 							LoadDictionaryEditor();
 						KMHook.ReInitSnippets(null);
@@ -1440,7 +1440,7 @@ namespace Mahou {
 			SetDictionaryEditor(File.Exists(AS_dictfile) ? File.ReadAllText(AS_dictfile) : "");
 		}
 		void ApplyPreparedDictionary() {
-			if (pendingDictionary == null || !SnippetsEnabled || !AutoSwitchEnabled) return;
+			if (pendingDictionary == null || !AutoSwitchEnabled) return;
 			pendingDictionary();
 			pendingDictionary = null;
 			AutoSwitchDictionaryRaw = null;
@@ -1841,7 +1841,7 @@ namespace Mahou {
 				snippetCountTimer.Stop();
 				UpdateSnippetCountLabel("", lbl_SnippetsCount);
 			}
-			if (SnippetsEnabled && AutoSwitchEnabled) LoadDictionaryEditor();
+			if (AutoSwitchEnabled) LoadDictionaryEditor();
 			else SetDictionaryEditor(null);
 			KMHook.ReInitSnippets(savedSnippets ?? "");
 			MahouUIActivated((object)1, new EventArgs());
@@ -1915,7 +1915,7 @@ namespace Mahou {
 			txt_PDApiKey.Password = Safify(MMain.MyConfs.Read("Sync", "PixelDrainAPIKey"));
 			grb_backup.IsEnabled = txt_PDApiKey.Password != "";
 			#endregion
-			LLHook._ACTIVE = AutoSwitchEnabled || (SnippetsEnabled && AutoSwitchOnEnter) || RemapCapslockAsF18 || SnippetsExpandType != "Space" || MahouMM ||
+			LLHook._ACTIVE = AutoSwitchEnabled || (AutoSwitchOnEnter && !String.IsNullOrEmpty(tas)) || RemapCapslockAsF18 || (SnippetsEnabled && SnippetsExpandType != "Space") || MahouMM ||
 				LLHook.redefines.len > 0 || Layout1ModifierKey != 0 || Layout2ModifierKey != 0 ||
 				LayoutDModifierKey != 0 || LayoutSModifierKey != 0;
 			if (LLHook._ACTIVE)
@@ -2211,7 +2211,7 @@ namespace Mahou {
 			lbl_NCR.IsEnabled = lbl_NCRCount.IsEnabled = pan_NoConvertRules.IsEnabled = btn_NCRAdd.IsEnabled = btn_NCR_Sub.IsEnabled = lbl_SnippetsCount.IsEnabled = lbl_SnippetExpandKey.IsEnabled = cbb_SnippetExpandKeys.IsEnabled = txt_Snippets.IsEnabled = chk_SnippetsSwitchToGuessLayout.IsEnabled = chk_SnippetsSpaceAfter.IsEnabled = lnk_SnipOpen.IsEnabled = chk_Snippets.IsOn;
 			// Auto Switch tab
 			chk_ASUsePaste.IsEnabled = lbl_AutoSwitchWordsCount.IsEnabled = chk_AutoSwitchSwitchToGuessLayout.IsEnabled = autoSwitchOnEnter.IsEnabled =
-				chk_AutoSwitchSpaceAfter.IsEnabled = chk_Snippets.IsOn && chk_AutoSwitch.IsOn;
+				chk_AutoSwitchSpaceAfter.IsEnabled = chk_AutoSwitch.IsOn;
 			RefreshDictionaryControls();
 			// Persistent Layout tab
 			chk_ChangeLayoutOnlyOnce.IsEnabled = chk_OnlyOnWindowChange.IsOn;
@@ -4337,7 +4337,6 @@ namespace Mahou {
 			dictionarySize = null;
 			dictionaryStatus.RefreshLanguage();
 			RefreshDictionaryControls();
-			lbl_AutoSwitchDependsOnSnippets.Text = MMain.Lang[Languages.Element.AutoSwitchDependsOnSnippets];
 			if (lbl_AutoSwitchWordsCount.Text.Contains(" ")) {
 				var t = lbl_AutoSwitchWordsCount.Text.Split(new[]{' '}, 2);
 				lbl_AutoSwitchWordsCount.Text = MMain.Lang[Languages.Element.AutoSwitchDictionaryWordsCount] + t[1];
@@ -5148,10 +5147,10 @@ namespace Mahou {
 			}
 		}
 		void Chk_CheckedChanged(object sender, EventArgs e) {
-			if (!configs_loading && (sender == chk_Snippets || sender == chk_AutoSwitch) && chk_Snippets.IsOn) {
+			if (!configs_loading && ((sender == chk_Snippets && chk_Snippets.IsOn) || (sender == chk_AutoSwitch && chk_AutoSwitch.IsOn))) {
 				try {
-					if (savedSnippets == null) LoadSnippetEditor(false);
-					if (chk_AutoSwitch.IsOn && dictionaryPath == null) LoadDictionaryEditor();
+					if (sender == chk_Snippets && savedSnippets == null) LoadSnippetEditor(false);
+					if (sender == chk_AutoSwitch && dictionaryPath == null) LoadDictionaryEditor();
 				} catch (Exception error) {
 					((SettingsToggle)sender).IsOn = false;
 					MessageBox.Show(SettingsOwner, error.Message, MMain.Lang[Languages.Element.Error],
@@ -5333,17 +5332,6 @@ namespace Mahou {
 			} else {
 				RegisterHotkeys();
 				ToggleTimers();
-			}
-			if (CurrentSettingsPage == tab_autoswitch) {
-				if (!chk_Snippets.IsOn) {
-					autoSwitchOnEnter.Visibility = chk_AutoSwitchSpaceAfter.Visibility = chk_AutoSwitch.Visibility = WpfVisibility.Collapsed;
-					chk_AutoSwitchSwitchToGuessLayout.IsEnabled = btn_UpdateAutoSwitchDictionary.IsEnabled = txt_AutoSwitchDictionary.IsEnabled = false;
-					lbl_AutoSwitchDependsOnSnippets.Visibility = WpfVisibility.Visible;
-				} else {
-					autoSwitchOnEnter.Visibility = chk_AutoSwitchSpaceAfter.Visibility = chk_AutoSwitch.Visibility = WpfVisibility.Visible;
-					lbl_AutoSwitchDependsOnSnippets.Visibility = WpfVisibility.Collapsed;
-					ToggleDependentControlsEnabledState();
-				}
 			}
 		}
 		void Txt_AutoSwitchDictionaryTextChanged(object sender, EventArgs e) {

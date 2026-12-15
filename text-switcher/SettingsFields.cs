@@ -150,7 +150,6 @@ namespace Mahou {
 		private SettingsToggle chk_AutoSwitchSpaceAfter;
 		private TextBox txt_AutoSwitchDictionary;
 		private SettingsToggle chk_AutoSwitch;
-		private TextBlock lbl_AutoSwitchDependsOnSnippets;
 		private TextBlock lbl_AutoSwitchWordsCount;
 		private TextBlock lbl_SnippetsCount;
 		private SettingsToggle chk_GuessKeyCodeFix;
@@ -520,7 +519,6 @@ namespace Mahou {
 				FontFamily = new System.Windows.Media.FontFamily("Consolas")
 			};
 			chk_AutoSwitch = new SettingsToggle() { Text = "Enable auto-switch." };
-			lbl_AutoSwitchDependsOnSnippets = new TextBlock() { Text = "To use this feature enable snippets.", Visibility = Visibility.Collapsed };
 			lbl_AutoSwitchWordsCount = new TextBlock() { Text = "Words: 0" };
 			lbl_SnippetsCount = new TextBlock() { Text = "Snippets: 2" };
 			chk_GuessKeyCodeFix = new SettingsToggle() { Text = "Use guess key code fix." };

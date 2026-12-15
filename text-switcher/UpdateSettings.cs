@@ -27,7 +27,7 @@ namespace Mahou {
 		}
 
 		void RefreshDictionaryControls() {
-			bool enabled = chk_Snippets.IsOn && chk_AutoSwitch.IsOn && !dictionaryBusy;
+			bool enabled = chk_AutoSwitch.IsOn && !dictionaryBusy;
 			txt_AutoSwitchDictionary.IsEnabled = enabled;
 			btn_UpdateAutoSwitchDictionary.IsEnabled = enabled && !installingRelease;
 			btn_UpdateAutoSwitchDictionary.Text = dictionarySize.HasValue ?
@@ -105,7 +105,7 @@ namespace Mahou {
 				var update = await Task.Run(() => DownloadDictionary(proxy, progress));
 				if (IsDisposed) return;
 				if (path != AS_dictfile || profileTransferBusy || DictionaryEdited ||
-						!chk_Snippets.IsOn || !chk_AutoSwitch.IsOn) {
+						!chk_AutoSwitch.IsOn) {
 					dictionaryStatus.Finish(SyncText("Словарь или настройки изменились. Повторите обновление.",
 						"The dictionary or settings changed. Please try again."), true);
 					return;
