@@ -168,16 +168,14 @@ namespace Mahou {
 				var editor = ruleRows[i].Rule;
 				if (KMHook.ParseSkipPattern(editor.Text) != null) continue;
 
-				SelectSettingsPage(tab_snippets);
+				SelectSettingsPage(tab_correction);
 				for (DependencyObject parent = editor; parent != null; parent = LogicalTreeHelper.GetParent(parent)) {
 					var group = parent as Expander;
 					if (group != null) group.IsExpanded = true;
 				}
 				string message = String.Format(SyncText(
-					"В правиле пропуска №{0} неверное регулярное выражение. Исправьте его в разделе «Подстановки текста». Настройки не сохранены.",
-					"Skip rule {0} contains an invalid regular expression. Correct it in Text expansion. Settings were not saved."), i + 1);
-				if (!chk_Snippets.IsOn) message += SyncText(
-					" Для редактирования временно включите подстановки.", " Temporarily enable text expansion to edit the rule.");
+					"В правиле пропуска №{0} неверное регулярное выражение. Исправьте его на вкладке «Общие параметры исправления». Настройки не сохранены.",
+					"Skip rule {0} contains an invalid regular expression. Correct it in Shared correction settings. Settings were not saved."), i + 1);
 				MessageBox.Show(settingsWindow, message, MMain.Lang[Languages.Element.Error], MessageBoxButton.OK, MessageBoxImage.Warning);
 				editor.BringIntoView();
 				if (editor.IsEnabled) {

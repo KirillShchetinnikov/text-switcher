@@ -86,7 +86,7 @@ namespace Mahou {
 			settingsNavigation = new[] {
 				new SettingsSection("Раскладки и клавиши", "Layouts and keys", "\uE765", tab_layouts, tab_hotkeys),
 				new SettingsSection("Обработка текста", "Text tools", "\uE8AC",
-					tab_manual, tab_autoswitch, tab_snippets, tab_translator),
+					tab_correction, tab_manual, tab_autoswitch, tab_snippets, tab_translator),
 				new SettingsSection("Настройки для программ", "App settings", "\uE7F4", tab_excluded, tab_persistent),
 				new SettingsSection("Индикаторы и звуки", "Indicators and sounds", "\uE767", tab_indicators, tab_tray, tab_sounds),
 				new SettingsSection("Предотвращение сна", "Keep awake", "\uE708", tab_sleep),

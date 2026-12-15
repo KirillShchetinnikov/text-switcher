@@ -25,6 +25,7 @@ namespace Mahou {
 		private SettingsToggle chk_AutoStart;
 		private TextBlock lbl_EmuType;
 		private ComboBox cbb_EmulateType;
+		private SettingsPage tab_correction;
 		private SettingsPage tab_manual;
 		private SettingsToggle chk_SpecificLS;
 		private SettingsToggle chk_EmulateLS;
@@ -369,6 +370,7 @@ namespace Mahou {
 			lbl_EmuType = new TextBlock() { Text = "Emulation type:" };
 			cbb_EmulateType = new ComboBox() { Width = 190 };
 			SettingsControls.AddItems(cbb_EmulateType, new[] { "Alt+Shift", "Ctrl+Shift", "Win+Space" });
+			tab_correction = new SettingsPage("Общие параметры исправления", "Shared correction settings");
 			tab_manual = new SettingsPage("Ручное исправление", "Manual correction");
 			chk_SpecificLS = new SettingsToggle() { Text = "Change to specific layout by keys:" };
 			chk_EmulateLS = new SettingsToggle() { Text = "Emulate layout switching." };

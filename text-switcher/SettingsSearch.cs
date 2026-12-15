@@ -301,6 +301,7 @@ namespace Mahou {
 		string SearchAliases(SettingsPage page) {
 			if (page == tab_snippets) return "сниппеты снипеты snippets";
 			if (page == tab_autoswitch) return "автозамена автоматически auto switch";
+			if (page == tab_correction) return "общие настройки ручное автоисправление подстановки punctuation snippets";
 			if (page == tab_manual) return "вручную конвертация выделения convert selection";
 			if (page == tab_sleep) return "режим сна удержание сна sleep";
 			if (page == tab_general) return "приложение основные автозагрузка оформление theme startup";

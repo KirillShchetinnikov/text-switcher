@@ -2208,7 +2208,7 @@ namespace Mahou {
 				chk_LangTTMouseOnChange.IsEnabled = !chk_MouseTTAlways.IsOn;
 			}
 			// Snippets tab
-			lbl_NCR.IsEnabled = lbl_NCRCount.IsEnabled = pan_NoConvertRules.IsEnabled = btn_NCRAdd.IsEnabled = btn_NCR_Sub.IsEnabled = lbl_SnippetsCount.IsEnabled = lbl_SnippetExpandKey.IsEnabled = cbb_SnippetExpandKeys.IsEnabled = txt_Snippets.IsEnabled = chk_SnippetsSwitchToGuessLayout.IsEnabled = chk_SnippetsSpaceAfter.IsEnabled = lnk_SnipOpen.IsEnabled = chk_Snippets.IsOn;
+			lbl_SnippetsCount.IsEnabled = lbl_SnippetExpandKey.IsEnabled = cbb_SnippetExpandKeys.IsEnabled = txt_Snippets.IsEnabled = chk_SnippetsSwitchToGuessLayout.IsEnabled = chk_SnippetsSpaceAfter.IsEnabled = lnk_SnipOpen.IsEnabled = chk_Snippets.IsOn;
 			// Auto Switch tab
 			chk_ASUsePaste.IsEnabled = lbl_AutoSwitchWordsCount.IsEnabled = chk_AutoSwitchSwitchToGuessLayout.IsEnabled = autoSwitchOnEnter.IsEnabled =
 				chk_AutoSwitchSpaceAfter.IsEnabled = chk_AutoSwitch.IsOn;

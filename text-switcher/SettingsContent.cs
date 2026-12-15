@@ -5,14 +5,11 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
 using System.Windows.Data;
-using System.Windows.Threading;
 
 namespace Mahou {
 	public partial class MahouUI {
 		readonly TextBlock layoutModifierTargetLabel = new TextBlock();
-		readonly SettingsLink autoSwitchRulesLink = new SettingsLink();
 		readonly SettingsToggle autoSwitchOnEnter = new SettingsToggle();
 		readonly SettingsToggle keepPunctuation = new SettingsToggle();
 		readonly TextBlock ignoredSymbolsLabel = new TextBlock();
@@ -116,6 +113,18 @@ namespace Mahou {
 				Duration(nud_DoubleHK2ndPressWaitTime),
 				Field(lbl_DoubleHK2ndPressWaitTime, nud_DoubleHK2ndPressWaitTime), chk_BlockHKWithCtrl, chk_RePress);
 
+			tab_correction.AddCard("Обработка текста", "Text processing",
+				keepPunctuation, Field(ignoredSymbolsLabel, ignoredSymbols, true),
+				Field(Hlbl_SymbolClear, Htxt_SymbolClear));
+			tab_correction.AddCard("Ввод и совместимость", "Typing and compatibility",
+				ToggleField(chk_UseDelayAfterBackspaces, nud_DelayAfterBackspaces), chk_GuessKeyCodeFix,
+				Hint("Может помочь в виртуальных машинах. Результат зависит от активной раскладки.",
+					"May help in virtual machines. The result depends on the active layout."),
+				Hchk_ClipBackOnlyText, Hchk_LibrePasteFixCASV);
+			tab_correction.AddGroup("Правила для подстановок и автоисправления", "Snippet and correction rules", "\uE71C",
+				ru => (ru ? "Правил " : "Rules ") + ruleRows.Count,
+				Row(lbl_NCR, btn_NCRAdd, btn_NCR_Sub, lbl_NCRCount), DynamicList(pan_NoConvertRules));
+
 			tab_manual.AddCard("Выделенный текст", "Selected text",
 				chk_CSLayoutSwitching, chk_CSLayoutSwitchingPlus,
 				Hint("Включите смену раскладки при исправлении и отключите определение раскладки по словам.",
@@ -132,17 +141,12 @@ namespace Mahou {
 				ChoiceGroup(Hlbl_ReselectCustoms, Htxt_ReselectCustoms));
 			tab_manual.AddGroup("Вставка и совместимость", "Paste and compatibility", "\uE77F",
 				ru => chk_CSUsePaste.IsOn ? (ru ? "Буфер обмена" : "Clipboard") : (ru ? "Ввод текста" : "Typing"),
-				Field(Hlbl_SymbolClear, Htxt_SymbolClear), ToggleField(chk_SelectedTextGetMoreTries, nud_SelectedTextGetTriesCount),
-				ToggleField(chk_UseDelayAfterBackspaces, nud_DelayAfterBackspaces), chk_CSUsePaste,
-				Hchk_ClipBackOnlyText, Hchk_LibrePasteFixCASV, chk_GuessKeyCodeFix,
-				Hint("Может помочь в виртуальных машинах. Результат зависит от активной раскладки.",
-					"May help in virtual machines. The result depends on the active layout."), Hchk_cmdbackfix);
+				ToggleField(chk_SelectedTextGetMoreTries, nud_SelectedTextGetTriesCount), chk_CSUsePaste, Hchk_cmdbackfix);
 
 			tab_autoswitch.AddCard("Автоисправление по словарю", "Dictionary-based correction",
 				chk_AutoSwitch,
 				Hint("Слова проверяются по словарю. Например, ghbdtn → привет.", "Checks words against the dictionary. For example, ghbdtn → привет."),
-				autoSwitchOnEnter, chk_AutoSwitchSpaceAfter, chk_AutoSwitchSwitchToGuessLayout, chk_ASUsePaste, keepPunctuation,
-				Field(ignoredSymbolsLabel, ignoredSymbols, true));
+				autoSwitchOnEnter, chk_AutoSwitchSpaceAfter, chk_AutoSwitchSwitchToGuessLayout, chk_ASUsePaste);
 			tab_autoswitch.AddCard("Словарь", "Dictionary", Row(btn_UpdateAutoSwitchDictionary, lbl_AutoSwitchWordsCount),
 				dictionaryStatus, DictionaryEditor());
 			AutomationProperties.SetLabeledBy(txt_AutoSwitchDictionary, chk_AutoSwitch);
@@ -165,20 +169,6 @@ namespace Mahou {
 			tab_snippets.AddCard("Редактор подстановок", "Snippet editor", Row(lnk_SnipOpen, lbl_SnippetsCount),
 				Hint("Пример подстановки   ->сокращение====>текст<====", "Expansion example   ->shortcut====>text<===="),
 				EditorFrame(SnippetEditor()), snippetError);
-			var snippetRules = tab_snippets.AddGroup("Правила для подстановок и автоисправления", "Snippet and correction rules", "\uE71C",
-				ru => (ru ? "Правил " : "Rules ") + ruleRows.Count,
-				Row(lbl_NCR, btn_NCRAdd, btn_NCR_Sub, lbl_NCRCount), DynamicList(pan_NoConvertRules));
-			autoSwitchRulesLink.LinkClicked += (_, __) => {
-				SelectSettingsPage(tab_snippets);
-				snippetRules.IsExpanded = true;
-				settingsWindow.Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() => {
-					snippetRules.ApplyTemplate();
-					var header = snippetRules.Template.FindName("HeaderSite", snippetRules) as ToggleButton;
-					if (header != null) header.Focus();
-					snippetRules.BringIntoView();
-				}));
-			};
-			tab_autoswitch.AddCard(null, null, Row(autoSwitchRulesLink));
 			tab_snippets.AddGroup("Команды подстановок", "Snippet commands", "\uE943",
 				null,
 				Hchk___selection, Hchk___selection_nomouse, Hchk___setlayoutForce, Hchk___setlayoutOnlyWM,
@@ -417,7 +407,6 @@ namespace Mahou {
 			showTrayLayout.Text = ru ? "Переключить раскладку" : "Switch layout";
 			showTrayKeepAwake.Text = ru ? "Предотвращение сна" : "Keep awake";
 			showTrayRestart.Text = ru ? "Перезапустить" : "Restart";
-			autoSwitchRulesLink.Text = ru ? "Правила для подстановок и автоисправления" : "Snippet and correction rules";
 			autoSwitchOnEnter.Text = ru ? "Автоисправление при нажатии Enter" : "Auto-correct on Enter";
 			keepPunctuation.Text = ru ? "Не менять знаки препинания при исправлении раскладки" : "Keep punctuation when correcting the keyboard layout";
 			ignoredSymbolsLabel.Text = ru ? "Какие знаки сохранять" : "Symbols to keep";
