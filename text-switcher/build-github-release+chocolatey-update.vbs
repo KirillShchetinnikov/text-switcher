@@ -5,6 +5,9 @@ dim ver
 ' Create release
 shell.Run "clean.cmd && build.cmd release x86_x64 GITHUB_RELEASE", 1, true
 ver = fso.GetFileVersion("bin\Release_x86_x64\TextSwitcher.exe")
+dim parts
+parts = Split(ver, ".")
+ver = parts(0) & "." & parts(1) & "." & parts(2)
 switcherVersion =  "TextSwitcher-v" & ver
 ' Create a local release archive. The Chocolatey installer verifies the GitHub asset digest.
 shell.Run "cmd.exe /c " & _

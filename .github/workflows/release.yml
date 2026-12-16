@@ -3,7 +3,9 @@ name: Prepare Text Switcher release
 on:
   push:
     tags:
-      - 'v[0-9]+.[0-9]+.[0-9]+.[0-9]+'
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+      # Allow a transition release for updaters through 3.10.1.
+      - 'v[0-9]+.[0-9]+.[0-9]+.0'
   workflow_dispatch:
     inputs:
       release_tag:
@@ -55,7 +57,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $appDir = 'text-switcher/bin/Release_x86_x64'
           $version = [Reflection.AssemblyName]::GetAssemblyName((Resolve-Path "$appDir/TextSwitcher.exe")).Version
-          if ($env:RELEASE_TAG -cne "v$version") {
+          $tag = "v" + $version.ToString(3)
+          if ($version.Revision -ne 0 -or $env:RELEASE_TAG -cnotin @($tag, "$tag.0")) {
             throw "Release tag $env:RELEASE_TAG does not match assembly version $version."
           }
           $files = @(
@@ -84,5 +87,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          title=$(cut -d. -f1-3 <<< "$GITHUB_REF_NAME")
           gh release create "$GITHUB_REF_NAME" TextSwitcher.zip --repo "$GITHUB_REPOSITORY" \
-            --verify-tag --draft --title "Text Switcher $GITHUB_REF_NAME" --generate-notes
+            --verify-tag --draft --title "Text Switcher $title" --generate-notes
