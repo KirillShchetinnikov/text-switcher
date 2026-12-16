@@ -177,6 +177,8 @@ namespace Mahou {
 			AutomationProperties.SetLabeledBy(txt_Snippets, chk_Snippets);
 
 			tab_translator.AddCard("Переводчик", "Translator", chk_TrEnable,
+				Hint("Перевод выполняет Google Переводчик. Выделенный текст отправляется в Google напрямую или через веб-скрипт в зависимости от выбранного способа.",
+					"Google Translate provides the translation. The selected text is sent to Google directly or via a web script, depending on the selected method."),
 				Hint("Чтобы выбрать языки и оформить окно перевода, включите переводчик.",
 					"Enable translation to choose languages and customize the translation window.", () => !chk_TrEnable.IsOn),
 				Field(lbl_TrMethod, cbb_TrMethod),
