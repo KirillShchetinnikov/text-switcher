@@ -12,7 +12,7 @@ Text Switcher — переключатель раскладок для Windows. 
 2. Распакуйте весь архив в папку, где у вас есть права на запись.
 3. Запустите `TextSwitcher.exe`. Открыть настройки можно через значок в трее или сочетанием <kbd>Win</kbd>+<kbd>Alt</kbd>+<kbd>M</kbd>.
 
-Основная версия по умолчанию проверяет обновления при запуске. Для ручной проверки откройте **Общие настройки → Версия и обновления → Проверить наличие обновлений**. Нажмите **Обновить до…**, чтобы скачать новую версию. В настройках отображаются ход загрузки и проверка архива. После закрытия программы отдельное окно показывает установку и запуск новой версии.
+Основная версия по умолчанию проверяет обновления при запуске. Для ручной проверки откройте **О программе → Проверить наличие обновлений**. Нажмите **Обновить до…**, чтобы скачать новую версию. В настройках отображаются ход загрузки и проверка архива. После закрытия программы отдельное окно показывает установку и запуск новой версии.
 
 Настройки хранятся в `TextSwitcher.ini` рядом с программой или в `%AppData%\TextSwitcher`, если включено хранение в AppData.
 
@@ -22,7 +22,7 @@ Text Switcher — переключатель раскладок для Windows. 
 
 - **Раскладки и клавиши → Раскладки** — выбор пары раскладок и назначение клавиш.
 - **Общие настройки → Запуск и интерфейс → Интерфейс** — язык и тёмная тема.
-- **Индикаторы и звуки → Экранные индикаторы** — оформление и предпросмотр индикаторов и языковой панели.
+- **Общие настройки → Экранные индикаторы** — оформление и предпросмотр индикаторов и языковой панели.
 - **Настройки для программ → Исключения** — поиск программ и фильтр по отключённой функции. Можно выбрать запущенную программу, файл EXE или ввести имя вручную.
 - **Обработка текста → Ручное исправление → Смена регистра и повторное выделение** — выберите действия флажками, а порядок смены регистра настройте стрелками.
 - **Обработка текста → Автоисправление** — включите автоисправление. Подстановки текста можно оставить выключенными. В разделе **Словарь** нажмите **Обновить словарь** и подтвердите скачивание. Под кнопкой видны ход загрузки и результат проверки. Если вы только что включили автоисправление, нажмите **Применить**. При следующих обновлениях новый словарь начинает работать сразу. Для ручной установки сохраните [AS_dict.txt](https://raw.githubusercontent.com/KirillShchetinnikov/text-switcher/main/AS_dict.txt) рядом с `TextSwitcher.ini`.
@@ -92,7 +92,7 @@ Requires Windows 10 or 11 and .NET Framework 4.8 or later.
 2. Extract the entire archive to a folder you can write to.
 3. Run `TextSwitcher.exe`. Open Settings from the tray icon or press <kbd>Win</kbd>+<kbd>Alt</kbd>+<kbd>M</kbd>.
 
-The main build checks for updates at startup by default. To check manually, open **General settings → Version and updates → Check for updates**. Click **Update to…** to download the new version. Settings shows the download and archive verification progress. Once the app closes, a separate window shows installation and startup progress.
+The main build checks for updates at startup by default. To check manually, open **About → Check for updates**. Click **Update to…** to download the new version. Settings shows the download and archive verification progress. Once the app closes, a separate window shows installation and startup progress.
 
 Settings are stored in `TextSwitcher.ini` beside the executable or in `%AppData%\TextSwitcher` when AppData storage is enabled.
 
@@ -103,7 +103,7 @@ Press **Ctrl + F** to search labels and descriptions. Choose a result to open th
 - **Layouts and keys → Layouts** — choose two layouts and assign keys.
 - **Layouts and keys → Hotkeys** — find an action by name or shortcut, click **Change shortcut** and press the new keys.
 - **General settings → Startup and interface → Interface** — language and dark theme.
-- **Indicators and sounds → On-screen indicators** — customize and preview layout indicators and the language panel.
+- **General settings → On-screen indicators** — customize and preview layout indicators and the language panel.
 - **App settings → Exclusions** — search apps or filter by disabled feature. Choose a running app, select an EXE file or enter a name.
 - **Text tools → Manual correction → Change case and reselect** — select actions and use the arrows to reorder case changes.
 - **Text tools → Auto-correction** — enable automatic correction. Text expansion can stay off. Under **Dictionary**, click **Update auto-switch dictionary** and confirm the download. Progress and verification results appear below the button. If you just enabled auto-correction, click **Apply**. Subsequent dictionary updates take effect immediately. To install the dictionary manually, save [AS_dict.txt](https://raw.githubusercontent.com/KirillShchetinnikov/text-switcher/main/AS_dict.txt) beside `TextSwitcher.ini`.
