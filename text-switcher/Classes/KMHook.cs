@@ -4013,9 +4013,11 @@ namespace Mahou {
 		public static bool ModifiersEquals(ModsLR mods, ModsLR seek) {
 			return (mods & seek) == seek;
 		}
-		public static void StoreCurrentModifiers() {
-			RepressAfter |= ctrl ? ModsLR.LCtrl : 0;
-			RepressAfter |= ctrl_r ? ModsLR.RCtrl : 0;
+		public static void StoreCurrentModifiers(bool controlHotkey = false) {
+			// Copy and paste temporarily clear ctrl/ctrl_r. Raw input can also lag WM_HOTKEY.
+			// Use the same held-key state as SendModsUp and RePress for Ctrl shortcuts.
+			if (controlHotkey ? IsKDown(Keys.LControlKey) : ctrl) RepressAfter |= ModsLR.LCtrl;
+			if (controlHotkey ? IsKDown(Keys.RControlKey) : ctrl_r) RepressAfter |= ModsLR.RCtrl;
 			RepressAfter |= shift ? ModsLR.LShift : 0;
 			RepressAfter |= shift_r ? ModsLR.RShift : 0;
 			RepressAfter |= alt ? ModsLR.LAlt : 0;
@@ -4092,13 +4094,13 @@ namespace Mahou {
 						KMHook.KeybdEvent(Keys.RControlKey, 2); // Right Control Up
 						state[(int)Keys.RControlKey] |= 0x80;
 						ctrl_r = false;
-						LLHook.SetModifier(WinAPI.MOD_CONTROL, false);
+						LLHook.SetModifier(WinAPI.MOD_CONTROL, false, false);
 			       	}
 	       			if (IsKDown(Keys.LControlKey) || force) {
 						KMHook.KeybdEvent(Keys.LControlKey, 2); // Left Control Up
 						state[(int)Keys.LControlKey] |= 0x80;
 						ctrl = false;
-						LLHook.SetModifier(WinAPI.MOD_CONTROL, false, false);
+						LLHook.SetModifier(WinAPI.MOD_CONTROL, false);
 		       		}
 				}
 				if (Hotkey.ContainsModifier(modstoup, (int)WinAPI.MOD_ALT)) {

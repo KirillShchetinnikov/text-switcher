@@ -245,10 +245,11 @@ namespace Mahou {
 			if (hotkey.ID == (int)hkID && hotkey.Enabled) {
 				if (hkOK || once) {
 					Logging.Log(()=>"Hotkey [" + Enum.GetName(typeof(HKID), hkID) + "] fired.");
-					if (MahouUI.BlockHKWithCtrl && ContainsModifier((int)hotkey.Modifiers, (int)WinAPI.MOD_CONTROL)) { } else {
+					var controlHotkey = ContainsModifier((int)hotkey.Modifiers, (int)WinAPI.MOD_CONTROL);
+					if (!MahouUI.BlockHKWithCtrl || !controlHotkey) {
 						if (hotkey.Modifiers > 0 && MahouUI.RePress) {
 							KMHook.hotkeywithmodsfired = true;
-							KMHook.StoreCurrentModifiers();
+							KMHook.StoreCurrentModifiers(controlHotkey);
 						}
 					}
 					if (hotkey.ID <= (int)Hotkey.HKID.TransliterateSelection || hotkey.ID == (int)Hotkey.HKID.ShowSelectionTranslation ||
