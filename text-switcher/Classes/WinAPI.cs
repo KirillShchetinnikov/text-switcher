@@ -7,6 +7,32 @@ using System.Runtime.InteropServices;
 /// This class contains only WinAPI functions.
 /// </summary>
 public static class WinAPI {
+	[StructLayout(LayoutKind.Sequential)]
+	struct Message {
+		public IntPtr window;
+		public uint id;
+		public UIntPtr wParam;
+		public IntPtr lParam;
+		public uint time;
+		public WinAPI.POINT point;
+		public uint reserved;
+	}
+	[DllImport("user32.dll", EntryPoint = "PeekMessageW")]
+	static extern bool PeekMessage(out Message message, IntPtr window, uint first, uint last, uint flags);
+
+	[DllImport("user32.dll")]
+	static extern uint MsgWaitForMultipleObjectsEx(uint count, IntPtr handles, uint timeout, uint mask, uint flags);
+
+	// An editor may be waiting for our window to handle a synchronous message.
+	// Do not consume posted input or dispatch a second hotkey inside the first.
+	internal static void WaitForSentMessages(uint timeout) {
+		const uint QS_SENDMESSAGE = 0x0040, MWMO_INPUTAVAILABLE = 0x0004;
+		if (MsgWaitForMultipleObjectsEx(0, IntPtr.Zero, timeout, QS_SENDMESSAGE, MWMO_INPUTAVAILABLE) == 0) {
+			Message ignored;
+			PeekMessage(out ignored, IntPtr.Zero, 0, 0, QS_SENDMESSAGE << 16);
+		}
+	}
+
 	public const int WM_PAINT = 0x000f;
     [DllImport("Imm32.dll", SetLastError = true)]
     public static extern bool ImmDisableIME(uint param1);

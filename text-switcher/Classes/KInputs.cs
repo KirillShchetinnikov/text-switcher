@@ -5,6 +5,28 @@ using System.Runtime.InteropServices;
 
 namespace Mahou {
 	static class KInputs {
+		static bool Down(Keys key) {
+			return (WinAPI.GetAsyncKeyState((int)key) & 0x8000) != 0;
+		}
+
+		internal static void MakeSelectionInput(WinAPI.INPUT[] inputs, bool preserveCtrl) {
+			if (!preserveCtrl) {
+				MakeInput(inputs);
+				return;
+			}
+			// Check each side again after clipboard/layout waits. A release during a wait
+			// must not be undone. SendInput keeps the temporary up/down in one batch.
+			var batch = new List<WinAPI.INPUT>(inputs.Length + 4);
+			bool left = Down(Keys.LControlKey), right = Down(Keys.RControlKey);
+			if (left) batch.Add(AddKey(Keys.LControlKey, false));
+			if (right) batch.Add(AddKey(Keys.RControlKey, false));
+			batch.AddRange(inputs);
+			if (right) batch.Add(AddKey(Keys.RControlKey, true));
+			if (left) batch.Add(AddKey(Keys.LControlKey, true));
+			if (WinAPI.SendInput((uint)batch.Count, batch.ToArray(), Marshal.SizeOf(typeof(WinAPI.INPUT))) != batch.Count)
+				throw new InvalidOperationException("Incomplete selection input.");
+		}
+
 		/// <summary>
 		/// Creates INPUT from key and state.
 		/// </summary>

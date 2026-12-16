@@ -3470,8 +3470,13 @@ namespace Mahou {
 		/// Unregisters Mahou hotkeys.
 		/// </summary>
 		/// <param name="noglobal">Keeps *global hotkeys*(the one's that goes after TransliterateSelection in HKID enum) alive if true.</param>
-		public void UnregisterHotkeys(int noglobal = 0) {
+		public void UnregisterHotkeys(int noglobal = 0, bool keepCtrlBreak = false) {
 			foreach (int id in Enum.GetValues(typeof(Hotkey.HKID))) {
+				// Selection input never synthesizes Ctrl+Break. Keep receiving rapid
+				// presses while the previous conversion is waiting for the editor.
+				if (keepCtrlBreak && id == (int)Hotkey.HKID.ConvertSelection && HKCSelection != null &&
+				    HKCSelection.Modifiers == WinAPI.MOD_CONTROL && HKCSelection.VirtualKeyCode == (uint)Keys.Cancel)
+					continue;
 				if (noglobal == 1 && (id > (int)Hotkey.HKID.TransliterateSelection)) break;
 				if (noglobal == 2 && (id > (int)Hotkey.HKID.ShowSelectionTranslation)) break;
 				WinAPI.UnregisterHotKey(Handle, id);

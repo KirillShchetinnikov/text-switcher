@@ -246,6 +246,11 @@ namespace Mahou {
 				if (hkOK || once) {
 					Logging.Log(()=>"Hotkey [" + Enum.GetName(typeof(HKID), hkID) + "] fired.");
 					var controlHotkey = ContainsModifier((int)hotkey.Modifiers, (int)WinAPI.MOD_CONTROL);
+					if (hotkey.Modifiers == WinAPI.MOD_CONTROL && MahouUI.RePress && !MahouUI.BlockHKWithCtrl &&
+					    hkAction == KMHook.ConvertSelection) {
+						KMHook.ConvertSelection(true);
+						return;
+					}
 					if (!MahouUI.BlockHKWithCtrl || !controlHotkey) {
 						if (hotkey.Modifiers > 0 && MahouUI.RePress) {
 							KMHook.hotkeywithmodsfired = true;

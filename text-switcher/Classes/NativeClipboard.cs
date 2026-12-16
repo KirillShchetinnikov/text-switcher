@@ -99,6 +99,12 @@ namespace Mahou {
 			// A copy that did not change the sequence produced no selection.
 			// There is no need to empty the original clipboard to detect this.
 			internal string ReadCopy() {
+				var wait = Stopwatch.StartNew();
+				while (Current && wait.ElapsedMilliseconds < 30) {
+					// A previous restore made us the owner. Let the editor finish WM_DESTROYCLIPBOARD.
+					if (WinAPI.GetClipboardOwner() == MMain.MAHOU_HANDLE) WinAPI.WaitForSentMessages(2);
+					else Thread.Sleep(2);
+				}
 				if (Current) return null;
 				if (!Open()) return null;
 				try {

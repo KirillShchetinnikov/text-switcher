@@ -2583,6 +2583,9 @@ namespace Mahou {
 		/// Converts selected text.
 		/// </summary>
 		public static void ConvertSelection() {
+			ConvertSelection(false);
+		}
+		internal static void ConvertSelection(bool preserveCtrl) {
 			Debug.WriteLine("Start CS");
 			try { //Used to catch errors
 				DoSelf(() => WithSelection((ClipStr, clipboard, pasteTarget) => {
@@ -2677,7 +2680,7 @@ namespace Mahou {
 								}
 								index++;
 							}
-							if (!TryReplaceSelection(q, clipboard, pasteTarget)) return;
+							if (!TryReplaceSelection(q, clipboard, pasteTarget, preserveCtrl)) return;
 						} else {
 							var l1 = cs_layout_last;
 							if (MahouUI.ConvertSelectionLS) {
@@ -2694,19 +2697,21 @@ namespace Mahou {
 							//Inputs converted text
 							result = Regex.Replace(result, @"(\d+)[,.?бю/](\d+)[,.?бю/](\d+)[,.?бю/](\d+)", "$1.$2.$3.$4");
 							if (MahouUI.UsePaste) {
-								if (!PasteTemporary(result, clipboard, 1, pasteTarget)) return;
+								if (!PasteTemporary(result, clipboard, 1, pasteTarget, preserveCtrl)) return;
 							} else {
 								if (String.IsNullOrEmpty(result)) return;
-								if (!TryReplaceSelection(KInputs.AddString(result), clipboard, pasteTarget)) return;
+								if (!TryReplaceSelection(KInputs.AddString(result), clipboard, pasteTarget, preserveCtrl)) return;
 							}
 							items = result.Length;
 						}
-						if (pasteTarget == PasteTarget()) ReSelect(items, "N");
+						if (pasteTarget == PasteTarget()) ReSelect(items, "N", preserveCtrl);
 						MahouUI.hk_result = true;
 					} else { MahouUI.hk_result = false; }
-				}), "convert_selection");
+				}, preserveCtrl), "convert_selection", keepCtrlBreak: preserveCtrl);
 			} catch(Exception e) {
 				Logging.Log(() => "[CS] Selection conversion failed: " + e.GetType().Name, 1);
+			} finally {
+				csdoing = false;
 			}
 		}
 		public enum ConvT {
@@ -2819,7 +2824,7 @@ namespace Mahou {
 			return target != IntPtr.Zero && target == PasteTarget() && clipboard.Current;
 		}
 
-		static bool TryReplaceSelection(ICollection<WinAPI.INPUT> inputs, NativeClipboard.Snapshot clipboard, IntPtr target) {
+		static bool TryReplaceSelection(ICollection<WinAPI.INPUT> inputs, NativeClipboard.Snapshot clipboard, IntPtr target, bool preserveCtrl) {
 			if (inputs.Count == 0) return false;
 			// Prepare both parts before deleting the selection and submit them together.
 			var back = KInputs.AddPress(Keys.Back);
@@ -2827,7 +2832,7 @@ namespace Mahou {
 			back.CopyTo(replacement, 0);
 			inputs.CopyTo(replacement, back.Length);
 			if (!CanSendSelection(clipboard, target)) return false;
-			KInputs.MakeInput(replacement);
+			KInputs.MakeSelectionInput(replacement, preserveCtrl);
 			return true;
 		}
 
@@ -2837,7 +2842,7 @@ namespace Mahou {
 				return clipboard != null && PasteTemporary(text, clipboard, backspaces, pasteTarget);
 		}
 
-		static bool PasteTemporary(string text, NativeClipboard.Snapshot clipboard, int backspaces, IntPtr target) {
+		static bool PasteTemporary(string text, NativeClipboard.Snapshot clipboard, int backspaces, IntPtr target, bool preserveCtrl = false) {
 			if (!CanSendSelection(clipboard, target)) return false;
 			List<WinAPI.INPUT> a = new List<WinAPI.INPUT>();
 			if (backspaces > 0) a.AddRange(KInputs.AddPress(Keys.Back, backspaces));
@@ -2850,16 +2855,21 @@ namespace Mahou {
 			}
 			a.Add(KInputs.AddKey(Keys.V, true));
 			if (!clipboard.SetTemporaryText(text) || !CanSendSelection(clipboard, target)) return false;
-			KInputs.MakeInput(a.ToArray());
-			Thread.Sleep(50);
-			a.Clear();
+			if (!preserveCtrl) {
+				KInputs.MakeInput(a.ToArray());
+				Thread.Sleep(50);
+				a.Clear();
+			}
+			// With held Ctrl, send the entire paste chord together. Otherwise the
+			// synthetic Ctrl-down could be mistaken for a held key after the wait.
 			a.Add(KInputs.AddKey(Keys.LControlKey, false));
 			if (v) {
 				a.Add(KInputs.AddKey(Keys.LShiftKey, false));
 				a.Add(KInputs.AddKey(Keys.LMenu, false));
 			}
 			a.Add(KInputs.AddKey(Keys.V, false));
-			KInputs.MakeInput(a.ToArray());
+			KInputs.MakeSelectionInput(a.ToArray(), preserveCtrl);
+			if (preserveCtrl) Thread.Sleep(50);
 			return true;
 		}
 		public static bool LooksLikeRegex(string regex) {
@@ -3061,7 +3071,7 @@ namespace Mahou {
 			}
 			return output.ToString();
 		}
-		public static void ReSelect(int count, string cT="") {
+		public static void ReSelect(int count, string cT="", bool preserveCtrl = false) {
 			if (MahouUI.ReSelect) {
 				if (!MahouUI.ReselectCustoms.Contains(cT))
 					return;
@@ -3071,7 +3081,7 @@ namespace Mahou {
 				f.Add(KInputs.AddKey(Keys.RShiftKey, true));
 				f.AddRange(KInputs.AddPress(Keys.Left, count));
 				f.Add(KInputs.AddKey(Keys.RShiftKey, false));
-		        KInputs.MakeInput(f.ToArray());
+		        KInputs.MakeSelectionInput(f.ToArray(), preserveCtrl);
 			}
 		}
 		static string ArmenianSignleCharFix(string word, uint next_layout, uint this_layout = 0) {
@@ -3140,17 +3150,27 @@ namespace Mahou {
 			}
 			return txt;
 		}
-		static string MakeCopy(NativeClipboard.Snapshot clipboard, IntPtr target) {
+		static void CopyShortcut(Keys key, int delay, bool preserveCtrl) {
+			if (preserveCtrl) {
+				if (delay > 0) Thread.Sleep(delay);
+				var copy = new List<WinAPI.INPUT> { KInputs.AddKey(Keys.LControlKey, true) };
+				copy.AddRange(KInputs.AddPress(key));
+				copy.Add(KInputs.AddKey(Keys.LControlKey, false));
+				KInputs.MakeSelectionInput(copy.ToArray(), true);
+				return;
+			}
+			KInputs.MakeInput(new[]{KInputs.AddKey(Keys.LControlKey, true)});
+			if (delay > 0) Thread.Sleep(delay);
+			KInputs.MakeInput(KInputs.AddPress(key));
+			KInputs.MakeInput(new[]{KInputs.AddKey(Keys.LControlKey, false)});
+		}
+		static string MakeCopy(NativeClipboard.Snapshot clipboard, IntPtr target, bool preserveCtrl) {
 			Debug.WriteLine(">> MC");
-			ClearModifiers();
+			if (!preserveCtrl) ClearModifiers();
 			var clsNM = Locales.ActiveWindowClassName(40, target);
 			var delay = 0;
 			if (clsNM.StartsWith("Qt5") || clsNM.StartsWith("Qt6")) { delay = 40; }
-			KInputs.MakeInput(new[]{KInputs.AddKey(Keys.LControlKey, true)});
-			if (delay > 0 ) { Thread.Sleep(delay); }
-			KInputs.MakeInput(KInputs.AddPress(Keys.Insert));
-			KInputs.MakeInput(new[]{KInputs.AddKey(Keys.LControlKey, false)});
-			Thread.Sleep(30);
+			CopyShortcut(Keys.Insert, delay, preserveCtrl);
 			var txt = clipboard.ReadCopy();
 			if (string.IsNullOrEmpty(txt) && clipboard.Current && target == WinAPI.GetForegroundWindow()) {
 				if (clsNM == "ConsoleWindowClass" || 
@@ -3160,11 +3180,7 @@ namespace Mahou {
 				   ) {
 					Logging.Log(()=>"Skip trying to get text by Ctrl+C in console window.");
 				} else {
-					KInputs.MakeInput(new[]{KInputs.AddKey(Keys.LControlKey, true)});
-					if (delay > 0 ) { Thread.Sleep(delay); }
-					KInputs.MakeInput(KInputs.AddPress(Keys.C));
-					KInputs.MakeInput(new[]{KInputs.AddKey(Keys.LControlKey, false)});
-					Thread.Sleep(30);
+					CopyShortcut(Keys.C, delay, preserveCtrl);
 					txt = clipboard.ReadCopy();
 				}
 			}
@@ -3172,7 +3188,7 @@ namespace Mahou {
 		}
 		// Copy only from external windows. WPF editors (including passwords)
 		// are not controls of the hidden WinForms hotkey window.
-		static void WithSelection(Action<string, NativeClipboard.Snapshot, IntPtr> action) {
+		static void WithSelection(Action<string, NativeClipboard.Snapshot, IntPtr> action, bool preserveCtrl = false) {
 			IntPtr target = WinAPI.GetForegroundWindow();
 			if (target == IntPtr.Zero || target == MMain.mahou.SettingsHandle) return;
 			var pasteTarget = PasteTarget();
@@ -3183,7 +3199,7 @@ namespace Mahou {
 				string text = null;
 				for (int i = 0; i < tries && String.IsNullOrEmpty(text); i++) {
 					if (!CanSendSelection(clipboard, pasteTarget) || target != WinAPI.GetForegroundWindow()) return;
-					text = MakeCopy(clipboard, target);
+					text = MakeCopy(clipboard, target, preserveCtrl);
 				}
 				if (CanSendSelection(clipboard, pasteTarget) && target == WinAPI.GetForegroundWindow())
 					action(String.IsNullOrEmpty(text) ? "" : Regex.Replace(text, "\r?\n|\r", "\n"), clipboard, pasteTarget);
@@ -3250,7 +3266,7 @@ namespace Mahou {
 		/// Useful with SendInput or keybd_event functions.
 		/// </summary>
 		/// <param name="self_action">Action that will be done without RawInput listeners, Hotkeys and low-level hook.</param>
-		public static void DoSelf(Action self_action, string caller="unknown") {
+		public static void DoSelf(Action self_action, string caller="unknown", bool keepCtrlBreak = false) {
 			var pt = ">> DoSelf() ";
 			if (self_action == null) { Logging.Log(()=>pt+"null() action: from +" + caller); return; }
 			var mn = "?()"; 
@@ -3265,7 +3281,7 @@ namespace Mahou {
 			selfie = true;
 			busy_on = mn;
 			try {
-				if (MMain.mahou != null) MMain.mahou.UnregisterHotkeys();
+				if (MMain.mahou != null) MMain.mahou.UnregisterHotkeys(keepCtrlBreak: keepCtrlBreak);
 				self_action();
 			} finally {
 				try {
@@ -3695,6 +3711,7 @@ namespace Mahou {
 					} else {
 						loc = Locales.GetCurrentLocale();
 					}
+					if (csdoing && tries > 0 && CompareLayouts(loc, LayoutId)) break;
 					Debug.WriteLine("loc: " +loc);
 					if (LayoutId == 0) {
 						Logging.Log(()=>"Layout change skipped, 0 is not layout.", 1);
@@ -3709,7 +3726,8 @@ namespace Mahou {
 							WinAPI.PostMessage(root, (int)WinAPI.WM_INPUTLANGCHANGEREQUEST, 0, LayoutId);
 						}
 					}
-					Thread.Sleep(10);//Give some time to switch layout
+					if (csdoing) WinAPI.WaitForSentMessages(10);
+					else Thread.Sleep(10);
 					tries++;
 					if (tries >= MMain.locales.Length*2) {
 						Logging.Log(()=>"Tries break, probably failed layout changing...",1);
