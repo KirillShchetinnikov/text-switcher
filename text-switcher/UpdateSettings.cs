@@ -175,7 +175,7 @@ namespace Mahou {
 				releaseDownloadStatus.Finish("");
 				if (availableRelease != null) txt_UpdateDetails.Text = availableRelease.Notes;
 				if (atStartup && availableRelease != null)
-					NotifyNewRelease(availableRelease.Version);
+					NotifyNewRelease(availableRelease.DisplayVersion);
 			} catch (Exception e) {
 				availableRelease = null;
 				Logging.Log(() => "Release check failed: " + e.Message, 1);
@@ -187,7 +187,7 @@ namespace Mahou {
 			}
 		}
 
-		void NotifyNewRelease(Version version) {
+		void NotifyNewRelease(string version) {
 			var title = String.Format(MMain.Lang[Languages.Element.NewReleaseAvailable], version);
 			var body = MMain.Lang[Languages.Element.NewReleaseInstructions];
 			if (icon.trIcon.Visible) {
@@ -215,13 +215,13 @@ namespace Mahou {
 			btn_DownloadUpdate.IsEnabled = !updateBusy && !dictionaryBusy && !MMain.IsDevelopment;
 			btn_DownloadUpdate.Text = installingRelease ? SyncText("Обновление…", "Updating…") :
 				updateBusy ? SyncText("Проверка…", "Checking…") :
-				found ? String.Format(MMain.Lang[Languages.Element.UpdateMahou], availableRelease.Version) :
+				found ? String.Format(MMain.Lang[Languages.Element.UpdateMahou], availableRelease.DisplayVersion) :
 				releaseChecked ? SyncText("Проверить ещё раз", "Check again") :
 				SyncText("Проверить обновления", "Check for updates");
 			grb_MahouReleaseTitle.Visibility = found && txt_UpdateDetails.Text.Length != 0 ?
 				System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
 			if (found)
-				grb_MahouReleaseTitle.Header = SyncText("Что нового в версии ", "What's new in ") + availableRelease.Version;
+				grb_MahouReleaseTitle.Header = SyncText("Что нового в версии ", "What's new in ") + availableRelease.DisplayVersion;
 			releaseSummary.Visibility = !updateBusy && releaseChecked ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
 			releaseSummary.Text = found ? SyncText("После установки программа перезапустится.",
 					"The app will restart after installation.") : MMain.Lang[Languages.Element.YouHaveLatest];

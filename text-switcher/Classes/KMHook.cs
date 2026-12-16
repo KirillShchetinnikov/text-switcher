@@ -1841,7 +1841,7 @@ namespace Mahou {
 					KInputs.MakeInput(KInputs.AddString(ndt));
 					break;
 				case "__version":
-					var v = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version.ToString();
+					var v = Program.DisplayVersion;
 					EXSN_result.Append(v);
 					KInputs.MakeInput(KInputs.AddString(v));
 					break;

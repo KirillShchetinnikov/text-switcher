@@ -34,6 +34,7 @@ namespace Mahou {
 
 		internal sealed class Release {
 			internal Version Version;
+			internal string DisplayVersion { get { return Version.ToString(3); } }
 			internal string Title, Notes, Url, Digest;
 			internal long Size;
 		}
@@ -112,16 +113,21 @@ namespace Mahou {
 			}
 		}
 
+		// CLR assembly metadata always includes a revision, even for X.Y.Z tags.
+		static Version AssemblyVersion(Version version) {
+			return version.Revision < 0 ? new Version(version.Major, version.Minor, version.Build, 0) : version;
+		}
+
 		internal static Release ParseRelease(string json, Version installed) {
 			var release = new JavaScriptSerializer().Deserialize<GitHubRelease>(json);
 			if (release == null || release.draft || release.prerelease)
 				return null;
 			Version version;
 			if (String.IsNullOrEmpty(release.tag_name) || !release.tag_name.StartsWith("v", StringComparison.Ordinal) ||
-			    !Version.TryParse(release.tag_name.Substring(1), out version) || version.Revision < 0 ||
+			    !Version.TryParse(release.tag_name.Substring(1), out version) || version.Build < 0 ||
 			    release.tag_name != "v" + version)
 				throw new InvalidDataException("Invalid release tag.");
-			if (version <= installed)
+			if (AssemblyVersion(version) <= AssemblyVersion(installed))
 				return null;
 
 			var asset = (release.assets ?? new GitHubAsset[0]).SingleOrDefault(item =>
@@ -187,7 +193,7 @@ namespace Mahou {
 				}
 			}
 			var versionInPackage = System.Reflection.AssemblyName.GetAssemblyName(Path.Combine(stage, ExecutableName)).Version;
-			if (!version.Equals(versionInPackage))
+			if (AssemblyVersion(version) != versionInPackage)
 				throw new InvalidDataException("The release tag does not match the executable.");
 		}
 
@@ -246,7 +252,7 @@ namespace Mahou {
 						instance.ReleaseMutex();
 					}
 					quiet = true;
-					var expectedVersion = Version.Parse(plan.ReleaseVersion);
+					var expectedVersion = AssemblyVersion(Version.Parse(plan.ReleaseVersion));
 					if (System.Reflection.AssemblyName.GetAssemblyName(Path.Combine(stage, ExecutableName)).Version != expectedVersion)
 						throw new InvalidDataException("The staged executable version changed.");
 					Install(stage, executable, plan.Arguments ?? new string[0], progress);
@@ -279,7 +285,7 @@ namespace Mahou {
 			Application.EnableVisualStyles();
 			bool ru = plan.Russian;
 			using (var window = new Form {
-				Text = "Text Switcher " + plan.ReleaseVersion,
+				Text = "Text Switcher " + Version.Parse(plan.ReleaseVersion).ToString(3),
 				StartPosition = FormStartPosition.CenterScreen, FormBorderStyle = FormBorderStyle.FixedDialog,
 				ControlBox = false, AutoScaleMode = AutoScaleMode.Font, Font = System.Drawing.SystemFonts.MessageBoxFont,
 				ClientSize = new System.Drawing.Size(390, 96), Padding = new Padding(18)

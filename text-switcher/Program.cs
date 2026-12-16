@@ -15,7 +15,7 @@ namespace Mahou
 		internal static string DisplayVersion {
 			get {
 				var version = typeof(Program).Assembly.GetName().Version;
-				return version.Revision == 0 ? version.ToString(3) : version.ToString();
+				return version.ToString(3);
 			}
 		}
 		internal const string RestartAfter = "--restart-after";
