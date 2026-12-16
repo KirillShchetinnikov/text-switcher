@@ -78,7 +78,6 @@ namespace Mahou {
 		private TextBox txt_Hotkey;
 		private SettingsToggle chk_WinInHotKey;
 		private ListBox lsb_Hotkeys;
-		private GroupBox grb_DownloadUpdate;
 		private SettingsButton btn_DownloadUpdate;
 		private GroupBox grb_ProxyConfig;
 		private PasswordBox txt_ProxyPassword;
@@ -89,7 +88,6 @@ namespace Mahou {
 		private TextBlock lbl_ProxyServerPort;
 		private GroupBox grb_MahouReleaseTitle;
 		private TextBox txt_UpdateDetails;
-		private SettingsButton btn_CheckForUpdates;
 		private SettingsLink lnk_Releases;
 		private SettingsLink lnk_Issues;
 		private SettingsLink lnk_License;
@@ -439,7 +437,6 @@ namespace Mahou {
 			chk_WinInHotKey = new SettingsToggle() { Text = "Win" };
 			lsb_Hotkeys = new ListBox() { Height = 226 };
 			SettingsControls.AddItems(lsb_Hotkeys, new[] { "Toggle settings window", "Convert last word", "Convert selected text", "Convert last line", "Convert specific last words count", "Toggle symbol ignore mode", "Selected text words to Title Case", "Selected text words to RanDoM cASe", "Selected text words to sWAP cASE", "Selected text transliteration", "Exit Text Switcher" });
-			grb_DownloadUpdate = new GroupBox() { Header = "Download update", IsEnabled = false };
 			btn_DownloadUpdate = new SettingsButton() { Text = "Download update" };
 			grb_ProxyConfig = new GroupBox() { Header = "Proxy configuration" };
 			txt_ProxyPassword = new PasswordBox() { PasswordChar = '~', Width = 224 };
@@ -450,7 +447,6 @@ namespace Mahou {
 			lbl_ProxyServerPort = new TextBlock() { Text = "Server:Port" };
 			grb_MahouReleaseTitle = new GroupBox() { Header = "Release details" };
 			txt_UpdateDetails = new TextBox() { IsReadOnly = true, AcceptsReturn = true, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, TextWrapping = TextWrapping.Wrap, Height = 164 };
-			btn_CheckForUpdates = new SettingsButton() { Text = "Check for updates" };
 			lnk_Releases = new SettingsLink() { Text = "Releases" };
 			lnk_Issues = new SettingsLink() { Text = "Report an issue" };
 			lnk_License = new SettingsLink() { Text = "License" };
@@ -803,7 +799,6 @@ namespace Mahou {
 			chk_WinInHotKey.Unchecked += UpdateHKTemps;
 			lsb_Hotkeys.SelectionChanged += Lsb_HotkeysSelectedIndexChanged;
 			btn_DownloadUpdate.Click += Btn_DownloadUpdateClick;
-			btn_CheckForUpdates.Click += Btn_CheckForUpdatesClick;
 			lnk_Releases.LinkClicked += Lnk_ReleasesLinkClicked;
 			lnk_Issues.LinkClicked += Lnk_IssuesLinkClicked;
 			lnk_License.LinkClicked += Lnk_LicenseLinkClicked;

@@ -286,18 +286,25 @@ namespace Mahou {
 
 			BuildSleepSettings();
 
-			tab_updates.AddCard("Обновления", "Updates", chk_StartupUpdatesCheck, Row(btn_CheckForUpdates), releaseCheckStatus,
+			releaseDownloadStatus.DownloadButton = btn_DownloadUpdate;
+			tab_updates.IsVisibleChanged += async (_, __) => {
+				if (tab_updates.IsVisible && !MMain.IsDevelopment && !updateBusy)
+					await CheckForRelease(false);
+			};
+			tab_updates.AddCard(null, null,
+				UpdateHeader("Text Switcher", "Text Switcher",
+					Hint("Установлена версия " + Program.DisplayVersion, "Installed version " + Program.DisplayVersion), btn_DownloadUpdate),
 				Hint("Обновление доступно только в стабильной версии.", "Updates are available in the stable version only.", () => MMain.IsDevelopment),
-				Group(grb_MahouReleaseTitle, EditorFrame(txt_UpdateDetails)),
-				Group(grb_DownloadUpdate, Row(btn_DownloadUpdate), releaseDownloadStatus));
+				releaseSummary, releaseDownloadStatus, Group(grb_MahouReleaseTitle, EditorFrame(txt_UpdateDetails)));
+			tab_updates.AddCard(null, null, chk_StartupUpdatesCheck);
 			tab_updates.AddGroup("Прокси", "Proxy", "\uE774",
 				ru => String.IsNullOrWhiteSpace(txt_ProxyServerPort.Text) ? (ru ? "Не задан" : "Not set") : (ru ? "Задан" : "Configured"), Group(grb_ProxyConfig, Field(lbl_ProxyServerPort, txt_ProxyServerPort),
 				Field(lbl_ProxyLogin, txt_ProxyLogin), Field(lbl_ProxyPassword, txt_ProxyPassword)));
 
 			originalProjectLink.LinkClicked += (_, e) =>
 				__lopen("https://gitea.com/BladeMight/Mahou", "http", false, e.Button == System.Windows.Forms.MouseButtons.Right);
-			tab_updates.AddGroup("О программе", "About", "\uE946",
-				ru => Program.DisplayVersion, EditorFrame(txt_Help), Row(originalProjectLink),
+			tab_updates.AddGroup("О проекте и лицензия", "Project and license", "\uE946",
+				ru => "", EditorFrame(txt_Help), Row(originalProjectLink),
 				Row(lnk_Repository, lnk_Readme, lnk_License, lnk_Releases, lnk_Issues));
 
 			BuildGoogleDriveCard();
@@ -351,6 +358,19 @@ namespace Mahou {
 			Grid.SetColumn(grb_Layouts, 2);
 			grid.Children.Add(Group(grb_Layouts, layouts));
 			return grid;
+		}
+
+		Grid UpdateHeader(string ru, string en, TextBlock detail, SettingsButton button) {
+			var title = new TextBlock { FontSize = 18, FontWeight = FontWeights.SemiBold,
+				Tag = "SearchLabel", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 8, 4) };
+			presentationUpdates.Add(() => title.Text = SyncText(ru, en));
+			var info = new StackPanel();
+			info.Children.Add(title);
+			info.Children.Add(detail);
+			button.SetResourceReference(FrameworkElement.StyleProperty, "SettingsPrimary");
+			button.VerticalAlignment = VerticalAlignment.Center;
+			button.MaxWidth = 210;
+			return BrowseRow(info, button);
 		}
 
 		static Grid BrowseRow(FrameworkElement field, params SettingsButton[] buttons) {

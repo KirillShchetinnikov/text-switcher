@@ -51,6 +51,7 @@ namespace Mahou {
 			readonly ProgressBar bar = new ProgressBar { Height = 6, Margin = new Thickness(0, 0, 0, 6) };
 			IProgress<UpdateProgress> reporter;
 			UpdateProgress current;
+			internal SettingsButton DownloadButton;
 
 			internal UpdateStatus() {
 				Visibility = Visibility.Collapsed;
@@ -87,6 +88,10 @@ namespace Mahou {
 				bar.Visibility = Visibility.Visible;
 				Visibility = Visibility.Visible;
 				label.SetResourceReference(TextBlock.ForegroundProperty, "Text");
+				if (DownloadButton != null && value.Step != UpdateStep.CheckRelease)
+					DownloadButton.Text = value.Step == UpdateStep.Download ?
+						(ru ? "Скачивание…" : "Downloading…") + (known ? " " + (int)bar.Value + "%" : "") :
+						(ru ? "Обновление…" : "Updating…");
 				switch (value.Step) {
 					case UpdateStep.CheckRelease: label.Text = ru ? "Проверяем наличие обновлений…" : "Checking for updates…"; break;
 					case UpdateStep.CheckDictionary: label.Text = ru ? "Узнаём размер словаря…" : "Checking dictionary size…"; break;

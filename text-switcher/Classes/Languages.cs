@@ -534,7 +534,7 @@ public class Languages
 		#endregion
 		#region Updates
 		{ Element.CheckForUpdates, "Check for updates" }, 
-		{ Element.YouHaveLatest, "No newer stable version was found." },
+		{ Element.YouHaveLatest, "You have the latest version." },
 		{ Element.UpdateMahou, "Update to {0}" },
 		{ Element.DownloadUpdate, "Download update" }, 
 		{ Element.NewReleaseAvailable, "Text Switcher {0} is available" },
@@ -880,7 +880,7 @@ Specify layout code 0 to disable this feature." },
 		#region Updates
 		{ Element.CheckForUpdates, "Проверить наличие обновлений" }, 
 		{ Element.Checking, "Проверяю..." }, 
-		{ Element.YouHaveLatest, "Новая стабильная версия не найдена." },
+		{ Element.YouHaveLatest, "Установлена последняя версия." },
 		{ Element.UpdateMahou, "Обновить до {0}" },
 		{ Element.DownloadUpdate, "Скачать обновление" }, 
 		{ Element.NewReleaseAvailable, "Доступен Text Switcher {0}" },

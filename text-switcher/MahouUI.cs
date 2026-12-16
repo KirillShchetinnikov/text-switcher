@@ -227,7 +227,7 @@ namespace Mahou {
 				chk_AutoStart.IsEnabled = cbb_AutostartType.IsEnabled = false;
 				showSettingsOnStartup.IsEnabled = false;
 				chk_GetLayoutFromJKL.IsEnabled = false;
-				chk_StartupUpdatesCheck.IsEnabled = btn_CheckForUpdates.IsEnabled = false;
+				chk_StartupUpdatesCheck.IsEnabled = false;
 			}
 			// Visual designer always wants to put that string into resources, blast it!
 			defaultSnippets = "-><"+KMHook.__ANY__+">====><"+KMHook.__ANY__+">__cursorhere()</"+KMHook.__ANY__+"><====\r\n->textswitcher\r\n====>" + KMHook.exps[0] + "<====\r\n->eml\r\n====>BladeMight@" +
@@ -4410,11 +4410,8 @@ namespace Mahou {
 			chk_TrTranscription.Text = MMain.Lang[Languages.Element.Transcription];
 			#endregion
 			#region Updtaes
-			btn_CheckForUpdates.Text = MMain.Lang[Languages.Element.CheckForUpdates];
-			releaseCheckStatus.RefreshLanguage();
 			releaseDownloadStatus.RefreshLanguage();
 			RefreshReleaseDownloadButton();
-			grb_DownloadUpdate.Header = MMain.Lang[Languages.Element.DownloadUpdate];
 			grb_ProxyConfig.Header = MMain.Lang[Languages.Element.ProxyConfig];
 			lbl_ProxyServerPort.Text = MMain.Lang[Languages.Element.ProxyServer];
 			lbl_ProxyLogin.Text = MMain.Lang[Languages.Element.ProxyLogin];

@@ -11,7 +11,8 @@ using System.Windows.Forms;
 namespace Mahou {
 	public partial class MahouUI {
 		ReleaseUpdate.Release availableRelease;
-		readonly UpdateStatus releaseCheckStatus = new UpdateStatus();
+		readonly System.Windows.Controls.TextBlock releaseSummary = SecondaryText();
+		bool releaseChecked;
 		readonly UpdateStatus releaseDownloadStatus = new UpdateStatus();
 		bool updateBusy;
 		bool installingRelease;
@@ -172,38 +173,30 @@ namespace Mahou {
 
 		async Task CheckForRelease(bool atStartup) {
 			updateBusy = true;
-			btn_CheckForUpdates.IsEnabled = false;
 			availableRelease = null;
+			releaseChecked = false;
 			RefreshReleaseDownloadButton();
-			releaseDownloadStatus.Finish("");
-			releaseCheckStatus.Start(UpdateStep.CheckRelease);
+			releaseDownloadStatus.Start(UpdateStep.CheckRelease);
 			txt_UpdateDetails.Text = "";
-			grb_MahouReleaseTitle.Header = MMain.Lang[Languages.Element.tab_Updates];
 			try {
 				var proxy = GetUpdateProxy();
 				var version = Assembly.GetExecutingAssembly().GetName().Version;
 				availableRelease = await Task.Run(() => ReleaseUpdate.Check(version, proxy));
 				if (IsDisposed)
 					return;
-				var lang = MMain.Lang;
-				grb_MahouReleaseTitle.Header = availableRelease == null ? lang[Languages.Element.tab_Updates] : availableRelease.Title;
-				txt_UpdateDetails.Text = availableRelease == null ? lang[Languages.Element.YouHaveLatest] : availableRelease.Notes;
+				releaseChecked = true;
+				releaseDownloadStatus.Finish("");
+				if (availableRelease != null) txt_UpdateDetails.Text = availableRelease.Notes;
 				if (atStartup && availableRelease != null)
 					NotifyNewRelease(availableRelease.Version);
 			} catch (Exception e) {
 				availableRelease = null;
 				Logging.Log(() => "Release check failed: " + e.Message, 1);
-				if (!IsDisposed) {
-					grb_MahouReleaseTitle.Header = MMain.Lang[Languages.Element.Error];
-					txt_UpdateDetails.Text = MMain.Lang[Languages.Element.UpdateCheckFailed] + "\r\n" + e.Message;
-				}
+				if (!IsDisposed)
+					releaseDownloadStatus.Finish(MMain.Lang[Languages.Element.UpdateCheckFailed] + " " + e.Message, true);
 			} finally {
 				updateBusy = false;
-				if (!IsDisposed) {
-					releaseCheckStatus.Finish("");
-					btn_CheckForUpdates.IsEnabled = true;
-					RefreshReleaseDownloadButton();
-				}
+				if (!IsDisposed) RefreshReleaseDownloadButton();
 			}
 		}
 
@@ -231,16 +224,20 @@ namespace Mahou {
 		}
 
 		void RefreshReleaseDownloadButton() {
-			var caption = MMain.Lang[Languages.Element.UpdateMahou];
-			btn_DownloadUpdate.Text = availableRelease == null ? MMain.Lang[Languages.Element.DownloadUpdate] :
-				String.Format(caption, availableRelease.Version);
-			grb_DownloadUpdate.IsEnabled = availableRelease != null;
+			bool found = availableRelease != null;
 			btn_DownloadUpdate.IsEnabled = !updateBusy && !dictionaryBusy && !MMain.IsDevelopment;
-		}
-
-		async void Btn_CheckForUpdatesClick(object sender, EventArgs e) {
-			if (!MMain.IsDevelopment && !updateBusy)
-				await CheckForRelease(false);
+			btn_DownloadUpdate.Text = installingRelease ? SyncText("Обновление…", "Updating…") :
+				updateBusy ? SyncText("Проверка…", "Checking…") :
+				found ? String.Format(MMain.Lang[Languages.Element.UpdateMahou], availableRelease.Version) :
+				releaseChecked ? SyncText("Проверить ещё раз", "Check again") :
+				SyncText("Проверить обновления", "Check for updates");
+			grb_MahouReleaseTitle.Visibility = found && txt_UpdateDetails.Text.Length != 0 ?
+				System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+			if (found)
+				grb_MahouReleaseTitle.Header = SyncText("Что нового в версии ", "What's new in ") + availableRelease.Version;
+			releaseSummary.Visibility = !updateBusy && releaseChecked ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+			releaseSummary.Text = found ? SyncText("После установки программа перезапустится.",
+					"The app will restart after installation.") : MMain.Lang[Languages.Element.YouHaveLatest];
 		}
 
 		bool SaveChangesBeforeUpdate() {
@@ -254,12 +251,16 @@ namespace Mahou {
 		}
 
 		async void Btn_DownloadUpdateClick(object sender, EventArgs e) {
-			if (MMain.IsDevelopment || updateBusy || dictionaryBusy || availableRelease == null)
+			if (MMain.IsDevelopment || updateBusy || dictionaryBusy)
 				return;
+			if (availableRelease == null) {
+				await CheckForRelease(false);
+				return;
+			}
 
 			updateBusy = installingRelease = true;
 			RefreshDictionaryControls();
-			btn_CheckForUpdates.IsEnabled = btn_DownloadUpdate.IsEnabled = false;
+			RefreshReleaseDownloadButton();
 			releaseDownloadStatus.Finish("");
 			var release = availableRelease;
 			string stage = null;
@@ -309,7 +310,6 @@ namespace Mahou {
 					updateBusy = installingRelease = false;
 					if (!IsDisposed) {
 						RefreshDictionaryControls();
-						btn_CheckForUpdates.IsEnabled = true;
 						RefreshReleaseDownloadButton();
 					}
 				}
