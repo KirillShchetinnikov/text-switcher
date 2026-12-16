@@ -21,25 +21,23 @@ namespace Mahou {
 		const int MaxDictionaryBytes = 32 * 1024 * 1024;
 		readonly UpdateStatus dictionaryStatus = new UpdateStatus();
 		bool dictionaryBusy;
-		long? dictionarySize;
 
 		bool DictionaryEdited {
 			get { return savedDictionary != null && txt_AutoSwitchDictionary.Text != savedDictionary; }
 		}
 
 		void RefreshDictionaryControls() {
-			bool enabled = chk_AutoSwitch.IsOn && !dictionaryBusy;
-			txt_AutoSwitchDictionary.IsEnabled = enabled;
-			btn_UpdateAutoSwitchDictionary.IsEnabled = enabled && !installingRelease;
-			btn_UpdateAutoSwitchDictionary.Text = dictionarySize.HasValue ?
-				MMain.Lang[Languages.Element.Download] + " AS_dict.txt" + (dictionarySize.Value > 0 ?
-					" (" + UpdateStatus.Size(dictionarySize.Value, MMain.Lang == Languages.Russian) + ")" : "") :
-				MMain.Lang[Languages.Element.AutoSwitchUpdateDictionary];
+			bool installed = File.Exists(AS_dictfile);
+			txt_AutoSwitchDictionary.IsEnabled = !dictionaryBusy;
+			dictionaryEditorButton.IsEnabled = !dictionaryBusy && !installingRelease;
+			btn_UpdateAutoSwitchDictionary.IsEnabled = !dictionaryBusy && !installingRelease;
+			if (!dictionaryBusy)
+				btn_UpdateAutoSwitchDictionary.Text = installed ? MMain.Lang[Languages.Element.AutoSwitchUpdateDictionary] :
+					SyncText("Скачать словарь", "Download dictionary");
 		}
 
-		static HttpWebResponse OpenAutoSwitchDictionary(string method, IWebProxy proxy) {
+		static HttpWebResponse OpenAutoSwitchDictionary(IWebProxy proxy) {
 			var request = (HttpWebRequest)WebRequest.Create(AutoSwitchDictionaryUrl);
-			request.Method = method;
 			request.Timeout = 15000;
 			request.ReadWriteTimeout = 30000;
 			if (proxy != null) request.Proxy = proxy;
@@ -54,7 +52,7 @@ namespace Mahou {
 
 		static DictionaryUpdate DownloadDictionary(IWebProxy proxy, IProgress<UpdateProgress> progress) {
 			string text;
-			using (var response = OpenAutoSwitchDictionary("GET", proxy))
+			using (var response = OpenAutoSwitchDictionary(proxy))
 			using (var source = response.GetResponseStream())
 			using (var data = new MemoryStream()) {
 				UpdateProgress.CopyDownload(source, data, response.ContentLength, MaxDictionaryBytes, progress);
@@ -79,34 +77,18 @@ namespace Mahou {
 					"Save or discard your dictionary edits before updating."), true);
 				return;
 			}
-			bool checkSize = !dictionarySize.HasValue;
 			dictionaryBusy = true;
-			dictionarySize = null;
 			RefreshDictionaryControls();
 			RefreshReleaseDownloadButton();
-			var progress = dictionaryStatus.Start(checkSize ? UpdateStep.CheckDictionary : UpdateStep.Connect);
+			var progress = dictionaryStatus.Start(UpdateStep.Connect);
 			dictionaryStatus.BringIntoView();
 			try {
 				var path = AS_dictfile;
 				var proxy = GetUpdateProxy();
-				if (checkSize) {
-					var size = await Task.Run(() => {
-						using (var response = OpenAutoSwitchDictionary("HEAD", proxy)) return response.ContentLength;
-					});
-					if (IsDisposed) return;
-					if (size > MaxDictionaryBytes) throw new InvalidDataException("Dictionary exceeds the size limit.");
-					if (path == AS_dictfile) dictionarySize = size;
-					dictionaryStatus.Finish(dictionarySize.HasValue ?
-						SyncText("Нажмите «Скачать», чтобы заменить основной словарь. Личный словарь сохранится.",
-							"Click Download to replace the main dictionary. Your personal dictionary will be kept.") : "");
-					return;
-				}
-
-				var originalTime = dictionaryWriteTime;
+				var originalTime = dictionaryPath == path ? dictionaryWriteTime : File.GetLastWriteTimeUtc(path);
 				var update = await Task.Run(() => DownloadDictionary(proxy, progress));
 				if (IsDisposed) return;
-				if (path != AS_dictfile || profileTransferBusy || DictionaryEdited ||
-						!chk_AutoSwitch.IsOn) {
+				if (path != AS_dictfile || profileTransferBusy || DictionaryEdited) {
 					dictionaryStatus.Finish(SyncText("Словарь или настройки изменились. Повторите обновление.",
 						"The dictionary or settings changed. Please try again."), true);
 					return;
@@ -121,8 +103,8 @@ namespace Mahou {
 					});
 					if (IsDisposed) return;
 					if (!saved) {
-						dictionaryStatus.Finish(SyncText("Файл словаря изменился. Откройте настройки заново.",
-							"The dictionary file changed. Reopen Settings."), true);
+						dictionaryStatus.Finish(SyncText("Файл словаря изменился. Перезапустите Text Switcher перед обновлением.",
+							"The dictionary file changed. Restart Text Switcher before updating."), true);
 						return;
 					}
 				} finally { SetProfileTransferBusy(false); }
@@ -132,8 +114,14 @@ namespace Mahou {
 						"Dictionary saved to the previous profile."));
 					return;
 				}
-				SetDictionaryEditor(update.Text, update.Count, update.Apply);
-				dictionaryStatus.Finish(pendingDictionary == null ?
+				// Keep only the word count when neither the active nor pending settings need the index.
+				if (!AutoSwitchEnabled && !chk_AutoSwitch.IsOn)
+					SetDictionaryEditor(null, update.Count);
+				else
+					SetDictionaryEditor(update.Text, update.Count, update.Apply);
+				dictionaryStatus.Finish(!chk_AutoSwitch.IsOn ?
+					SyncText("Словарь сохранён. Автоисправление выключено.", "Dictionary saved. Auto-correction is off.") :
+					pendingDictionary == null ?
 					SyncText("Словарь обновлён и уже используется.", "Dictionary updated and in use.") :
 					SyncText("Словарь загружен. Нажмите «Применить», чтобы включить автоисправление.",
 						"Dictionary downloaded. Click Apply to enable auto-correction."));
@@ -142,8 +130,7 @@ namespace Mahou {
 				if (web != null && web.Response != null) web.Response.Dispose();
 				Logging.Log(() => "Dictionary update failed: " + error.Message, 1);
 				if (!IsDisposed) {
-					var message = checkSize ? SyncText("Не удалось узнать размер словаря.", "Could not check the dictionary size.") :
-						SyncText("Не удалось обновить словарь.", "Could not update the dictionary.");
+					var message = SyncText("Не удалось обновить словарь.", "Could not update the dictionary.");
 					var reason = error is InvalidDataException || error is DecoderFallbackException ?
 						SyncText("Проверьте размер и формат файла.", "Check the file size and format.") : error.Message;
 					dictionaryStatus.Finish(message + " " + reason, true);

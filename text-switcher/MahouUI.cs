@@ -1451,6 +1451,7 @@ namespace Mahou {
 		}
 		void SetDictionaryEditor(string text, Tuple<int, Color, int, string> count = null, Action prepared = null) {
 			dictionaryQuery.Clear();
+			SetDictionaryEditorVisible(false);
 			pendingDictionary = prepared;
 			dictionaryPath = text == null ? null : AS_dictfile;
 			dictionaryWriteTime = text == null ? DateTime.MinValue : File.GetLastWriteTimeUtc(AS_dictfile);
@@ -1463,6 +1464,8 @@ namespace Mahou {
 			dictionaryCountTimer.Stop();
 			UpdateSnippetCountLabel(AutoSwitchDictionaryRaw, lbl_AutoSwitchWordsCount, false, count);
 			ApplyPreparedDictionary();
+			RefreshDictionaryControls();
+			RefreshInactiveDictionaryCount(count != null);
 		}
 		Color GetColor(string color_html) {
 			Color color = SystemColors.WindowText;
@@ -2215,7 +2218,7 @@ namespace Mahou {
 			// Snippets tab
 			lbl_SnippetsCount.IsEnabled = lbl_SnippetExpandKey.IsEnabled = cbb_SnippetExpandKeys.IsEnabled = txt_Snippets.IsEnabled = chk_SnippetsSwitchToGuessLayout.IsEnabled = chk_SnippetsSpaceAfter.IsEnabled = lnk_SnipOpen.IsEnabled = chk_Snippets.IsOn;
 			// Auto Switch tab
-			chk_ASUsePaste.IsEnabled = lbl_AutoSwitchWordsCount.IsEnabled = chk_AutoSwitchSwitchToGuessLayout.IsEnabled = autoSwitchOnEnter.IsEnabled =
+			chk_ASUsePaste.IsEnabled = chk_AutoSwitchSwitchToGuessLayout.IsEnabled = autoSwitchOnEnter.IsEnabled =
 				chk_AutoSwitchSpaceAfter.IsEnabled = chk_AutoSwitch.IsOn;
 			RefreshDictionaryControls();
 			// Persistent Layout tab
@@ -4198,7 +4201,8 @@ namespace Mahou {
 				Tuple<int, Color, int, string> count = null) {
 			if (snippets == null) return;
 			var snipc = count ?? GetSnippetsCount(snippets);
-			target.Text = target.Text.Split(' ')[0] + " "  + snipc.Item1 + ((snipc.Item2 == Color.Red) ? "?" : "") + "(#" + snipc.Item3 +")";
+			target.Text = isSnip ? target.Text.Split(' ')[0] + " " + snipc.Item1 + (snipc.Item2 == Color.Red ? "?" : "") + "(#" + snipc.Item3 + ")" :
+				MMain.Lang[Languages.Element.AutoSwitchDictionaryWordsCount] + snipc.Item1.ToString("N0") + (snipc.Item2 == Color.Red ? "?" : "");
 			var t = SettingsControls.GetToolTip(target);
 			if (t.StartsWith("ERR: ")) {
 				var fl = t.IndexOf('\n')+1;
@@ -4343,14 +4347,9 @@ namespace Mahou {
 			chk_AutoSwitch.Text = MMain.Lang[Languages.Element.AutoSwitchEnabled];
 			chk_AutoSwitchSpaceAfter.Text = MMain.Lang[Languages.Element.AutoSwitchSpaceAfter];
 			chk_AutoSwitchSwitchToGuessLayout.Text = MMain.Lang[Languages.Element.AutoSwitchSwitchToGuessLayout];
-			dictionarySize = null;
 			dictionaryStatus.RefreshLanguage();
 			RefreshDictionaryControls();
-			if (lbl_AutoSwitchWordsCount.Text.Contains(" ")) {
-				var t = lbl_AutoSwitchWordsCount.Text.Split(new[]{' '}, 2);
-				lbl_AutoSwitchWordsCount.Text = MMain.Lang[Languages.Element.AutoSwitchDictionaryWordsCount] + t[1];
-			} else
-				lbl_AutoSwitchWordsCount.Text = MMain.Lang[Languages.Element.AutoSwitchDictionaryWordsCount];
+			lbl_AutoSwitchWordsCount.Text = MMain.Lang[Languages.Element.AutoSwitchDictionaryWordsCount] + AutoSwitchCount.ToString("N0");
 			chk_ASUsePaste.Text = MMain.Lang[Languages.Element.AutoSwitchUsePaste];
 			#endregion
 			#region Hotkeys
@@ -4520,7 +4519,7 @@ namespace Mahou {
 			SettingsControls.SetToolTip(chk_qwertz, MMain.Lang[Languages.Element.TT_QWERTZ]);
 			SettingsControls.SetToolTip(chk_SnippetsSwitchToGuessLayout, MMain.Lang[Languages.Element.TT_SnippetsSwitchToGuessLayout]);
 			SettingsControls.SetToolTip(lbl_SnippetsCount, MMain.Lang[Languages.Element.TT_SnippetsCount]);
-			SettingsControls.SetToolTip(lbl_AutoSwitchWordsCount, MMain.Lang[Languages.Element.TT_SnippetsCount]);
+			SettingsControls.SetToolTip(lbl_AutoSwitchWordsCount, SyncText("Знак вопроса указывает на незавершённое правило.", "A question mark indicates an incomplete rule."));
 			SettingsControls.SetToolTip(chk_GuessKeyCodeFix, MMain.Lang[Languages.Element.TT_GuessKeyCodeFix]);
 			SettingsControls.SetToolTip(chk_AppDataConfigs, MMain.Lang[Languages.Element.TT_ConfigsInAppData]);
 			SettingsControls.SetToolTip(lbl_KeysType, MMain.Lang[Languages.Element.TT_KeysType]);

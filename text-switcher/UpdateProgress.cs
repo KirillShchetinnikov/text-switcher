@@ -7,7 +7,7 @@ using System.Windows.Controls;
 
 namespace Mahou {
 	internal enum UpdateStep {
-		CheckRelease, CheckDictionary, Connect, Download, Checksum, Extract, Prepare,
+		CheckRelease, Connect, Download, Checksum, Extract, Prepare,
 		ValidateDictionary, IndexDictionary, SaveDictionary, StartInstaller
 	}
 
@@ -94,7 +94,6 @@ namespace Mahou {
 						(ru ? "Обновление…" : "Updating…");
 				switch (value.Step) {
 					case UpdateStep.CheckRelease: label.Text = ru ? "Проверяем наличие обновлений…" : "Checking for updates…"; break;
-					case UpdateStep.CheckDictionary: label.Text = ru ? "Узнаём размер словаря…" : "Checking dictionary size…"; break;
 					case UpdateStep.Connect: label.Text = ru ? "Подключаемся к GitHub…" : "Connecting to GitHub…"; break;
 					case UpdateStep.Download:
 						label.Text = (ru ? "Скачиваем " : "Downloading ") + Size(value.Received, ru);

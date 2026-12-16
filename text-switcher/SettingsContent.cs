@@ -144,17 +144,28 @@ namespace Mahou {
 				ru => chk_CSUsePaste.IsOn ? (ru ? "Буфер обмена" : "Clipboard") : (ru ? "Ввод текста" : "Typing"),
 				ToggleField(chk_SelectedTextGetMoreTries, nud_SelectedTextGetTriesCount), chk_CSUsePaste, Hchk_cmdbackfix);
 
-			tab_autoswitch.AddCard("Автоисправление по словарю", "Dictionary-based correction",
-				chk_AutoSwitch,
-				Hint("Слова проверяются по словарю. Например, ghbdtn → привет.", "Checks words against the dictionary. For example, ghbdtn → привет."),
-				autoSwitchOnEnter, chk_AutoSwitchSpaceAfter, chk_AutoSwitchSwitchToGuessLayout, chk_ASUsePaste);
-			tab_autoswitch.AddCard("Словарь", "Dictionary", Row(btn_UpdateAutoSwitchDictionary, lbl_AutoSwitchWordsCount),
+			dictionaryStatus.DownloadButton = btn_UpdateAutoSwitchDictionary;
+			tab_autoswitch.IsVisibleChanged += (_, __) => {
+				if (tab_autoswitch.IsVisible) {
+					RefreshDictionaryControls();
+					RefreshInactiveDictionaryCount();
+				}
+			};
+			tab_autoswitch.AddCard(null, null,
+				UpdateHeader("Основной словарь", "Main dictionary", lbl_AutoSwitchWordsCount, btn_UpdateAutoSwitchDictionary),
+				Hint("Обновление заменит основной словарь вместе с вашими правками. Личный словарь сохранится.",
+					"Updating replaces the main dictionary, including your edits. Your personal dictionary is kept."),
 				dictionaryStatus, DictionaryEditor());
-			AutomationProperties.SetLabeledBy(txt_AutoSwitchDictionary, chk_AutoSwitch);
-			tab_autoswitch.AddCard("Личный словарь", "Personal dictionary",
+			AutomationProperties.SetLabeledBy(txt_AutoSwitchDictionary, dictionaryEditorButton);
+			tab_autoswitch.AddCard(null, null, chk_AutoSwitch,
+				Hint("Слова проверяются по словарю. Например, ghbdtn → привет.", "Checks words against the dictionary. For example, ghbdtn → привет."));
+			tab_autoswitch.AddGroup("Личный словарь", "Personal dictionary", "\uE8F1",
+				ru => (ru ? "Слов: " : "Words: ") + protectedWords.Count,
 				Hint("Введите слова на том языке, на котором их нужно сохранить. Автоисправление пропускает их независимо от регистра.",
 					"Enter words in the language you want to keep. Auto-correction skips them regardless of capitalization."),
 				ProtectedWordsEditor());
+			tab_autoswitch.AddGroup("Параметры автоисправления", "Auto-correction options", "\uE713",
+				EnabledSummary(chk_AutoSwitch), autoSwitchOnEnter, chk_AutoSwitchSpaceAfter, chk_AutoSwitchSwitchToGuessLayout, chk_ASUsePaste);
 			tab_autoswitch.AddGroup("Паузы и условия срабатывания", "Pauses and activation rules", "\uE769",
 				null,
 				Field(Hlbl_ASEndSymbols, Htxt_ASEndSymbols), Field(Hlbl_AutoSwitchHotkey, Htxt_AutoSwitchHotkeyStr),

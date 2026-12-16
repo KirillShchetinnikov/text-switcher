@@ -159,17 +159,69 @@ namespace Mahou {
 			}
 		}
 
+		readonly SettingsButton dictionaryEditorButton = new SettingsButton();
+		int dictionaryCountVersion;
+
+		async void RefreshInactiveDictionaryCount(bool alreadyCounted = false) {
+			int version = ++dictionaryCountVersion;
+			if (alreadyCounted || dictionaryPath != null || !tab_autoswitch.IsVisible) return;
+			string path = AS_dictfile;
+			if (!File.Exists(path)) {
+				lbl_AutoSwitchWordsCount.Text = MMain.Lang[Languages.Element.AutoSwitchDictionaryWordsCount] + "0";
+				return;
+			}
+			lbl_AutoSwitchWordsCount.Text = SyncText("Слов: …", "Words: …");
+			try {
+				int count = await Task.Run(() => GetSnippetsCount(File.ReadAllText(path)).Item1);
+				if (!IsDisposed && version == dictionaryCountVersion && path == AS_dictfile)
+					lbl_AutoSwitchWordsCount.Text = MMain.Lang[Languages.Element.AutoSwitchDictionaryWordsCount] + count.ToString("N0");
+			} catch (Exception error) {
+				if (!IsDisposed && version == dictionaryCountVersion && path == AS_dictfile)
+					lbl_AutoSwitchWordsCount.Text = SyncText("Слов: —", "Words: —");
+				Logging.Log(() => "Dictionary count failed: " + error.Message, 1);
+			}
+		}
+
+		void SetDictionaryEditorVisible(bool show) {
+			txt_AutoSwitchDictionary.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+			dictionaryEditorButton.Text = show ? SyncText("Скрыть редактор", "Hide editor") :
+				SyncText("Открыть редактор", "Open editor");
+		}
+
+		void ToggleDictionaryEditor() {
+			if (txt_AutoSwitchDictionary.Visibility == Visibility.Visible) {
+				SetDictionaryEditorVisible(false);
+				return;
+			}
+			try {
+				if (dictionaryPath != AS_dictfile) LoadDictionaryEditor();
+				if (AutoSwitchDictionaryTooBig) {
+					System.Diagnostics.Process.Start(Path.Combine(Environment.SystemDirectory, "notepad.exe"), "\"" + AS_dictfile + "\"");
+					dictionaryStatus.Finish(SyncText("Большой словарь открыт в Блокноте. После сохранения перезапустите Text Switcher.",
+						"Large dictionary opened in Notepad. Restart Text Switcher after saving changes."));
+					return;
+				}
+				dictionaryQuery.Clear();
+				SetDictionaryEditorVisible(true);
+				txt_AutoSwitchDictionary.Focus();
+			} catch (Exception error) {
+				dictionaryStatus.Finish(SyncText("Не удалось открыть словарь. ", "Could not open the dictionary. ") + error.Message, true);
+			}
+		}
+
 		StackPanel DictionaryEditor() {
 			var panel = new StackPanel();
-			panel.Children.Add(SearchBox(dictionaryQuery, "Поиск по словарю", "Search dictionary"));
-			var results = new DockPanel { Height = txt_AutoSwitchDictionary.Height };
-			DockPanel.SetDock(dictionarySearchStatus, System.Windows.Controls.Dock.Top);
-			results.Children.Add(dictionarySearchStatus);
-			results.Children.Add(dictionaryMatches);
-			var content = new Grid();
-			content.Children.Add(results);
-			content.Children.Add(txt_AutoSwitchDictionary);
-			panel.Children.Add(EditorFrame(content));
+			var search = SearchBox(dictionaryQuery, "Найти слово", "Find a word");
+			search.Margin = new Thickness(0);
+			dictionaryEditorButton.SetResourceReference(FrameworkElement.StyleProperty, "SettingsLink");
+			dictionaryEditorButton.Click += (_, __) => ToggleDictionaryEditor();
+			presentationUpdates.Add(() => SetDictionaryEditorVisible(txt_AutoSwitchDictionary.Visibility == Visibility.Visible));
+			panel.Children.Add(BrowseRow(search, dictionaryEditorButton));
+			panel.Children.Add(dictionarySearchStatus);
+			dictionaryMatches.Height = txt_AutoSwitchDictionary.Height;
+			panel.Children.Add(dictionaryMatches);
+			panel.Children.Add(txt_AutoSwitchDictionary);
+			SetDictionaryEditorVisible(false);
 			dictionaryMatches.Visibility = dictionarySearchStatus.Visibility = Visibility.Collapsed;
 			transientFields.Add(dictionaryMatches);
 			VirtualizingPanel.SetVirtualizationMode(dictionaryMatches, VirtualizationMode.Recycling);
@@ -184,7 +236,7 @@ namespace Mahou {
 			int version = ++dictionarySearchVersion;
 			string query = dictionaryQuery.Text.Trim();
 			bool searching = query.Length != 0;
-			txt_AutoSwitchDictionary.Visibility = searching ? Visibility.Collapsed : Visibility.Visible;
+			if (searching) SetDictionaryEditorVisible(false);
 			dictionarySearchStatus.Visibility = searching ? Visibility.Visible : Visibility.Collapsed;
 			dictionaryMatches.ItemsSource = null;
 			dictionaryMatches.Visibility = Visibility.Collapsed;
