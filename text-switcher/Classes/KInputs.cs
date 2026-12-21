@@ -204,6 +204,14 @@ namespace Mahou {
 	    	if (done != sinputs.Length)
 	    		Mahou.Logging.Log(()=>"ERROR during send input, lenght: " +done+ ", Win32ERR: " + Marshal.GetLastWin32Error());
 	    }
+
+		// Called inside ExecuteWithBlockInput. Do not release its block mid-correction.
+		internal static bool SendCorrection(List<WinAPI.INPUT> batch) {
+			if (Down(Keys.ControlKey) || Down(Keys.Menu) || Down(Keys.ShiftKey) ||
+				Down(Keys.LWin) || Down(Keys.RWin)) return false;
+			return WinAPI.SendInput((uint)batch.Count, batch.ToArray(), Marshal.SizeOf(typeof(WinAPI.INPUT))) == batch.Count;
+		}
+
 		/// <summary> Stores the state of BlockInput. </summary>
 		public static bool BlockingInput;
 		/// <summary> Calls BlockIput(true), sets BlockInput state to true if successful. If fails, logs it.</summary>

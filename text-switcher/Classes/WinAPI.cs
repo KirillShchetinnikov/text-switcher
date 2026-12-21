@@ -531,6 +531,8 @@ public static class WinAPI {
     public static extern uint GetClipboardSequenceNumber();
     [DllImport("user32.dll")]
     public static extern IntPtr GetClipboardOwner();
+    [DllImport("user32.dll")]
+    public static extern IntPtr GetOpenClipboardWindow();
     [DllImport("user32.dll", SetLastError = true)]
     public static extern bool CloseClipboard();
     [DllImport("user32.dll", SetLastError = true)]

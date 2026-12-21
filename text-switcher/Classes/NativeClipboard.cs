@@ -6,7 +6,7 @@ using System.Text;
 using System.Threading;
 
 namespace Mahou {
-	public static class NativeClipboard {
+	public static partial class NativeClipboard {
 		static bool Open() {
 			var owner = MMain.MAHOU_HANDLE;
 			if (owner == IntPtr.Zero) return false;
@@ -51,12 +51,14 @@ namespace Mahou {
 		}
 
 		// One snapshot per operation. A delayed paste must not overwrite a newer copy.
-		internal sealed class Snapshot : IDisposable {
+		internal sealed partial class Snapshot : IDisposable {
 			readonly List<KeyValuePair<uint, byte[]>> formats = new List<KeyValuePair<uint, byte[]>>();
 			uint sequence;
 			bool changed;
 
 			internal static Snapshot Capture(bool textOnly) {
+				// Never back up another correction's temporary text as the user's clipboard.
+				if (!FinishPending(false)) return null;
 				if (!Open()) return null;
 				try {
 					var snapshot = new Snapshot();
@@ -122,13 +124,17 @@ namespace Mahou {
 			}
 
 			public void Dispose() {
+				if (pending == this) {
+					FinishPending(true);
+					return;
+				}
 				if (!changed) return;
 				if (!Write(formats, this)) Logging.Log(() => "Clipboard restore skipped or failed.", 2);
 				changed = false;
 			}
 
 			internal static bool SetText(string text) {
-				return !String.IsNullOrEmpty(text) && Write(TextData(text), null);
+				return !String.IsNullOrEmpty(text) && FinishPending(false) && Write(TextData(text), null);
 			}
 
 			static List<KeyValuePair<uint, byte[]>> TextData(string text) {
@@ -137,24 +143,33 @@ namespace Mahou {
 				};
 			}
 
-			static bool Write(List<KeyValuePair<uint, byte[]>> data, Snapshot snapshot) {
+			static IntPtr Allocate(byte[] bytes) {
+				var handle = WinAPI.GlobalAlloc(WinAPI.GMEM_MOVEABLE, new UIntPtr((uint)bytes.Length));
+				if (handle == IntPtr.Zero) return handle;
+				var pointer = WinAPI.GlobalLock(handle);
+				if (pointer == IntPtr.Zero) {
+					WinAPI.GlobalFree(handle);
+					return IntPtr.Zero;
+				}
+				try { Marshal.Copy(bytes, 0, pointer, bytes.Length); }
+				finally { WinAPI.GlobalUnlock(handle); }
+				return handle;
+			}
+
+			static bool Write(List<KeyValuePair<uint, byte[]>> data, Snapshot snapshot, bool nonBlocking = false) {
 				// Allocate everything before clearing the clipboard. Once SetClipboardData
 				// succeeds the system owns that handle, even if a later format fails.
 				var handles = new IntPtr[data.Count];
 				try {
 					for (int i = 0; i < data.Count; i++) {
-						byte[] bytes = data[i].Value;
-						var handle = handles[i] = WinAPI.GlobalAlloc(WinAPI.GMEM_MOVEABLE, new UIntPtr((uint)bytes.Length));
-						if (handle == IntPtr.Zero) return false;
-						var pointer = WinAPI.GlobalLock(handle);
-						if (pointer == IntPtr.Zero) return false;
-						try { Marshal.Copy(bytes, 0, pointer, bytes.Length); }
-						finally { WinAPI.GlobalUnlock(handle); }
+						handles[i] = Allocate(data[i].Value);
+						if (handles[i] == IntPtr.Zero) return false;
 					}
-					if (!Open()) return false;
+					if (!(nonBlocking ? WinAPI.OpenClipboard(MMain.MAHOU_HANDLE) : Open())) return false;
 					bool emptied = false;
 					try {
-						if (snapshot != null && !snapshot.Current) return false;
+						if (snapshot != null && (snapshot == pending
+							? WinAPI.GetClipboardOwner() != MMain.MAHOU_HANDLE : !snapshot.Current)) return false;
 						if (!WinAPI.EmptyClipboard()) return false;
 						emptied = true;
 						if (snapshot != null) snapshot.changed = true;

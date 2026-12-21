@@ -1134,7 +1134,8 @@ namespace Mahou {
 				LLHook.ReplayCapturedRealInput();
 			};
 			try {
-				if (onEnter && !CanReplaceBeforeEnter(enterTarget, original)) return;
+				var target = onEnter ? enterTarget : PasteTarget();
+				if (target == IntPtr.Zero || (onEnter && !CanReplaceBeforeEnter(target, original))) return;
 				if (MahouUI.SoundOnAutoSwitch) MahouUI.SoundPlay();
 				if (MahouUI.SoundOnAutoSwitch2) MahouUI.SoundPlay(true);
 				as_lword_layout = asl;
@@ -1142,13 +1143,12 @@ namespace Mahou {
 				bool waitForLayout = changeLayout && MahouUI.UseJKL && MahouUI.SwitchBetweenLayouts && MahouUI.EmulateLS && !JKLERR;
 				uint was = waitForLayout ? Locales.GetCurrentLocale() : 0;
 				Action replace = () => KInputs.ExecuteWithBlockInput(() => {
-					if (onEnter && !CanReplaceBeforeEnter(enterTarget, original)) return;
+					if (target != PasteTarget() || (onEnter && !CanReplaceBeforeEnter(target, original))) return;
 					// Only Space has already reached the editor. Enter is still pending.
 					bool removeSpace = !onEnter && (!MahouUI.AddOneSpace || !MahouUI.AutoSwitchSpaceAfter);
 					bool addSpace = !onEnter && MahouUI.AutoSwitchSpaceAfter;
 					if (MahouUI.AutoSwitchUsePaste) {
-						int backs = word.Count + (!onEnter && !MahouUI.AddOneSpace ? 1 : 0);
-						if (!PasteText(corr + (addSpace ? " " : ""), backs)) return;
+						if (!PasteCorrection(corr + (addSpace ? " " : ""), snip.Length + (onEnter ? 0 : 1), target)) return;
 					} else if (removeSpace) {
 						DoSelf(() => KInputs.MakeInput(KInputs.AddPress(Keys.Back)), "autoswitch_back");
 					}
@@ -1156,8 +1156,10 @@ namespace Mahou {
 					if (!MahouUI.AutoSwitchUsePaste) {
 						StartConvertWord(QWERTZ_wordFIX(word).ToArray(), waitForLayout ? was : Locales.GetCurrentLocale(), true, true);
 					}
-					ExpandSnippet(snip, correction, !MahouUI.AddOneSpace && addSpace,
+					ExpandSnippet(snip, correction, !MahouUI.AutoSwitchUsePaste && !MahouUI.AddOneSpace && addSpace,
 						MahouUI.AutoSwitchSwitchToGuessLayout, true, false, asl);
+					aftsingleAS = true;
+					last_snip = corr;
 				});
 				if (waitForLayout) {
 					jklXHidServ.OnLayoutAction = asl;
@@ -1170,8 +1172,6 @@ namespace Mahou {
 				if (changeLayout) ChangeToLayout(Locales.ActiveWindow(), asl);
 				deferred = waitForLayout;
 				if (!deferred) replace();
-				aftsingleAS = true;
-				last_snip = corr;
 			} finally {
 				if (!deferred) finish();
 			}
@@ -2834,6 +2834,40 @@ namespace Mahou {
 			if (!CanSendSelection(clipboard, target)) return false;
 			KInputs.MakeSelectionInput(replacement, preserveCtrl);
 			return true;
+		}
+
+		// Replace the selection in one input batch. A rejected paste leaves the original
+		// word selected instead of deleting it before the editor processes Ctrl+V.
+		static bool PasteCorrection(string text, int count, IntPtr target) {
+			if (count <= 0 || String.IsNullOrEmpty(text)) return false;
+			var batch = new List<WinAPI.INPUT>();
+			batch.Add(KInputs.AddKey(Keys.LShiftKey, true));
+			batch.AddRange(KInputs.AddPress(Keys.Left, count));
+			batch.Add(KInputs.AddKey(Keys.LShiftKey, false));
+			var libre = MahouUI.LibreCtrlAltShiftV && Locales.ActiveWindowProcess().ProcessName.ToLower().Contains("soffice.");
+			batch.Add(KInputs.AddKey(Keys.LControlKey, true));
+			if (libre) {
+				batch.Add(KInputs.AddKey(Keys.LShiftKey, true));
+				batch.Add(KInputs.AddKey(Keys.LMenu, true));
+			}
+			batch.AddRange(KInputs.AddPress(Keys.V));
+			if (libre) {
+				batch.Add(KInputs.AddKey(Keys.LMenu, false));
+				batch.Add(KInputs.AddKey(Keys.LShiftKey, false));
+			}
+			batch.Add(KInputs.AddKey(Keys.LControlKey, false));
+			var clipboard = NativeClipboard.Snapshot.Capture(MahouUI.ClipBackOnlyText);
+			if (clipboard == null) return false;
+			bool scheduled = false;
+			try {
+				if (!CanSendSelection(clipboard, target) || !clipboard.PrepareCorrection(text, target) ||
+					!CanSendSelection(clipboard, target) || !KInputs.SendCorrection(batch)) return false;
+				clipboard.ScheduleRestore();
+				scheduled = true;
+				return true;
+			} finally {
+				if (!scheduled) clipboard.Dispose();
+			}
 		}
 
 		public static bool PasteText(string text, int backspaces = 0) {

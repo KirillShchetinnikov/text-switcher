@@ -401,6 +401,10 @@ namespace Mahou {
 		}
 		#region WndProc(Hotkeys) & Functions
 		protected override void WndProc(ref Message m) {
+			if (NativeClipboard.Snapshot.HandleRenderMessage(m.Msg, m.WParam)) {
+				m.Result = IntPtr.Zero;
+				return;
+			}
 			if (keepAwake != null && m.Msg == KeepAwake.WM_POWERBROADCAST && m.WParam.ToInt32() == KeepAwake.PBT_APMRESUMEAUTOMATIC)
 				keepAwake.Resume();
 			if (m.Msg == MMain.ao) { // ao = Already Opened
@@ -3236,6 +3240,7 @@ namespace Mahou {
 			return chooser.ShowDialog(settingsWindow) == true ? chooser.FileName : "";
 		}
 		void PreExit(bool hideicon = true) {
+			NativeClipboard.Snapshot.FinishPending(true);
 			if (UseJKL && !KMHook.JKLERR)
 				jklXHidServ.Destroy();
 			if (hideicon) {
