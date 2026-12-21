@@ -91,7 +91,7 @@ namespace Mahou {
 			DefaultFor(autoSwitchOnEnter, "AutoSwitch", "OnEnter");
 			DefaultFor(chk_AutoSwitchSpaceAfter, "AutoSwitch", "SpaceAfter");
 			DefaultFor(chk_AutoSwitchSwitchToGuessLayout, "AutoSwitch", "SwitchToGuessLayout");
-			DefaultFor(chk_ASUsePaste, "AutoSwitch", "UsePaste");
+			ResetMenu(correctionMode, () => correctionMode.SelectedIndex = (int)CorrectionMode.Automatic);
 			DefaultFor(keepPunctuation, "Functions", "SymbolIgnoreModeEnabled");
 			ResetMenu(ignoredSymbols, () => ignoredSymbols.Text = Configs.DefaultIgnoredSymbols);
 			DefaultFor(chk_DisplayLangPanel, "LangPanel", "Display");

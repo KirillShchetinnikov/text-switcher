@@ -339,7 +339,6 @@ namespace Mahou {
 		private SettingsLink lnk_PixelDrain;
 		private SettingsButton btn_Sound2Test;
 		private SettingsButton btn_SoundTest;
-		private SettingsToggle chk_ASUsePaste;
 		private TextBlock Hlbl___pasteRestoreDelay;
 		private SettingsNumber Hnud___pasteRestoreDelay;
 		private TextBlock Hlbl___pasteKeyPressDelay;
@@ -737,7 +736,6 @@ namespace Mahou {
 			lnk_PixelDrain = new SettingsLink() { Text = "pixeldrain" };
 			btn_Sound2Test = new SettingsButton() { Text = "▶" };
 			btn_SoundTest = new SettingsButton() { Text = "▶" };
-			chk_ASUsePaste = new SettingsToggle() { Text = "Use paste instead of SendInput." };
 			Hlbl___pasteRestoreDelay = new TextBlock() { Text = "Delay before restoring old clipboard after Ctrl+V in __paste(...)(ms):" };
 			Hnud___pasteRestoreDelay = new SettingsNumber() { Maximum = 20000, Increment = 10 };
 			Hlbl___pasteKeyPressDelay = new TextBlock() { Text = "Delay before sending Ctrl+V in __paste(...)(ms):" };

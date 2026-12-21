@@ -165,7 +165,10 @@ namespace Mahou {
 					"Enter words in the language you want to keep. Auto-correction skips them regardless of capitalization."),
 				ProtectedWordsEditor());
 			tab_autoswitch.AddGroup("Параметры автоисправления", "Auto-correction options", "\uE713",
-				EnabledSummary(chk_AutoSwitch), autoSwitchOnEnter, chk_AutoSwitchSpaceAfter, chk_AutoSwitchSwitchToGuessLayout, chk_ASUsePaste);
+				EnabledSummary(chk_AutoSwitch), autoSwitchOnEnter, chk_AutoSwitchSpaceAfter, chk_AutoSwitchSwitchToGuessLayout,
+				Field(correctionModeLabel, correctionMode, true),
+				Hint("В автоматическом режиме текст до " + CorrectionModes.UnicodeLimit + " символов включительно вводится через Unicode, более длинный — через буфер обмена.",
+					"Automatic uses Unicode for up to " + CorrectionModes.UnicodeLimit + " characters and the clipboard for longer text."));
 			tab_autoswitch.AddGroup("Паузы и условия срабатывания", "Pauses and activation rules", "\uE769",
 				null,
 				Field(Hlbl_ASEndSymbols, Htxt_ASEndSymbols), Field(Hlbl_AutoSwitchHotkey, Htxt_AutoSwitchHotkeyStr),
@@ -436,6 +439,7 @@ namespace Mahou {
 			RefreshAdvancedSettingsLabels();
 			ShowSnippetError();
 			TranslateSleepSettings(ru);
+			TranslateCorrectionSettings(ru);
 			showSettingsOnStartup.Text = ru ? "Запускать в открытом состоянии" : "Open settings on startup";
 			showTrayClipboard.Text = ru ? "Буфер обмена" : "Clipboard";
 			showTrayQuickToggle.Text = ru ? "Быстрое переключение" : "Quick toggle";

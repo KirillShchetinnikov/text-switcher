@@ -171,6 +171,8 @@
     <Compile Include="Classes\miniaudio.cs" />
     <Compile Include="Classes\NativeClipboard.cs" />
     <Compile Include="Classes\CorrectionClipboard.cs" />
+    <Compile Include="Classes\CorrectionMode.cs" />
+    <Compile Include="CorrectionSettings.cs" />
     <Compile Include="Classes\ProgramExclusions.cs" />
     <Compile Include="Classes\ProfileFiles.cs" />
     <Compile Include="Classes\Threads.cs" />

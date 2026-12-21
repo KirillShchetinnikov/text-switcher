@@ -43,7 +43,7 @@ namespace Mahou {
 						   UseCustomSound2, SoundOnAutoSwitch2, SoundOnConvLast2, SoundOnSnippets2, SoundOnLayoutSwitch2, TrOnDoubleClick,
 						   TrEnabled, TrBorderAero, OnceSpecific, WriteInputHistory, UsePaste,
 						   WriteInputHistoryByDate, WriteInputHistoryHourly, MahouMM = false,
-						   hk_result, multi_continue = true, ZxZ = true, configs_loading, AutoSwitchUsePaste;
+						   hk_result, multi_continue = true, ZxZ = true, configs_loading;
 		public static List<int> HKBlockAlt = new List<int>();
 		public static bool BlockAltUpNOW = false;
 		Action pendingDictionary;
@@ -219,6 +219,7 @@ namespace Mahou {
 			persistentLayout1Programs = new PersistentLayoutProgramList(this, grb_PersistentLayout1);
 			persistentLayout2Programs = new PersistentLayoutProgramList(this, grb_PersistentLayout2);
 			InitializeProgramExclusionEditor();
+			InitializeCorrectionSettings();
 			InitializeSleepSettings();
 			if (MMain.C_SWITCH) {
 				chk_AppDataConfigs.IsEnabled = false;
@@ -1307,7 +1308,7 @@ namespace Mahou {
 				MMain.MyConfs.Write("AutoSwitch", "SpaceAfter", chk_AutoSwitchSpaceAfter.IsOn.ToString());
 				MMain.MyConfs.Write("AutoSwitch", "SwitchToGuessLayout", chk_AutoSwitchSwitchToGuessLayout.IsOn.ToString());
 				SaveEditedText(Path.Combine(nPath, "AS_dict.txt"), ref savedDictionary, txt_AutoSwitchDictionary.Text);
-				MMain.MyConfs.Write("AutoSwitch", "UsePaste", chk_ASUsePaste.IsOn.ToString());
+				SaveCorrectionSettings();
 				#endregion
 				#region Appearence & Hotkeys
 				SaveFromTemps();
@@ -1851,7 +1852,7 @@ namespace Mahou {
 			else SetDictionaryEditor(null);
 			KMHook.ReInitSnippets(savedSnippets ?? "");
 			MahouUIActivated((object)1, new EventArgs());
-			AutoSwitchUsePaste = chk_ASUsePaste.IsOn = MMain.MyConfs.ReadBool("AutoSwitch", "UsePaste");
+			LoadCorrectionSettings();
 			#endregion
 			LoadTemps();
 			#region DICT reload
@@ -2216,7 +2217,7 @@ namespace Mahou {
 			// Snippets tab
 			lbl_SnippetsCount.IsEnabled = lbl_SnippetExpandKey.IsEnabled = cbb_SnippetExpandKeys.IsEnabled = txt_Snippets.IsEnabled = chk_SnippetsSwitchToGuessLayout.IsEnabled = chk_SnippetsSpaceAfter.IsEnabled = lnk_SnipOpen.IsEnabled = chk_Snippets.IsOn;
 			// Auto Switch tab
-			chk_ASUsePaste.IsEnabled = chk_AutoSwitchSwitchToGuessLayout.IsEnabled = autoSwitchOnEnter.IsEnabled =
+			correctionMode.IsEnabled = chk_AutoSwitchSwitchToGuessLayout.IsEnabled = autoSwitchOnEnter.IsEnabled =
 				chk_AutoSwitchSpaceAfter.IsEnabled = chk_AutoSwitch.IsOn;
 			RefreshDictionaryControls();
 			// Persistent Layout tab
@@ -4184,7 +4185,6 @@ namespace Mahou {
 			dictionaryStatus.RefreshLanguage();
 			RefreshDictionaryControls();
 			lbl_AutoSwitchWordsCount.Text = MMain.Lang[Languages.Element.AutoSwitchDictionaryWordsCount] + AutoSwitchCount.ToString("N0");
-			chk_ASUsePaste.Text = MMain.Lang[Languages.Element.AutoSwitchUsePaste];
 			#endregion
 			#region Hotkeys
 			grb_Hotkey.Header = MMain.Lang[Languages.Element.Hotkey];

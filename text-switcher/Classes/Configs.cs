@@ -432,6 +432,8 @@ namespace Mahou {
 			// Toggle main window hotkey
 			#endregion
 			#region AutoSwitch section
+			// Read the old switch before adding defaults so a new profile can use Automatic.
+			CheckString("AutoSwitch", "InsertMode", CorrectionModes.Read("", Read("AutoSwitch", "UsePaste")).ToString());
 			CheckBool("AutoSwitch", "UsePaste", "false");
 			CheckBool("AutoSwitch", "SwitchToGuessLayout", "true");
 			CheckBool("AutoSwitch", "OnEnter", "false");

@@ -205,6 +205,20 @@ namespace Mahou {
 	    		Mahou.Logging.Log(()=>"ERROR during send input, lenght: " +done+ ", Win32ERR: " + Marshal.GetLastWin32Error());
 	    }
 
+		// The dictionary already supplies the exact text. Do not guess virtual keys
+		// or synthesize Shift for Unicode packets, even when GuessKeyCodeFix is on.
+		internal static void AppendUnicode(List<WinAPI.INPUT> batch, string text) {
+			foreach (char unit in text) {
+				var input = new WinAPI.INPUT { Type = WinAPI.INPUT_KEYBOARD };
+				input.Data.Keyboard = new WinAPI.KEYBDINPUT {
+					Scan = unit, Flags = WinAPI.KEYEVENTF_UNICODE, ExtraInfo = KMHook.SimulationKey
+				};
+				batch.Add(input);
+				input.Data.Keyboard.Flags |= WinAPI.KEYEVENTF_KEYUP;
+				batch.Add(input);
+			}
+		}
+
 		// Called inside ExecuteWithBlockInput. Do not release its block mid-correction.
 		internal static bool SendCorrection(List<WinAPI.INPUT> batch) {
 			if (Down(Keys.ControlKey) || Down(Keys.Menu) || Down(Keys.ShiftKey) ||

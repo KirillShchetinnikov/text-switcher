@@ -147,7 +147,6 @@ public class Languages
 		AutoSwitchUpdateDictionary,
 		AutoSwitchDictionaryWordsCount,
 		AutoSwitchDictionaryTooBigToDisplay,
-		AutoSwitchUsePaste,
 		#endregion
 		#region Hotkeys
 		ToggleMainWnd,
@@ -483,7 +482,6 @@ public class Languages
 		{ Element.AutoSwitchUpdateDictionary, "Update dictionary" },
 		{ Element.AutoSwitchDictionaryWordsCount, "Words: " }, 
 		{ Element.AutoSwitchDictionaryTooBigToDisplay, "The dictionary is too large to display.\r\nTo reload it, restart Text Switcher, toggle automatic correction off and back on using Apply each time, or use the shortcut under Text tools → Auto-correction → Pauses and activation rules." },
-		{ Element.AutoSwitchUsePaste, "Paste corrected text from the clipboard" },
 		#endregion
 		#region Hotkeys
 		{ Element.ToggleMainWnd, "Show or hide settings" },
@@ -828,7 +826,6 @@ Specify layout code 0 to disable this feature." },
 		{ Element.AutoSwitchUpdateDictionary, "Обновить словарь" },
 		{ Element.AutoSwitchDictionaryWordsCount, "Слов: " }, 
 		{ Element.AutoSwitchDictionaryTooBigToDisplay, "Словарь слишком большой для отображения.\r\nЧтобы загрузить его заново, перезапустите Text Switcher, выключите и снова включите автоисправление с нажатием «Применить» после каждого действия или воспользуйтесь горячей клавишей из раздела «Обработка текста → Автоисправление → Паузы и условия срабатывания»." },
-		{ Element.AutoSwitchUsePaste, "Вставлять исправленный текст через буфер обмена" },
 		#endregion
 		#endregion
 		#region Hotkeys

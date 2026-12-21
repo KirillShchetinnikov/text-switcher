@@ -64,6 +64,7 @@ namespace Mahou {
 		};
 		public static NCR[] NCRules = new NCR[] { };
 		static AutoSwitchIndex autoSwitchIndex, endingIndex;
+		internal static CorrectionMode DefaultCorrectionMode;
 		internal static HashSet<string> ProtectedWords = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 		internal static bool HasAutoSwitchRules { get { return autoSwitchIndex != null; } }
 		static DICT<string,string> DefaultTransliterationDict = new DICT<string, string>( new Dictionary<string,string>() {
@@ -1136,6 +1137,7 @@ namespace Mahou {
 			try {
 				var target = onEnter ? enterTarget : PasteTarget();
 				if (target == IntPtr.Zero || (onEnter && !CanReplaceBeforeEnter(target, original))) return;
+				var mode = CorrectionModes.Resolve(DefaultCorrectionMode, corr);
 				if (MahouUI.SoundOnAutoSwitch) MahouUI.SoundPlay();
 				if (MahouUI.SoundOnAutoSwitch2) MahouUI.SoundPlay(true);
 				as_lword_layout = asl;
@@ -1147,16 +1149,18 @@ namespace Mahou {
 					// Only Space has already reached the editor. Enter is still pending.
 					bool removeSpace = !onEnter && (!MahouUI.AddOneSpace || !MahouUI.AutoSwitchSpaceAfter);
 					bool addSpace = !onEnter && MahouUI.AutoSwitchSpaceAfter;
-					if (MahouUI.AutoSwitchUsePaste) {
-						if (!PasteCorrection(corr + (addSpace ? " " : ""), snip.Length + (onEnter ? 0 : 1), target)) return;
+					bool keyboard = mode == CorrectionMode.Keyboard;
+					if (!keyboard) {
+						if (!InsertCorrection(corr + (addSpace ? " " : ""), snip.Length + (onEnter ? 0 : 1), target, mode)) return;
 					} else if (removeSpace) {
 						DoSelf(() => KInputs.MakeInput(KInputs.AddPress(Keys.Back)), "autoswitch_back");
 					}
-					if (removeSpace && MahouUI.AddOneSpace) word.RemoveAt(word.Count - 1);
-					if (!MahouUI.AutoSwitchUsePaste) {
+					if (removeSpace && MahouUI.AddOneSpace && word.Count > 0 && word[word.Count - 1].key == Keys.Space)
+						word.RemoveAt(word.Count - 1);
+					if (keyboard) {
 						StartConvertWord(QWERTZ_wordFIX(word).ToArray(), waitForLayout ? was : Locales.GetCurrentLocale(), true, true);
 					}
-					ExpandSnippet(snip, correction, !MahouUI.AutoSwitchUsePaste && !MahouUI.AddOneSpace && addSpace,
+					ExpandSnippet(snip, correction, keyboard && !MahouUI.AddOneSpace && addSpace,
 						MahouUI.AutoSwitchSwitchToGuessLayout, true, false, asl);
 					aftsingleAS = true;
 					last_snip = corr;
@@ -2838,12 +2842,16 @@ namespace Mahou {
 
 		// Replace the selection in one input batch. A rejected paste leaves the original
 		// word selected instead of deleting it before the editor processes Ctrl+V.
-		static bool PasteCorrection(string text, int count, IntPtr target) {
+		static bool InsertCorrection(string text, int count, IntPtr target, CorrectionMode mode) {
 			if (count <= 0 || String.IsNullOrEmpty(text)) return false;
 			var batch = new List<WinAPI.INPUT>();
 			batch.Add(KInputs.AddKey(Keys.LShiftKey, true));
 			batch.AddRange(KInputs.AddPress(Keys.Left, count));
 			batch.Add(KInputs.AddKey(Keys.LShiftKey, false));
+			if (mode == CorrectionMode.Unicode) {
+				KInputs.AppendUnicode(batch, text);
+				return target == PasteTarget() && KInputs.SendCorrection(batch);
+			}
 			var libre = MahouUI.LibreCtrlAltShiftV && Locales.ActiveWindowProcess().ProcessName.ToLower().Contains("soffice.");
 			batch.Add(KInputs.AddKey(Keys.LControlKey, true));
 			if (libre) {
