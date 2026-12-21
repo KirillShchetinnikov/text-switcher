@@ -519,8 +519,12 @@ public static class WinAPI {
     #region NativeClipboard requires 
     [DllImport("shell32.dll", CharSet = CharSet.Auto)]
     public static extern int DragQueryFile(IntPtr hDrop, uint iFile, [Out] StringBuilder lpszFile, int cch);
-    [DllImport("user32.dll", CharSet = CharSet.Auto)]
+    [DllImport("user32.dll", SetLastError = true)]
     public static extern IntPtr GetClipboardData(uint uFormat);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    public static extern int GetClipboardFormatName(uint format, StringBuilder name, int capacity);
+    [DllImport("kernel32.dll")]
+    public static extern void SetLastError(uint error);
     [DllImport("user32.dll", CharSet = CharSet.Auto)]
     public static extern IntPtr SetClipboardData(uint uFormat, IntPtr hMem);
     [DllImport("user32.dll", SetLastError = true)]

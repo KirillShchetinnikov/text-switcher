@@ -19,8 +19,7 @@ namespace Mahou {
 		}
 
 		// The caller holds the clipboard open. Only HGLOBAL formats belong here.
-		static byte[] ReadBytes(uint format) {
-			var handle = WinAPI.GetClipboardData(format);
+		static byte[] ReadBytes(IntPtr handle) {
 			if (handle == IntPtr.Zero) return null;
 			var size = WinAPI.GlobalSize(handle).ToUInt64();
 			if (size == 0 || size > Int32.MaxValue) return null;
@@ -37,7 +36,7 @@ namespace Mahou {
 
 		static string ReadText(uint format, bool wide) {
 			if (!WinAPI.IsClipboardFormatAvailable(format)) return null;
-			var data = ReadBytes(format);
+			var data = ReadBytes(WinAPI.GetClipboardData(format));
 			if (data == null) return null;
 			var text = wide ? Encoding.Unicode.GetString(data, 0, data.Length & ~1) : Encoding.Default.GetString(data);
 			int end = text.IndexOf('\0');
@@ -78,7 +77,7 @@ namespace Mahou {
 								format == WinAPI.CF_DSPBITMAP || format == WinAPI.CF_DSPMETAFILEPICT ||
 								format == WinAPI.CF_DSPENHMETAFILE || format == WinAPI.CF_OWNERDISPLAY ||
 								(format >= 0x200 && format <= 0x3ff)) return null;
-							if (!snapshot.Add(format)) return null;
+							if (!snapshot.Add(format, unicode)) return null;
 						}
 						if (Marshal.GetLastWin32Error() != 0) return null;
 					}
@@ -89,8 +88,19 @@ namespace Mahou {
 				}
 			}
 
-			bool Add(uint format) {
-				var data = ReadBytes(format);
+			bool Add(uint format, bool hasUnicode = false) {
+				// Windows 11 Notepad also advertises EnterpriseDataProtectionId for
+				// plain text, with no handle and no error. Preserve actual payloads
+				// and abort on read errors, including access denied.
+				bool registered = hasUnicode && format >= 0xC000;
+				if (registered) WinAPI.SetLastError(0);
+				var handle = WinAPI.GetClipboardData(format);
+				if (registered && handle == IntPtr.Zero && Marshal.GetLastWin32Error() == 0) {
+					var name = new StringBuilder(256);
+					return WinAPI.GetClipboardFormatName(format, name, name.Capacity) > 0 &&
+						name.ToString() == "EnterpriseDataProtectionId";
+				}
+				var data = ReadBytes(handle);
 				if (data == null) return false;
 				formats.Add(new KeyValuePair<uint, byte[]>(format, data));
 				return true;
