@@ -2912,8 +2912,7 @@ namespace Mahou {
 			return true;
 		}
 
-		// Replace the selection in one input batch. A rejected paste leaves the original
-		// word selected instead of deleting it before the editor processes Ctrl+V.
+		// Keep the original selected until the editor processes the replacement.
 		static bool InsertCorrection(string text, int count, IntPtr target, CorrectionMode mode) {
 			if (count <= 0 || String.IsNullOrEmpty(text)) return false;
 			var batch = new List<WinAPI.INPUT>();
@@ -2921,7 +2920,7 @@ namespace Mahou {
 			batch.AddRange(KInputs.AddPress(Keys.Left, count));
 			batch.Add(KInputs.AddKey(Keys.LShiftKey, false));
 			if (mode == CorrectionMode.Clipboard) {
-				var paste = new List<WinAPI.INPUT>(batch);
+				var paste = new List<WinAPI.INPUT>();
 				AppendPasteShortcut(paste);
 				var clipboard = NativeClipboard.Snapshot.Capture(MahouUI.ClipBackOnlyText);
 				if (clipboard != null) {
@@ -2930,7 +2929,13 @@ namespace Mahou {
 						if (CanSendSelection(clipboard, target) && clipboard.PrepareCorrection(text, target) &&
 							target == PasteTarget() && clipboard.OwnsCorrection) {
 							// SendInput may deliver only part of the batch. Never retry after this point.
-							if (!KInputs.SendCorrection(paste)) return false;
+							if (!KInputs.SendCorrection(batch)) return false;
+							// ProseMirror synchronizes the DOM selection with its document
+							// asynchronously. Ctrl+V in the same batch can append the correction.
+							var wait = Stopwatch.StartNew();
+							while (wait.ElapsedMilliseconds < 40) WinAPI.WaitForSentMessages(4);
+							if (target != PasteTarget() || !clipboard.OwnsCorrection ||
+								!KInputs.SendCorrection(paste)) return false;
 							clipboard.ScheduleRestore();
 							scheduled = true;
 							return true;
