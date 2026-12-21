@@ -30,8 +30,8 @@ using System.Resources;
 // Можно задать все значения или принять номер построения и номер редакции по умолчанию, 
 // используя "*", как показано ниже:
 // [assembly: AssemblyVersion("1.0.*")]
-[assembly: AssemblyVersion ("3.10.2")]
-[assembly: AssemblyFileVersion ("3.10.2")]
-[assembly: AssemblyInformationalVersion ("3.10.2")]
+[assembly: AssemblyVersion ("3.10.3")]
+[assembly: AssemblyFileVersion ("3.10.3")]
+[assembly: AssemblyInformationalVersion ("3.10.3")]
 [assembly: NeutralResourcesLanguage ("")]
 [assembly: AssemblyDefaultAlias ("BladeMight")]
