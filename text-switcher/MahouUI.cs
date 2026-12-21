@@ -734,18 +734,8 @@ namespace Mahou {
 						}
 						break;
 					}
-					if (!cbe) {
-						KMHook.DoSelf(() => {
-							KMHook.ClearModifiers();
-							if (MahouUI.UsePaste) {
-								if (!KMHook.PasteText(CycleCaseBase)) return;
-							} else {
-								KInputs.MakeInput(KInputs.AddString(CycleCaseBase));
-							}
-							MahouUI.hk_result = true;
-							KMHook.ReSelect(CycleCaseBase.Length, "B");
-		                }, "Cycle Case [B]ase restore");
-					} break;
+					KMHook.SelectionConversion(KMHook.ConvT.OriginalCase);
+					break;
 				default:
 					Logging.Log(()=>"I have no idea what: " + a + " means..."); break;
 			}

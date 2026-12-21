@@ -55,11 +55,28 @@ namespace Mahou {
 			uint sequence;
 			bool changed;
 
-			internal static Snapshot Capture(bool textOnly) {
+			// A selection must not replace rich, private, or delayed data with a
+			// byte snapshot. Inspect formats under the same lock as the capture.
+			internal static Snapshot CaptureForSelection() {
+				return Capture(false, true);
+			}
+
+			static bool OnlyPlainText() {
+				uint format = 0;
+				while ((format = WinAPI.EnumClipboardFormats(format)) != 0) {
+					if (format != WinAPI.CF_UNICODETEXT && format != WinAPI.CF_TEXT &&
+						format != WinAPI.CF_OEMTEXT && format != WinAPI.CF_LOCALE) return false;
+				}
+				return Marshal.GetLastWin32Error() == 0;
+			}
+
+			internal static Snapshot Capture(bool textOnly, bool plainOnly = false) {
 				// Never back up another correction's temporary text as the user's clipboard.
 				if (!FinishPending(false)) return null;
 				if (!Open()) return null;
 				try {
+					// Inspect the whole list before requesting any delayed data.
+					if (plainOnly && !OnlyPlainText()) return null;
 					var snapshot = new Snapshot();
 					bool unicode = WinAPI.IsClipboardFormatAvailable(WinAPI.CF_UNICODETEXT);
 					if (textOnly && unicode) {
@@ -67,8 +84,9 @@ namespace Mahou {
 					} else {
 						uint format = 0;
 						while ((format = WinAPI.EnumClipboardFormats(format)) != 0) {
-							// Windows synthesizes the ANSI/OEM and bitmap variants.
-							if (unicode && (format == WinAPI.CF_TEXT || format == WinAPI.CF_OEMTEXT)) continue;
+							// Selection fallback keeps even explicit ANSI/OEM variants.
+							// Other operations let Windows synthesize them from Unicode.
+							if (!plainOnly && unicode && (format == WinAPI.CF_TEXT || format == WinAPI.CF_OEMTEXT)) continue;
 							if (format == WinAPI.CF_BITMAP && WinAPI.IsClipboardFormatAvailable(WinAPI.CF_DIB)) continue;
 							if (format == WinAPI.CF_DIBV5 && WinAPI.IsClipboardFormatAvailable(WinAPI.CF_DIB)) continue;
 							// GDI objects and private handles cannot be restored by copying bytes.
@@ -124,13 +142,17 @@ namespace Mahou {
 					if (expectedOwnerPid != 0) {
 						uint ownerPid;
 						WinAPI.GetWindowThreadProcessId(WinAPI.GetClipboardOwner(), out ownerPid);
-						// A concurrent copy belongs to the user. Do not consume or restore over it.
-						if (ownerPid != expectedOwnerPid) return null;
+						// Do not adopt a concurrent copy as our sequence. This also
+						// stops the Ctrl+C retry from overwriting the user's new data.
+						if (ownerPid != expectedOwnerPid) {
+							changed = false;
+							return null;
+						}
 					}
 					changed = true;
 					return ReadText(WinAPI.CF_UNICODETEXT, true);
 				} finally {
-					sequence = WinAPI.GetClipboardSequenceNumber();
+					if (changed) sequence = WinAPI.GetClipboardSequenceNumber();
 					WinAPI.CloseClipboard();
 				}
 			}
