@@ -170,6 +170,7 @@
     <Compile Include="Classes\Memory.cs" />
     <Compile Include="Classes\miniaudio.cs" />
     <Compile Include="Classes\NativeClipboard.cs" />
+    <Compile Include="Classes\NotepadSelection.cs" />
     <Compile Include="Classes\CorrectionClipboard.cs" />
     <Compile Include="Classes\CorrectionMode.cs" />
     <Compile Include="CorrectionSettings.cs" />

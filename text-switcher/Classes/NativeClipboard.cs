@@ -100,7 +100,7 @@ namespace Mahou {
 
 			// A copy that did not change the sequence produced no selection.
 			// There is no need to empty the original clipboard to detect this.
-			internal string ReadCopy() {
+			internal string ReadCopy(uint expectedOwnerPid = 0) {
 				var wait = Stopwatch.StartNew();
 				while (Current && wait.ElapsedMilliseconds < 30) {
 					// A previous restore made us the owner. Let the editor finish WM_DESTROYCLIPBOARD.
@@ -111,6 +111,12 @@ namespace Mahou {
 				if (!Open()) return null;
 				try {
 					if (Current) return null;
+					if (expectedOwnerPid != 0) {
+						uint ownerPid;
+						WinAPI.GetWindowThreadProcessId(WinAPI.GetClipboardOwner(), out ownerPid);
+						// A concurrent copy belongs to the user. Do not consume or restore over it.
+						if (ownerPid != expectedOwnerPid) return null;
+					}
 					changed = true;
 					return ReadText(WinAPI.CF_UNICODETEXT, true);
 				} finally {

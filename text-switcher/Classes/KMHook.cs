@@ -2610,11 +2610,12 @@ namespace Mahou {
 		internal static void ConvertSelection(bool preserveCtrl) {
 			Debug.WriteLine("Start CS");
 			try { //Used to catch errors
+				var notepad = NotepadSelection.Detect(PasteTarget());
 				DoSelf(() => WithSelection((ClipStr, clipboard, pasteTarget) => {
 					Logging.Log(()=>"[CS] > Starting Convert selection.");
 					if (!String.IsNullOrEmpty(ClipStr)) {
 						csdoing = true;
-						var result = "";
+						string result = null;
 						int items = 0;
 						if (MahouUI.ConvertSelectionLS && !MahouUI.OneLayoutWholeWord) {
 							Logging.Log(()=>"[CS] > Using CS-Switch mode.");
@@ -2639,8 +2640,21 @@ namespace Mahou {
 							ChangeLayout(true);
 							var index = 0;
 							var q = new List<WinAPI.INPUT>();
+							var mapped = notepad == null ? null : new StringBuilder(ClipStr.Length);
 							foreach (char c in ClipStr) {
 								items++;
+								if (mapped != null) {
+									// Resolve the same keys to text for a single edit in Notepad.
+									if (KeepSymbol(c) || Char.IsWhiteSpace(c)) {
+										mapped.Append(c);
+										continue;
+									}
+									var converted = InAnother(c, wawasLocale, nowLocale);
+									if (converted.Length == 0 && MahouUI.ConvertSelectionLSPlus)
+										converted = InAnother(c, nowLocale, wawasLocale);
+									mapped.Append(converted.Length == 0 ? c.ToString() : converted);
+									continue;
+								}
 								if (KeepSymbol(c)) {
 									q.AddRange(KInputs.AddString(c.ToString()));
 									index++;
@@ -2702,7 +2716,8 @@ namespace Mahou {
 								}
 								index++;
 							}
-							if (!TryReplaceSelection(q, clipboard, pasteTarget, preserveCtrl)) return;
+							if (mapped != null) result = mapped.ToString();
+							else if (!TryReplaceSelection(q, clipboard, pasteTarget, preserveCtrl)) return;
 						} else {
 							var l1 = cs_layout_last;
 							if (MahouUI.ConvertSelectionLS) {
@@ -2718,18 +2733,28 @@ namespace Mahou {
 							cs_layout_last = l2;
 							//Inputs converted text
 							result = Regex.Replace(result, @"(\d+)[,.?бю/](\d+)[,.?бю/](\d+)[,.?бю/](\d+)", "$1.$2.$3.$4");
+							items = result.Length;
+						}
+						if (notepad != null) {
+							// Layout conversion preserves character count except for the
+							// Armenian digraphs handled in ConvertText and WordGuessLayout.
+							if (String.IsNullOrEmpty(result) || (result.Length < ClipStr.Length &&
+								result.Length < ClipStr.Replace("ու", "u").Replace("Ու", "U").Length)) return;
+							if (!CanSendSelection(clipboard, pasteTarget)) return;
+							MahouUI.hk_result = notepad.Replace(result, clipboard, MahouUI.UsePaste,
+								MahouUI.ReSelect && MahouUI.ReselectCustoms.Contains("N"));
+							return;
+						}
+						if (result != null) {
+							if (result.Length == 0) return;
 							if (MahouUI.UsePaste) {
 								if (!PasteTemporary(result, clipboard, 1, pasteTarget, preserveCtrl)) return;
-							} else {
-								if (String.IsNullOrEmpty(result)) return;
-								if (!TryReplaceSelection(KInputs.AddString(result), clipboard, pasteTarget, preserveCtrl)) return;
-							}
-							items = result.Length;
+							} else if (!TryReplaceSelection(KInputs.AddString(result), clipboard, pasteTarget, preserveCtrl)) return;
 						}
 						if (pasteTarget == PasteTarget()) ReSelect(items, "N", preserveCtrl);
 						MahouUI.hk_result = true;
 					} else { MahouUI.hk_result = false; }
-				}, preserveCtrl), "convert_selection", keepCtrlBreak: preserveCtrl);
+				}, preserveCtrl, notepad), "convert_selection", keepCtrlBreak: preserveCtrl);
 			} catch(Exception e) {
 				Logging.Log(() => "[CS] Selection conversion failed: " + e.GetType().Name, 1);
 			} finally {
@@ -3248,18 +3273,20 @@ namespace Mahou {
 		}
 		// Copy only from external windows. WPF editors (including passwords)
 		// are not controls of the hidden WinForms hotkey window.
-		static void WithSelection(Action<string, NativeClipboard.Snapshot, IntPtr> action, bool preserveCtrl = false) {
+		static void WithSelection(Action<string, NativeClipboard.Snapshot, IntPtr> action, bool preserveCtrl = false,
+			NotepadSelection notepad = null) {
 			IntPtr target = WinAPI.GetForegroundWindow();
 			if (target == IntPtr.Zero || target == MMain.mahou.SettingsHandle) return;
 			var pasteTarget = PasteTarget();
 			Locales.IfLessThan2();
 			using (var clipboard = NativeClipboard.Snapshot.Capture(MahouUI.ClipBackOnlyText)) {
 				if (clipboard == null) return;
-				int tries = MahouUI.SelectedTextGetMoreTries ? MMain.mahou.SelectedTextGetMoreTriesCount : 2;
+				int tries = notepad != null ? 1 :
+					MahouUI.SelectedTextGetMoreTries ? MMain.mahou.SelectedTextGetMoreTriesCount : 2;
 				string text = null;
 				for (int i = 0; i < tries && String.IsNullOrEmpty(text); i++) {
 					if (!CanSendSelection(clipboard, pasteTarget) || target != WinAPI.GetForegroundWindow()) return;
-					text = MakeCopy(clipboard, target, preserveCtrl);
+					text = notepad != null ? notepad.Copy(clipboard, pasteTarget) : MakeCopy(clipboard, target, preserveCtrl);
 				}
 				if (CanSendSelection(clipboard, pasteTarget) && target == WinAPI.GetForegroundWindow())
 					action(String.IsNullOrEmpty(text) ? "" : Regex.Replace(text, "\r?\n|\r", "\n"), clipboard, pasteTarget);
