@@ -53,6 +53,7 @@ namespace Mahou {
 		static ProgramExclusions programExclusions = ProgramExclusions.Read("");
 		static IntPtr cachedExclusionWindow;
 		static uint cachedExclusionPid;
+		static string cachedProcessName;
 		static ExcludedFeatures cachedExclusions;
 		public static Stopwatch pif = new Stopwatch();
 		public static List<IntPtr> ConHost_HWNDs = new List<IntPtr>();
@@ -65,6 +66,7 @@ namespace Mahou {
 		public static NCR[] NCRules = new NCR[] { };
 		static AutoSwitchIndex autoSwitchIndex, endingIndex;
 		internal static CorrectionMode DefaultCorrectionMode;
+		internal static Dictionary<string, CorrectionMode> ProgramCorrectionModes = CorrectionModes.ReadPrograms("");
 		internal static HashSet<string> ProtectedWords = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 		internal static bool HasAutoSwitchRules { get { return autoSwitchIndex != null; } }
 		static DICT<string,string> DefaultTransliterationDict = new DICT<string, string>( new Dictionary<string,string>() {
@@ -1137,7 +1139,7 @@ namespace Mahou {
 			try {
 				var target = onEnter ? enterTarget : PasteTarget();
 				if (target == IntPtr.Zero || (onEnter && !CanReplaceBeforeEnter(target, original))) return;
-				var mode = CorrectionModes.Resolve(DefaultCorrectionMode, corr);
+				var mode = CorrectionModes.Resolve(ActiveCorrectionMode(), corr);
 				if (MahouUI.SoundOnAutoSwitch) MahouUI.SoundPlay();
 				if (MahouUI.SoundOnAutoSwitch2) MahouUI.SoundPlay(true);
 				as_lword_layout = asl;
@@ -2251,10 +2253,24 @@ namespace Mahou {
 			return (GetProgramExclusions(hwnd) & feature) != 0;
 		}
 
+		static CorrectionMode ActiveCorrectionMode() {
+			var rules = ProgramCorrectionModes;
+			if (rules.Count == 0) return DefaultCorrectionMode;
+			string name;
+			LookupProgram(IntPtr.Zero, true, out name);
+			CorrectionMode mode;
+			return name != null && rules.TryGetValue(name, out mode) ? mode : DefaultCorrectionMode;
+		}
+
 		internal static ExcludedFeatures GetProgramExclusions(IntPtr hwnd = default(IntPtr)) {
+			string name;
+			return LookupProgram(hwnd, false, out name);
+		}
+
+		static ExcludedFeatures LookupProgram(IntPtr hwnd, bool needName, out string processName) {
 			lock (programExclusionLock) {
-				if (programExclusions.IsEmpty)
-					return ExcludedFeatures.None;
+				processName = null;
+				if (!needName && programExclusions.IsEmpty) return ExcludedFeatures.None;
 				if (hwnd == IntPtr.Zero)
 					hwnd = WinAPI.GetForegroundWindow();
 
@@ -2262,13 +2278,15 @@ namespace Mahou {
 				WinAPI.GetWindowThreadProcessId(hwnd, out pid);
 				if (pid == 0)
 					return ExcludedFeatures.None;
-				if (hwnd == cachedExclusionWindow && pid == cachedExclusionPid)
+				if (hwnd == cachedExclusionWindow && pid == cachedExclusionPid) {
+					processName = cachedProcessName;
 					return cachedExclusions;
+				}
 
 				try {
-					string processName;
 					using (var process = Process.GetProcessById((int)pid))
 						processName = process.ProcessName;
+					cachedProcessName = processName;
 					cachedExclusions = programExclusions.ForProcess(processName);
 					cachedExclusionWindow = hwnd;
 					cachedExclusionPid = pid;

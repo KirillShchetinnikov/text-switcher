@@ -59,6 +59,7 @@ namespace Mahou {
 				}
 			}
 			yield return ProgramExclusions.Write(excludedPrograms.Select(row => row.Read()));
+			yield return SaveCorrectionPrograms();
 			yield return String.Join(" ", protectedWords);
 			yield return persistentLayout1Programs.Save();
 			yield return persistentLayout2Programs.Save();
@@ -97,6 +98,7 @@ namespace Mahou {
 			foreach (var choices in new[] { Htxt_CycleCaseOrder, Htxt_AutoSwitchIngoreRules, Htxt_ReselectCustoms })
 				choices.Changed += (_, __) => QueueSettingsRefresh(null, null);
 			excludedPrograms.CollectionChanged += (_, __) => QueueSettingsRefresh(null, null);
+			correctionPrograms.CollectionChanged += (_, __) => QueueSettingsRefresh(null, null);
 			protectedWords.CollectionChanged += (_, __) => QueueSettingsRefresh(null, null);
 			RememberSettings();
 		}

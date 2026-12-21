@@ -169,6 +169,11 @@ namespace Mahou {
 				Field(correctionModeLabel, correctionMode, true),
 				Hint("В автоматическом режиме текст до " + CorrectionModes.UnicodeLimit + " символов включительно вводится через Unicode, более длинный — через буфер обмена.",
 					"Automatic uses Unicode for up to " + CorrectionModes.UnicodeLimit + " characters and the clipboard for longer text."));
+			tab_autoswitch.AddGroup("Способ вставки для программ", "Insertion by application", "\uE7F4",
+				ru => (ru ? "Программ: " : "Applications: ") + correctionPrograms.Count,
+				Hint("Выберите способ для каждой программы. Удалите строку, чтобы вернуться к общему способу. Исключения имеют приоритет.",
+					"Choose a method for each application. Remove its row to use the global method. Exclusions take priority."),
+				correctionGrid, correctionPicker.Panel);
 			tab_autoswitch.AddGroup("Паузы и условия срабатывания", "Pauses and activation rules", "\uE769",
 				null,
 				Field(Hlbl_ASEndSymbols, Htxt_ASEndSymbols), Field(Hlbl_AutoSwitchHotkey, Htxt_AutoSwitchHotkeyStr),
