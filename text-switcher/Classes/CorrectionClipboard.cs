@@ -16,6 +16,13 @@ namespace Mahou {
 			Stopwatch elapsed;
 			long restoreAfter, renderedAt = -1;
 
+			internal static bool HasPendingCorrection { get { return pending != null; } }
+
+			// Rendering can advance the sequence while the same correction is still ours.
+			internal bool OwnsCorrection {
+				get { return pending == this && WinAPI.GetClipboardOwner() == MMain.MAHOU_HANDLE; }
+			}
+
 			internal bool PrepareCorrection(string text, IntPtr target) {
 				if (pending != null || String.IsNullOrEmpty(text)) return false;
 				WinAPI.GetWindowThreadProcessId(target, out targetPid);
@@ -87,6 +94,8 @@ namespace Mahou {
 						if (!force && snapshot.elapsed.ElapsedMilliseconds < RestoreTimeout + 1000) return false;
 						Logging.Log(() => "Could not restore the clipboard after auto-correction.", 1);
 					}
+					if (!force && snapshot.renderedAt < 0)
+						Logging.Log(() => "Auto-correction timed out without a clipboard text request.", 2);
 				}
 				snapshot.FreeCorrection();
 				snapshot.changed = false;

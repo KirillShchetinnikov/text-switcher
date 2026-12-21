@@ -1140,10 +1140,8 @@ namespace Mahou {
 				var target = onEnter ? enterTarget : PasteTarget();
 				if (target == IntPtr.Zero || (onEnter && !CanReplaceBeforeEnter(target, original))) return;
 				var mode = CorrectionModes.Resolve(ActiveCorrectionMode(), corr);
-				if (MahouUI.SoundOnAutoSwitch) MahouUI.SoundPlay();
-				if (MahouUI.SoundOnAutoSwitch2) MahouUI.SoundPlay(true);
-				as_lword_layout = asl;
-				bool changeLayout = sourceLayout != asl;
+				// Ctrl+V and Unicode packets do not require a layout change before input.
+				bool changeLayout = mode == CorrectionMode.Keyboard && sourceLayout != asl;
 				bool waitForLayout = changeLayout && MahouUI.UseJKL && MahouUI.SwitchBetweenLayouts && MahouUI.EmulateLS && !JKLERR;
 				uint was = waitForLayout ? Locales.GetCurrentLocale() : 0;
 				Action replace = () => KInputs.ExecuteWithBlockInput(() => {
@@ -1153,7 +1151,11 @@ namespace Mahou {
 					bool addSpace = !onEnter && MahouUI.AutoSwitchSpaceAfter;
 					bool keyboard = mode == CorrectionMode.Keyboard;
 					if (!keyboard) {
-						if (!InsertCorrection(corr + (addSpace ? " " : ""), snip.Length + (onEnter ? 0 : 1), target, mode)) return;
+						if (!InsertCorrection(corr + (addSpace ? " " : ""), snip.Length + (onEnter ? 0 : 1), target, mode)) {
+							Logging.Log(() => "Auto-correction input aborted or incomplete.", 2);
+							return;
+						}
+						if (target != PasteTarget()) return;
 					} else if (removeSpace) {
 						DoSelf(() => KInputs.MakeInput(KInputs.AddPress(Keys.Back)), "autoswitch_back");
 					}
@@ -1162,6 +1164,9 @@ namespace Mahou {
 					if (keyboard) {
 						StartConvertWord(QWERTZ_wordFIX(word).ToArray(), waitForLayout ? was : Locales.GetCurrentLocale(), true, true);
 					}
+					as_lword_layout = asl;
+					if (MahouUI.SoundOnAutoSwitch) MahouUI.SoundPlay();
+					if (MahouUI.SoundOnAutoSwitch2) MahouUI.SoundPlay(true);
 					ExpandSnippet(snip, correction, keyboard && !MahouUI.AddOneSpace && addSpace,
 						MahouUI.AutoSwitchSwitchToGuessLayout, true, false, asl);
 					aftsingleAS = true;
@@ -2915,10 +2920,35 @@ namespace Mahou {
 			batch.Add(KInputs.AddKey(Keys.LShiftKey, true));
 			batch.AddRange(KInputs.AddPress(Keys.Left, count));
 			batch.Add(KInputs.AddKey(Keys.LShiftKey, false));
-			if (mode == CorrectionMode.Unicode) {
-				KInputs.AppendUnicode(batch, text);
-				return target == PasteTarget() && KInputs.SendCorrection(batch);
+			if (mode == CorrectionMode.Clipboard) {
+				var paste = new List<WinAPI.INPUT>(batch);
+				AppendPasteShortcut(paste);
+				var clipboard = NativeClipboard.Snapshot.Capture(MahouUI.ClipBackOnlyText);
+				if (clipboard != null) {
+					bool scheduled = false;
+					try {
+						if (CanSendSelection(clipboard, target) && clipboard.PrepareCorrection(text, target) &&
+							target == PasteTarget() && clipboard.OwnsCorrection) {
+							// SendInput may deliver only part of the batch. Never retry after this point.
+							if (!KInputs.SendCorrection(paste)) return false;
+							clipboard.ScheduleRestore();
+							scheduled = true;
+							return true;
+						}
+					} finally {
+						if (!scheduled) clipboard.Dispose();
+					}
+				}
+				if (target != PasteTarget()) return false;
+				Logging.Log(() => clipboard == null
+					? "Auto-correction clipboard capture unavailable, using Unicode."
+					: "Auto-correction clipboard preparation failed, using Unicode.", 2);
 			}
+			KInputs.AppendUnicode(batch, text);
+			return target == PasteTarget() && KInputs.SendCorrection(batch);
+		}
+
+		static void AppendPasteShortcut(List<WinAPI.INPUT> batch) {
 			var libre = MahouUI.LibreCtrlAltShiftV && Locales.ActiveWindowProcess().ProcessName.ToLower().Contains("soffice.");
 			batch.Add(KInputs.AddKey(Keys.LControlKey, true));
 			if (libre) {
@@ -2931,18 +2961,6 @@ namespace Mahou {
 				batch.Add(KInputs.AddKey(Keys.LShiftKey, false));
 			}
 			batch.Add(KInputs.AddKey(Keys.LControlKey, false));
-			var clipboard = NativeClipboard.Snapshot.Capture(MahouUI.ClipBackOnlyText);
-			if (clipboard == null) return false;
-			bool scheduled = false;
-			try {
-				if (!CanSendSelection(clipboard, target) || !clipboard.PrepareCorrection(text, target) ||
-					!CanSendSelection(clipboard, target) || !KInputs.SendCorrection(batch)) return false;
-				clipboard.ScheduleRestore();
-				scheduled = true;
-				return true;
-			} finally {
-				if (!scheduled) clipboard.Dispose();
-			}
 		}
 
 		public static bool PasteText(string text, int backspaces = 0) {
@@ -3848,7 +3866,7 @@ namespace Mahou {
 							WinAPI.PostMessage(root, (int)WinAPI.WM_INPUTLANGCHANGEREQUEST, 0, LayoutId);
 						}
 					}
-					if (csdoing) WinAPI.WaitForSentMessages(10);
+					if (csdoing || NativeClipboard.Snapshot.HasPendingCorrection) WinAPI.WaitForSentMessages(10);
 					else Thread.Sleep(10);
 					tries++;
 					if (tries >= MMain.locales.Length*2) {
