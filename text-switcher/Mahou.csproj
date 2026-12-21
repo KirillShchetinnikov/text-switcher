@@ -214,6 +214,7 @@
     <Compile Include="SettingsWpf.cs" />
     <Compile Include="SettingsControls.cs" />
     <Compile Include="SettingsDynamicLists.cs" />
+    <Compile Include="StartupSettings.cs" />
     <Compile Include="SettingsFields.cs" />
     <Page Include="SettingsStyles.xaml" />
     <Compile Include="ProgramExclusionSettings.cs" />

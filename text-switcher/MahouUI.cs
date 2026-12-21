@@ -38,7 +38,7 @@ namespace Mahou {
 		public static int ACT_Match = 0, TrayHoverMahouMM = 0;
 		public static volatile bool LoggingEnabled;
 		public static bool dummy, CapsLockDisablerTimer, LangPanelUpperArrow, mouseLTUpperArrow, caretLTUpperArrow,
-						   ShiftInHotkey, AltInHotkey, CtrlInHotkey, WinInHotkey, AutoStartAsAdmin, UseJKL, AutoSwitchEnabled, ReadOnlyNA,
+						   ShiftInHotkey, AltInHotkey, CtrlInHotkey, WinInHotkey, UseJKL, AutoSwitchEnabled, ReadOnlyNA,
 						   SoundEnabled, UseCustomSound, SoundOnAutoSwitch, SoundOnConvLast, SoundOnSnippets, SoundOnLayoutSwitch,
 						   UseCustomSound2, SoundOnAutoSwitch2, SoundOnConvLast2, SoundOnSnippets2, SoundOnLayoutSwitch2, TrOnDoubleClick,
 						   TrEnabled, TrBorderAero, OnceSpecific, WriteInputHistory, UsePaste,
@@ -1119,7 +1119,9 @@ namespace Mahou {
 			var wasForced = Configs.forceAppData;
 			bool saved = false;
 			Exception saveError = null;
+			var undoStartup = new Stack<Action>();
 			try {
+				if (!ApplyStartup(undoStartup)) return false;
 				saved = TrySaveConfigs();
 			} catch (IOException error) {
 				saveError = error;
@@ -1145,6 +1147,7 @@ namespace Mahou {
 				} catch (Exception error) { Configs.ShowSaveError(error); }
 			}
 			// Restore the applied settings before a modal dialog can dispatch sync or tray events.
+			if (undoStartup.Count != 0) RestoreStartup(undoStartup, "");
 			if (saveError != null) Configs.ShowSaveError(saveError);
 			return false;
 		}
@@ -1164,15 +1167,6 @@ namespace Mahou {
 				}
 			}
 			Logging.Log(()=>"Base path: " + nPath);
-			AutoStartAsAdmin = (cbb_AutostartType.SelectedIndex != 0);
-			if (!MMain.IsDevelopment) {
-				if (chk_AutoStart.IsOn) {
-					if (!AutoStartExist(AutoStartAsAdmin))
-						CreateAutoStart();
-				} else if (AutoStartExist(AutoStartAsAdmin)) {
-					AutoStartRemove(AutoStartAsAdmin);
-				}
-			}
 			var exist = File.Exists(ProfileFiles.ReadSettingsPath(nPath));
 			if (latest_save_dir != nPath && exist) only_load = true;
 			if (!exist) {
@@ -1188,7 +1182,10 @@ namespace Mahou {
 				tmpLangTTAppearenceIndex = lsb_LangTTAppearenceForList.SelectedIndex;
 				tmpHotkeysIndex = lsb_Hotkeys.SelectedIndex;
 				#region Functions
-				MMain.MyConfs.Write("Functions", "AutoStartAsAdmin", AutoStartAsAdmin.ToString());
+				if (!MMain.IsDevelopment) {
+					MMain.MyConfs.Write("Functions", "AutoStartMethod", SelectedStartup.ToString());
+					MMain.MyConfs.Write("Functions", "AutoStartAsAdmin", (SelectedStartup == StartupMethod.Task).ToString());
+				}
 				if (!MMain.IsDevelopment) MMain.MyConfs.Write("Functions", "ShowSettingsOnStartup", showSettingsOnStartup.IsOn.ToString());
 				MMain.MyConfs.Write("Functions", "TrayIconVisible", chk_TrayIcon.IsOn.ToString());
 				MMain.MyConfs.Write("Functions", "ConvertSelectionLayoutSwitching", chk_CSLayoutSwitching.IsOn.ToString());
@@ -1682,11 +1679,8 @@ namespace Mahou {
 			MMain.MyConfs = new Configs();
 			LoadSleepSettings();
 			LoadTrayMenuSettings();
-			AutoStartAsAdmin = MMain.MyConfs.ReadBool("Functions", "AutoStartAsAdmin");
-			chk_AutoStart.IsOn = AutoStartExist(AutoStartAsAdmin);
+			LoadStartup();
 			showSettingsOnStartup.IsOn = MMain.IsDevelopment || MMain.MyConfs.ReadBool("Functions", "ShowSettingsOnStartup");
-			lbl_TaskExist.Visibility = AutoStartExist(true) ? WpfVisibility.Visible : WpfVisibility.Collapsed;
-			lbl_LinkExist.Visibility = AutoStartExist(false) ? WpfVisibility.Visible : WpfVisibility.Collapsed;
 			ConvertSelectionLS = chk_CSLayoutSwitching.IsOn = MMain.MyConfs.ReadBool("Functions", "ConvertSelectionLayoutSwitching");
 			ReSelect = chk_ReSelect.IsOn = MMain.MyConfs.ReadBool("Functions", "ReSelect");
 			RePress = chk_RePress.IsOn = MMain.MyConfs.ReadBool("Functions", "RePress");
@@ -2094,7 +2088,7 @@ namespace Mahou {
 		/// Refreshes comboboxes items.
 		/// </summary>
 		void RefreshComboboxes() {
-			cbb_AutostartType.SelectedIndex = AutoStartAsAdmin ? 1 : 0;
+			cbb_AutostartType.SelectedIndex = (int)loadedStartup;
 			MMain.locales = Locales.AllList();
 			MMain.RefreshLCnMID();
 			cbb_BackSpaceType.Items.Clear();
@@ -3164,68 +3158,6 @@ namespace Mahou {
 			else
 				langPanelRefresh.Dispose();
 		}
-		void AutoStartTask(bool deleteonly = false) {
-			var xml = @"<?xml version=""1.0"" encoding=""UTF-16""?>
-<Task version=""1.2"" xmlns=""http://schemas.microsoft.com/windows/2004/02/mit/task"">
-  <RegistrationInfo>
-    <Description>Starts Text Switcher with the highest available privileges.</Description>
-  </RegistrationInfo>
-  <Triggers>
-    <LogonTrigger>
-      <Enabled>true</Enabled>
-    </LogonTrigger>
-    <BootTrigger>
-      <Enabled>true</Enabled>
-    </BootTrigger>
-  </Triggers>
-  <Principals>
-    <Principal id=""Author"">
-      <UserId>" + Environment.UserDomainName + "\\" + Environment.UserName + @"</UserId>
-      <LogonType>InteractiveToken</LogonType>
-      <RunLevel>HighestAvailable</RunLevel>
-    </Principal>
-  </Principals>
-  <Settings>
-    <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>
-    <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
-    <StopIfGoingOnBatteries>true</StopIfGoingOnBatteries>
-    <AllowHardTerminate>true</AllowHardTerminate>
-    <StartWhenAvailable>true</StartWhenAvailable>
-    <RunOnlyIfNetworkAvailable>false</RunOnlyIfNetworkAvailable>
-    <IdleSettings>
-      <StopOnIdleEnd>true</StopOnIdleEnd>
-      <RestartOnIdle>false</RestartOnIdle>
-    </IdleSettings>
-    <AllowStartOnDemand>true</AllowStartOnDemand>
-    <Enabled>true</Enabled>
-    <Hidden>false</Hidden>
-    <RunOnlyIfIdle>false</RunOnlyIfIdle>
-    <WakeToRun>false</WakeToRun>
-    <ExecutionTimeLimit>PT0S</ExecutionTimeLimit>
-    <Priority>7</Priority>
-  </Settings>
-  <Actions Context=""Author"">
-    <Exec>
-      <Command>" + "\"" + Assembly.GetExecutingAssembly().Location + "\"" + @"</Command>
-    </Exec>
-  </Actions>
-</Task>";
-			var xml_path = Path.Combine(Path.GetTempPath(), "TextSwitcherStartup.xml");
-			File.WriteAllText(xml_path, xml);
-			var pif = new ProcessStartInfo { 
-				FileName = "schtasks.exe",
-				WindowStyle = ProcessWindowStyle.Hidden,
-				Arguments = "/delete /TN TextSwitcherStartup /f",
-				CreateNoWindow = true,
-				Verb = "runas"
-			};
-			Process.Start(pif).WaitForExit();
-			if (!deleteonly) {
-				pif.Arguments = "/create /xml \"" + xml_path + "\" /TN TextSwitcherStartup";
-				Process.Start(pif).WaitForExit();
-			}
-			File.Delete(xml_path);
-		}
 		static Assembly _NAudio;
 		public static void SoundPlay(bool second = false) {
 			if (SoundEnabled) {
@@ -3302,117 +3234,6 @@ namespace Mahou {
 				Filter = supportMoreFormats ? "Audio Files|*.wav;*.mp3;*.flac" : "Wave sound|*.wav"
 			};
 			return chooser.ShowDialog(settingsWindow) == true ? chooser.FileName : "";
-		}
-		/// <summary>
-		/// Creates startup shortcut/task v3.0+v2.0.
-		/// </summary>
-		void CreateAutoStart() {
-			if (AutoStartAsAdmin) {
-				AutoStartRemove(true);
-				AutoStartTask();
-//				if (AutoStartExist(false))
-//					AutoStartRemove(false);
-				Logging.Log(()=>"Startup task created.");
-			} else {
-				AutoStartRemove(false);
-				var exelocation = Assembly.GetExecutingAssembly().Location;
-	 			var shortcutLocation = Path.Combine(
-	 				                       Environment.GetFolderPath(Environment.SpecialFolder.Startup),
-					"Text Switcher.lnk");
-	 			if (File.Exists(shortcutLocation))
-	 				return;
-	 			Type t = Type.GetTypeFromCLSID(new Guid("72C24DD5-D70A-438B-8A42-98424B88AFB8")); //Windows Script Host Shell Object
-	 			dynamic shell = Activator.CreateInstance(t);
-	 			try {
-	 				var lnk = shell.CreateShortcut(shortcutLocation);
-	 				try {
-	 					lnk.TargetPath = exelocation;
-	 					lnk.WorkingDirectory = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
-	 					lnk.IconLocation = exelocation + ", 0";
-					lnk.Description = Program.ProductName;
-	 					lnk.Save();
-	 				} finally {
-	 					Marshal.FinalReleaseComObject(lnk);
-	 				}
-				} finally {
-					Marshal.FinalReleaseComObject(shell);
-	 			}
-//				if (AutoStartExist(true))
-//					AutoStartRemove(true);
-				Logging.Log(()=>"Startup shortcut created.");
-			}
-		}
-		bool AutoStartExist(bool admin) {
-			if (MMain.IsDevelopment) return false;
-			if (admin) {
-				var pif = new Process {
-					StartInfo = new ProcessStartInfo {
-						FileName = "cmd.exe",
-						Arguments = "/c schtasks.exe /query /TN TextSwitcherStartup >NUL 2>&1 && echo Y",
-						RedirectStandardOutput = true,
-						CreateNoWindow = true,
-						UseShellExecute = false
-					}
-				};
-				pif.Start();
-				while (!pif.StandardOutput.EndOfStream) {
-					var l = pif.StandardOutput.ReadLine();
-					if (l.Contains("Y")) {
-						Debug.WriteLine("Task exist!");
-						pif.StartInfo.Arguments = "/c schtasks.exe /query /TN TextSwitcherStartup /fo LIST /v";
-						pif.Start();
-						Debug.WriteLine("Checking task path...");
-						while (!pif.StandardOutput.EndOfStream) {
-							l = pif.StandardOutput.ReadLine();
-							if (l.Contains(Assembly.GetExecutingAssembly().Location)) {
-								Debug.WriteLine("Task path OK! in: " + l);
-								pif.Dispose();
-								return true;
-							}
-						}
-					}
-				}
-				Debug.WriteLine("Task path wrong!");
-				pif.Dispose();
-				return false;
-			}
-			var lnk = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Startup), "Text Switcher.lnk");
-			bool actual = false;
-			if (File.Exists(lnk)) {
- 				Type t = Type.GetTypeFromCLSID(new Guid("72C24DD5-D70A-438B-8A42-98424B88AFB8")); //Windows Script Host Shell Object
-	 			dynamic shell = Activator.CreateInstance(t);
-	 			try {
-	 				var slnk = shell.CreateShortcut(lnk);
-	 				try {
-	 					if (slnk.TargetPath == Assembly.GetExecutingAssembly().Location)
-	 						actual = true;
-	 				} finally {
-	 					Marshal.FinalReleaseComObject(slnk);
-	 				}
-				} finally {
-					Marshal.FinalReleaseComObject(shell);
-	 			}
-			}
-			Debug.WriteLine("Actual: " + actual);
-			return actual;
-		}
-		/// <summary>
-		/// Remove startup with Windows.
-		/// </summary>
-		void AutoStartRemove(bool admin) {
-			if (admin) {
-				AutoStartTask(true);
-				Logging.Log(()=>"Startup task removed.");
-			} else {
-				if (File.Exists(Path.Combine(
-					    Environment.GetFolderPath(Environment.SpecialFolder.Startup),
-					    "Text Switcher.lnk"))) {
-					File.Delete(Path.Combine(
-						Environment.GetFolderPath(Environment.SpecialFolder.Startup),
-						"Text Switcher.lnk"));
-				}
-				Logging.Log(()=>"Startup shortcut removed.");
-			}
 		}
 		void PreExit(bool hideicon = true) {
 			if (UseJKL && !KMHook.JKLERR)
@@ -4237,11 +4058,14 @@ namespace Mahou {
 			lnk_plugin.Text = "ST3 " + MMain.Lang[Languages.Element.Plugin];
 			chk_OneLayoutWholeWord.Text = MMain.Lang[Languages.Element.OneLayoutWholeWord];
 			chk_AutoStart.Text = MMain.Lang[Languages.Element.AutoStart];
+			var selectedStartup = SelectedStartup;
 			cbb_AutostartType.Items.Clear();
 			SettingsControls.AddItems(cbb_AutostartType, new [] {
-			                                 	MMain.Lang[Languages.Element.CreateShortcut],
-			                                 	MMain.Lang[Languages.Element.CreateTask]
-			                                 });
+				MMain.Lang[Languages.Element.CreateShortcut],
+				MMain.Lang[Languages.Element.StartupRegistry],
+				MMain.Lang[Languages.Element.CreateTask]
+			});
+			cbb_AutostartType.SelectedIndex = (int)selectedStartup;
 			chk_TrayIcon.Text = MMain.Lang[Languages.Element.TrayIcon];
 			chk_CSLayoutSwitching.Text = MMain.Lang[Languages.Element.ConvertSelectionLS];
 			chk_ReSelect.Text = MMain.Lang[Languages.Element.ReSelect];

@@ -23,6 +23,7 @@ public class Languages
 		AutoStart,
 		CreateTask,
 		CreateShortcut,
+		StartupRegistry,
 		TrayIcon,
 		ConvertSelectionLS,
 		ReSelect,
@@ -356,8 +357,9 @@ public class Languages
 		#endregion
 		#region Functions
 		{ Element.AutoStart, "Start with Windows." }, 
-		{ Element.CreateTask, "Create task (will run as Administrator)."},
-		{ Element.CreateShortcut, "Create shortcut in Startup folder."},
+		{ Element.CreateTask, "As administrator"},
+		{ Element.CreateShortcut, "Startup folder"},
+		{ Element.StartupRegistry, "Registry"},
 		{ Element.TrayIcon, "Show tray icon." }, 
 		{ Element.ConvertSelectionLS, "Switch the keyboard layout when correcting selected text" },
 		{ Element.ReSelect, "Keep text selected after editing" },
@@ -701,8 +703,9 @@ Specify layout code 0 to disable this feature." },
 		#endregion
 		#region Functions
 		{ Element.AutoStart, "Запускать с Windows" }, 
-		{ Element.CreateTask, "Создать задачу (от Администратора)."},
-		{ Element.CreateShortcut, "Создать ярлык в папке «Автозагрузка»."},
+		{ Element.CreateTask, "От администратора"},
+		{ Element.CreateShortcut, "Папка «Автозагрузка»"},
+		{ Element.StartupRegistry, "Реестр"},
 		{ Element.TrayIcon, "Показывать значок в трее." }, 
 		{ Element.ConvertSelectionLS, "Переключать раскладку при исправлении выделенного текста" },
 		{ Element.ReSelect, "Оставлять текст выделенным после изменения" },

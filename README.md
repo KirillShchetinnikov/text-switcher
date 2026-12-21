@@ -102,6 +102,7 @@ Press **Ctrl + F** to search labels and descriptions. Choose a result to open th
 
 - **Layouts and keys → Layouts** — choose two layouts and assign keys.
 - **Layouts and keys → Hotkeys** — find an action by name or shortcut, click **Change shortcut** and press the new keys.
+- **General settings → Startup and interface → Startup → Start with Windows** — choose a shortcut in the current user's Startup folder (default), a Registry entry under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, or a scheduled task to run as administrator. Existing shortcuts and tasks are detected automatically. Saving keeps only the selected method for this executable. If the Startup folder is unavailable, choose Registry.
 - **General settings → Startup and interface → Interface** — language and dark theme.
 - **General settings → On-screen indicators** — customize and preview layout indicators and the language panel.
 - **App settings → Exclusions** — search apps or filter by disabled feature. Choose a running app, select an EXE file or enter a name.
