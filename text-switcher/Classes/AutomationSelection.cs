@@ -34,10 +34,31 @@ namespace Mahou {
 				var pattern = (TextPattern)value;
 				var selection = pattern.GetSelection();
 				if (selection == null || selection.Length == 0) return null;
-				if (selection.Length != 1 || true.Equals(selection[0].GetAttributeValue(TextPattern.IsReadOnlyAttribute)))
+				if (selection.Length != 1 || (true.Equals(selection[0].GetAttributeValue(TextPattern.IsReadOnlyAttribute)) &&
+					!IsVSCodeCommitInput(focused, pid)))
 					throw new OperationCanceledException();
 				return new AutomationSelection(focused, pattern, selection[0]);
 			});
+		}
+
+		// Monaco edits this div through EditContext. Chromium reports its text
+		// range as read-only even when the SCM message accepts keyboard input.
+		static bool IsVSCodeCommitInput(AutomationElement focused, uint pid) {
+			if (focused.Current.ClassName != "native-edit-context" ||
+				!focused.Current.ControlType.Equals(ControlType.Edit)) return false;
+			using (var process = Process.GetProcessById((int)pid)) {
+				if (!process.ProcessName.Equals("Code", StringComparison.OrdinalIgnoreCase)) return false;
+			}
+			bool monaco = false;
+			var parent = focused;
+			for (int depth = 0; depth < 12; depth++) {
+				parent = TreeWalker.RawViewWalker.GetParent(parent);
+				if (parent == null || parent.Current.ProcessId != pid) return false;
+				var classes = parent.Current.ClassName.Split(' ');
+				if (Array.IndexOf(classes, "monaco-editor") >= 0) monaco = true;
+				if (Array.IndexOf(classes, "scm-view") >= 0) return monaco;
+			}
+			return false;
 		}
 
 		internal bool Current() {
