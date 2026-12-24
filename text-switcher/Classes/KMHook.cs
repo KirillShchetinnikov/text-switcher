@@ -2744,7 +2744,7 @@ namespace Mahou {
 							// Armenian digraphs handled in ConvertText and WordGuessLayout.
 							if (String.IsNullOrEmpty(result) || (result.Length < ClipStr.Length &&
 								result.Length < ClipStr.Replace("ու", "u").Replace("Ու", "U").Length)) return;
-							MahouUI.hk_result = ReplaceDirect(editor, result, pasteTarget, "N", preserveCtrl);
+							MahouUI.hk_result = ReplaceDirect(editor, result, pasteTarget, "N", preserveCtrl, clipboard);
 							return;
 						}
 						if (result != null) {
@@ -2807,7 +2807,7 @@ namespace Mahou {
 						}
 						if (String.IsNullOrEmpty(output)) return;
 						if (editor != null) {
-							MahouUI.hk_result = ReplaceDirect(editor, output, pasteTarget, cT, false);
+							MahouUI.hk_result = ReplaceDirect(editor, output, pasteTarget, cT, false, clipboard);
 							return;
 						}
 						if (MahouUI.UsePaste) {
@@ -2880,9 +2880,11 @@ namespace Mahou {
 			return target != IntPtr.Zero && target == PasteTarget() && clipboard.Current;
 		}
 
-		static bool ReplaceDirect(EditorSelection editor, string text, IntPtr target, string mode, bool preserveCtrl) {
+		static bool ReplaceDirect(EditorSelection editor, string text, IntPtr target, string mode, bool preserveCtrl,
+			NativeClipboard.Snapshot copied) {
 			if (String.IsNullOrEmpty(text) || text.IndexOf('\0') >= 0 || target != PasteTarget()) return false;
-			using (var paste = MahouUI.UsePaste ? NativeClipboard.Snapshot.CaptureForSelection() : null) {
+			using (var snapshot = MahouUI.UsePaste && copied == null ? NativeClipboard.Snapshot.CaptureForSelection() : null) {
+				var paste = MahouUI.UsePaste ? copied ?? snapshot : null;
 				if (editor.Native)
 					return editor.ReplaceNative(text, paste, MahouUI.ReSelect && MahouUI.ReselectCustoms.Contains(mode));
 				if (paste != null) {
@@ -2892,7 +2894,7 @@ namespace Mahou {
 					// Backspace or a physical Enter (which can submit a message).
 					var batch = new List<WinAPI.INPUT>();
 					KInputs.AppendUnicode(batch, text.Replace('\n', '\r'));
-					if (!editor.Current() || target != PasteTarget()) return false;
+					if (!editor.Current() || target != PasteTarget() || (copied != null && !copied.Current)) return false;
 					KInputs.MakeSelectionInput(batch.ToArray(), preserveCtrl);
 				}
 				if (target == PasteTarget()) ReSelect(text.Length, mode, preserveCtrl);
@@ -3333,6 +3335,17 @@ namespace Mahou {
 				var editor = EditorSelection.Read(pasteTarget);
 				if (target != WinAPI.GetForegroundWindow() || pasteTarget != PasteTarget()) return;
 				if (editor != null) {
+					if (editor.NeedsVSCodeCopy) {
+						using (var copied = NativeClipboard.Snapshot.CaptureForSelection(vsCode: true)) {
+							if (copied == null || !editor.Current() || !CanSendSelection(copied, pasteTarget)) return;
+							if (!preserveCtrl) ClearModifiers();
+							CopyShortcut(Keys.C, 0, preserveCtrl);
+							var selected = copied.ReadCopy(ownerPid, vsCode: true);
+							if (!String.IsNullOrEmpty(selected) && CanSendSelection(copied, pasteTarget))
+								action(Regex.Replace(selected, "\r?\n|\r", "\n"), copied, pasteTarget, editor);
+						}
+						return;
+					}
 					action(Regex.Replace(editor.Text, "\r?\n|\r", "\n"), null, pasteTarget, editor);
 					return;
 				}

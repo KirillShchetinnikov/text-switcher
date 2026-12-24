@@ -54,29 +54,40 @@ namespace Mahou {
 			readonly List<KeyValuePair<uint, byte[]>> formats = new List<KeyValuePair<uint, byte[]>>();
 			uint sequence;
 			bool changed;
+			const string ChromiumData = "Chromium Web Custom MIME Data Format";
 
-			// A selection must not replace rich, private, or delayed data with a
-			// byte snapshot. Inspect formats under the same lock as the capture.
-			internal static Snapshot CaptureForSelection() {
-				return Capture(false, true);
+			// Inspect formats under the same lock as the capture. VS Code copies
+			// HTML and Chromium metadata alongside the Unicode text.
+			internal static Snapshot CaptureForSelection(bool vsCode = false) {
+				return Capture(false, true, vsCode);
 			}
 
-			static bool OnlyPlainText() {
+			static string FormatName(uint format) {
+				var name = new StringBuilder(256);
+				return WinAPI.GetClipboardFormatName(format, name, name.Capacity) > 0 ? name.ToString() : "";
+			}
+
+			static bool OnlySelectionFormats(bool vsCode) {
 				uint format = 0;
 				while ((format = WinAPI.EnumClipboardFormats(format)) != 0) {
-					if (format != WinAPI.CF_UNICODETEXT && format != WinAPI.CF_TEXT &&
-						format != WinAPI.CF_OEMTEXT && format != WinAPI.CF_LOCALE) return false;
+					if (format == WinAPI.CF_UNICODETEXT || format == WinAPI.CF_TEXT ||
+						format == WinAPI.CF_OEMTEXT || format == WinAPI.CF_LOCALE) continue;
+					if (!vsCode || format < 0xC000) return false;
+					var name = FormatName(format);
+					if (name != "HTML Format" && name != ChromiumData &&
+						name != "Chromium internal source RFH token" && name != "Chromium internal source URL")
+						return false;
 				}
 				return Marshal.GetLastWin32Error() == 0;
 			}
 
-			internal static Snapshot Capture(bool textOnly, bool plainOnly = false) {
+			internal static Snapshot Capture(bool textOnly, bool selection = false, bool vsCode = false) {
 				// Never back up another correction's temporary text as the user's clipboard.
 				if (!FinishPending(false)) return null;
 				if (!Open()) return null;
 				try {
 					// Inspect the whole list before requesting any delayed data.
-					if (plainOnly && !OnlyPlainText()) return null;
+					if (selection && !OnlySelectionFormats(vsCode)) return null;
 					var snapshot = new Snapshot();
 					bool unicode = WinAPI.IsClipboardFormatAvailable(WinAPI.CF_UNICODETEXT);
 					if (textOnly && unicode) {
@@ -86,7 +97,7 @@ namespace Mahou {
 						while ((format = WinAPI.EnumClipboardFormats(format)) != 0) {
 							// Selection fallback keeps even explicit ANSI/OEM variants.
 							// Other operations let Windows synthesize them from Unicode.
-							if (!plainOnly && unicode && (format == WinAPI.CF_TEXT || format == WinAPI.CF_OEMTEXT)) continue;
+							if (!selection && unicode && (format == WinAPI.CF_TEXT || format == WinAPI.CF_OEMTEXT)) continue;
 							if (format == WinAPI.CF_BITMAP && WinAPI.IsClipboardFormatAvailable(WinAPI.CF_DIB)) continue;
 							if (format == WinAPI.CF_DIBV5 && WinAPI.IsClipboardFormatAvailable(WinAPI.CF_DIB)) continue;
 							// GDI objects and private handles cannot be restored by copying bytes.
@@ -114,9 +125,7 @@ namespace Mahou {
 				if (registered) WinAPI.SetLastError(0);
 				var handle = WinAPI.GetClipboardData(format);
 				if (registered && handle == IntPtr.Zero && Marshal.GetLastWin32Error() == 0) {
-					var name = new StringBuilder(256);
-					return WinAPI.GetClipboardFormatName(format, name, name.Capacity) > 0 &&
-						name.ToString() == "EnterpriseDataProtectionId";
+					return FormatName(format) == "EnterpriseDataProtectionId";
 				}
 				var data = ReadBytes(handle);
 				if (data == null) return false;
@@ -128,9 +137,9 @@ namespace Mahou {
 
 			// A copy that did not change the sequence produced no selection.
 			// There is no need to empty the original clipboard to detect this.
-			internal string ReadCopy(uint expectedOwnerPid = 0) {
+			internal string ReadCopy(uint expectedOwnerPid = 0, bool vsCode = false) {
 				var wait = Stopwatch.StartNew();
-				while (Current && wait.ElapsedMilliseconds < 30) {
+				while (Current && wait.ElapsedMilliseconds < (vsCode ? 250 : 30)) {
 					// A previous restore made us the owner. Let the editor finish WM_DESTROYCLIPBOARD.
 					if (WinAPI.GetClipboardOwner() == MMain.MAHOU_HANDLE) WinAPI.WaitForSentMessages(2);
 					else Thread.Sleep(2);
@@ -150,11 +159,37 @@ namespace Mahou {
 						}
 					}
 					changed = true;
+					if (vsCode && !HasVSCodeSelection()) return null;
 					return ReadText(WinAPI.CF_UNICODETEXT, true);
 				} finally {
 					if (changed) sequence = WinAPI.GetClipboardSequenceNumber();
 					WinAPI.CloseClipboard();
 				}
+			}
+
+			// Ctrl+C in Monaco can copy the entire line at an empty caret.
+			// Only accept a single ordinary selection confirmed by the editor.
+			static bool HasVSCodeSelection() {
+				uint format = 0;
+				while ((format = WinAPI.EnumClipboardFormats(format)) != 0) {
+					if (format < 0xC000 || FormatName(format) != ChromiumData) continue;
+					var data = ReadBytes(WinAPI.GetClipboardData(format));
+					if (data == null) return false;
+					var custom = Encoding.Unicode.GetString(data);
+					const string key = "vscode-editor-data";
+					int start = custom.IndexOf(key, StringComparison.Ordinal);
+					if (start < 0) return false;
+					// Chromium stores the UTF-16 value length as a 32-bit count
+					// immediately after this aligned key.
+					int offset = (start + key.Length) * 2;
+					if (offset > data.Length - 4) return false;
+					int length = BitConverter.ToInt32(data, offset);
+					if (length <= 0 || length > (data.Length - offset - 4) / 2) return false;
+					var metadata = Encoding.Unicode.GetString(data, offset + 4, length * 2);
+					return metadata.Contains("\"isFromEmptySelection\":false") &&
+						metadata.Contains("\"isBlock\":false") && metadata.Contains("\"multicursorText\":null");
+				}
+				return false;
 			}
 
 			internal bool SetTemporaryText(string text) {

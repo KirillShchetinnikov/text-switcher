@@ -13,12 +13,18 @@ namespace Mahou {
 		readonly TextPattern pattern;
 		readonly TextPatternRange range;
 		internal readonly string Text;
+		internal readonly bool NeedsVSCodeCopy;
 
-		AutomationSelection(AutomationElement element, TextPattern pattern, TextPatternRange range) {
+		AutomationSelection(AutomationElement element, TextPattern pattern, TextPatternRange range, uint pid) {
 			this.element = element;
 			this.pattern = pattern;
 			this.range = range;
+			bool readOnly = true.Equals(range.GetAttributeValue(TextPattern.IsReadOnlyAttribute));
+			if (readOnly && !IsVSCodeCommitInput(element, pid)) throw new OperationCanceledException();
 			Text = range.GetText(-1);
+			// EditContext can expose a collapsed range even with a visible selection.
+			// Keep the focus and range for verification after copying.
+			NeedsVSCodeCopy = Text.Length == 0 && (readOnly || IsVSCodeCommitInput(element, pid));
 		}
 
 		internal static AutomationSelection Read(IntPtr target) {
@@ -34,10 +40,8 @@ namespace Mahou {
 				var pattern = (TextPattern)value;
 				var selection = pattern.GetSelection();
 				if (selection == null || selection.Length == 0) return null;
-				if (selection.Length != 1 || (true.Equals(selection[0].GetAttributeValue(TextPattern.IsReadOnlyAttribute)) &&
-					!IsVSCodeCommitInput(focused, pid)))
-					throw new OperationCanceledException();
-				return new AutomationSelection(focused, pattern, selection[0]);
+				if (selection.Length != 1) throw new OperationCanceledException();
+				return new AutomationSelection(focused, pattern, selection[0], pid);
 			});
 		}
 

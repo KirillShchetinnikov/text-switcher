@@ -33,6 +33,7 @@ namespace Mahou {
 		AutomationSelection automation;
 		internal string Text { get; private set; }
 		internal bool Native { get { return automation == null; } }
+		internal bool NeedsVSCodeCopy { get { return automation != null && automation.NeedsVSCodeCopy; } }
 
 		EditorSelection(IntPtr editor, bool rich) {
 			this.editor = editor;
