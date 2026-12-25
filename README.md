@@ -78,6 +78,8 @@ Text Switcher — переключатель раскладок для Windows. 
 
 ## Сборка для разработки
 
+Для сборки нужен .NET Framework 4.8 Developer Pack. Если он не установлен, распакуйте [пакет эталонных сборок .NET Framework 4.8](https://www.nuget.org/packages/Microsoft.NETFramework.ReferenceAssemblies.net48/1.0.3) в `text-switcher/obj/net48/`. После очистки `obj` распакуйте пакет заново.
+
 Запустите [скрипт сборки](text-switcher/build-run.cmd). Он собирает и запускает `TextSwitcher.Dev.exe` из папки `text-switcher/bin/Dev_AnyCPU/`. У Dev-сборки отдельный профиль в папке `Profile` рядом с exe и фиолетовый значок в трее. Её можно запускать одновременно с основной версией. Чтобы один и тот же ввод не обрабатывался дважды, приостановите одну из версий через её меню в трее.
 
 ## Проект
@@ -159,6 +161,8 @@ Before restoring, Text Switcher verifies the archive and saves the previous prof
 Under **Automatic backups to disk**, select **Choose folder…**. The app creates the first backup and checks for changes when you save settings, at startup, and every five minutes. It writes a new dated ZIP when the profile contents change. Under **Available backups**, choose an archive by date and size and click **Restore selected backup…**. Use **Restore from ZIP…** for other files.
 
 ### Developer build
+
+Building requires the .NET Framework 4.8 Developer Pack. If it is unavailable, extract the [.NET Framework 4.8 reference assemblies package](https://www.nuget.org/packages/Microsoft.NETFramework.ReferenceAssemblies.net48/1.0.3) into `text-switcher/obj/net48/`. Extract it again after cleaning `obj`.
 
 Run the [developer build script](text-switcher/build-run.cmd). It builds and launches `TextSwitcher.Dev.exe` from `text-switcher/bin/Dev_AnyCPU/`. The developer build uses a separate `Profile` folder next to the executable and a purple tray icon. It can run alongside the main build. To avoid handling the same input twice, pause one of them from its tray menu.
 
