@@ -399,13 +399,13 @@ namespace Mahou {
 		}
 
 		/// <summary> Storage for real keyboard inputs during BlockInput. </summary>
-		volatile static ConcurrentQueue<WinAPI.INPUT> _capturedRealInput = new ConcurrentQueue<WinAPI.INPUT>();
+		static ConcurrentQueue<WinAPI.INPUT> _capturedRealInput = new ConcurrentQueue<WinAPI.INPUT>();
 		/// <summary>
 		/// Stores "real" keyboard inputs into _capturedRealInput. Called in LLHook.
 		/// Uses ReplayKey to distinguish it from other inputs in RIF and LLHook.
 		/// </summary>
 		public static void CaptureRealKey(WinAPI.KBDLLHOOKSTRUCT kk, IntPtr wParam) {
-			_capturedRealInput.Enqueue(ReplayInput(kk, wParam));
+			System.Threading.Volatile.Read(ref _capturedRealInput).Enqueue(ReplayInput(kk, wParam));
 		}
 		static WinAPI.INPUT ReplayInput(WinAPI.KBDLLHOOKSTRUCT kk, IntPtr wParam) {
 			bool isUp = wParam == (IntPtr)WinAPI.WM_KEYUP || wParam == (IntPtr)WinAPI.WM_SYSKEYUP;
@@ -429,7 +429,7 @@ namespace Mahou {
 		/// Replays all the stored keyboard input during BlockInput.
 		/// </summary>
 		public static void ReplayCapturedRealInput() {
-			if (_capturedRealInput.IsEmpty) return;
+			if (System.Threading.Volatile.Read(ref _capturedRealInput).IsEmpty) return;
 			var list = new List<WinAPI.INPUT>();
 			WinAPI.INPUT item;
 //			var d = "";
