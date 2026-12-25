@@ -96,11 +96,11 @@ namespace Mahou {
 		// In Notepad the Space key can reach Raw Input before the editor inserts it.
 		// Verify the exact suffix before selecting anything, then use the same
 		// synchronous, undoable replacement as for an explicit selection.
-		internal static bool? ReplaceNotepadWord(IntPtr editor, string expected, string replacement) {
+		internal static bool? ReplaceNotepadWord(IntPtr editor, string expected, string replacement, bool useClipboard) {
 			var selection = new EditorSelection(editor, true);
 			int first, last;
 			if (!selection.Range(out first, out last) || first != last) return false;
-			// Keep the regular Unicode input path beyond the native reader's limit.
+			// Keep the regular input path beyond the native reader's limit.
 			if (last > MaxPrefixLength) return null;
 			var wait = System.Diagnostics.Stopwatch.StartNew();
 			do {
@@ -111,11 +111,14 @@ namespace Mahou {
 			} while (wait.ElapsedMilliseconds < 40);
 			if (selection.Text != expected || editor != Locales.ActiveWindow()) return false;
 
-			if (!selection.Range(out first, out last) || first != last || last != selection.end) return false;
-			IntPtr ignored;
-			if (Send(editor, EM_SETSEL, (IntPtr)selection.start, (IntPtr)last, Flags, Timeout, out ignored) == IntPtr.Zero)
-				return false;
-			return selection.ReplaceNative(replacement, null, false);
+			using (var clipboard = useClipboard ? NativeClipboard.Snapshot.Capture(MahouUI.ClipBackOnlyText) : null) {
+				if (editor != Locales.ActiveWindow() || !selection.Range(out first, out last) ||
+					first != last || last != selection.end) return false;
+				IntPtr ignored;
+				if (Send(editor, EM_SETSEL, (IntPtr)selection.start, (IntPtr)last, Flags, Timeout, out ignored) == IntPtr.Zero)
+					return false;
+				return selection.ReplaceNative(replacement, clipboard, false, allowUnicodeFallback: true);
+			}
 		}
 
 		internal bool Current() {
@@ -123,7 +126,8 @@ namespace Mahou {
 				(Native ? ReadNative(true) == Text : automation.Current()) && editor == Locales.ActiveWindow();
 		}
 
-		internal bool ReplaceNative(string text, NativeClipboard.Snapshot clipboard, bool reselect) {
+		internal bool ReplaceNative(string text, NativeClipboard.Snapshot clipboard, bool reselect,
+				bool allowUnicodeFallback = false) {
 			if (String.IsNullOrEmpty(text) || text.IndexOf('\0') >= 0) return false;
 			text = text.Replace("\n", "\r\n");
 			// WM_SETTEXT may have populated the field beyond its input limit.
@@ -133,7 +137,10 @@ namespace Mahou {
 				Send(editor, WM_GETTEXTLENGTH, IntPtr.Zero, IntPtr.Zero, Flags, Timeout, out length) == IntPtr.Zero ||
 				(limit.ToInt64() > 0 && length.ToInt64() - (end - start) + text.Length > limit.ToInt64())) return false;
 			bool paste = clipboard != null;
-			if (paste && !clipboard.SetTemporaryText(text)) return false;
+			if (paste && !clipboard.SetTemporaryText(text)) {
+				if (!allowUnicodeFallback) return false;
+				paste = false;
+			}
 			int first, last;
 			if (!Current() || (paste && !clipboard.Current)) return false;
 

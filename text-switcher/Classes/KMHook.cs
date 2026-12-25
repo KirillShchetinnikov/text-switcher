@@ -1156,8 +1156,9 @@ namespace Mahou {
 					if (!keyboard) {
 						var text = corr + (addSpace ? " " : "");
 						bool? inserted = null;
-						if (requestedMode == CorrectionMode.Automatic && mode == CorrectionMode.Unicode && IsNotepadEditor(target))
-							inserted = EditorSelection.ReplaceNotepadWord(target, typed + (onEnter ? "" : " "), text);
+						if ((requestedMode == CorrectionMode.Automatic || mode == CorrectionMode.Clipboard) && IsNotepadEditor(target))
+							inserted = EditorSelection.ReplaceNotepadWord(target, typed + (onEnter ? "" : " "), text,
+								mode == CorrectionMode.Clipboard);
 						if (!(inserted ?? InsertCorrection(text, typed.Length + (onEnter ? 0 : 1), target, mode))) {
 							Logging.Log(() => "Auto-correction input aborted or incomplete.", 2);
 							return;
