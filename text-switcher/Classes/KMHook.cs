@@ -44,7 +44,8 @@ namespace Mahou {
 		static Keys altwait = Keys.None;
 		public static List<char> c_snip = new List<char>();
 		public static System.Windows.Forms.Timer doublekey = new System.Windows.Forms.Timer();
-		public static System.Timers.Timer AS_IGN_RESET = null;
+		static readonly object autoSwitchPauseLock = new object();
+		static System.Timers.Timer AS_IGN_RESET;
 		public static List<YuKey> c_word_backup = new List<YuKey>();
 		public static List<YuKey> c_word_backup_last = new List<YuKey>();
 		public static List<IntPtr> PLC_HWNDs = new List<IntPtr>();
@@ -2320,36 +2321,37 @@ namespace Mahou {
 				}
 			}
 		}
+		static void ResetAutoSwitchPause() {
+			was_ls = was_back = was_del = false;
+			if (AS_IGN_RESET == null) return;
+			AS_IGN_RESET.Dispose();
+			AS_IGN_RESET = null;
+		}
+
 		public static void AS_IGN_fun() {
-			ResetPersistentTimer(); // not related to AS directly, but uses same triggers of switching layout.
-			if (AS_IGN_LS) {
-				if (AS_IGN_RULES.Contains("L")) {
-					Debug.WriteLine("[HEY] > "+ was_ls);
-					if (was_ls) {
-						was_ls = was_back = was_del = false;
-					} else {
-						was_ls = true;
-						if(AS_IGN_RULES.Contains("T")) {
-							if (AS_IGN_RESET != null) {
-								AS_IGN_RESET.Stop();
-								AS_IGN_RESET.Dispose();
-								return;
-							}
-							AS_IGN_RESET = new System.Timers.Timer();
-							AS_IGN_RESET.Interval = AS_IGN_TIMEOUT;
-							AS_IGN_RESET.Elapsed += (_,__) => {
-								Debug.WriteLine("+++++++++++ TIMER STOP" + AS_IGN_TIMEOUT);
-								was_ls = was_back = was_del = false; 
-								AS_IGN_RESET.Stop();
-								AS_IGN_RESET.Dispose();
-								AS_IGN_RESET = null;
-							};
-							AS_IGN_RESET.Start();
-							Debug.WriteLine("+++++++++++ TIMER START" + AS_IGN_TIMEOUT);
-						}
+			ResetPersistentTimer();
+			if (!AS_IGN_LS) return;
+			lock (autoSwitchPauseLock) {
+				bool resumeOnSwitch = AS_IGN_RULES.Contains("L");
+				if (was_ls && resumeOnSwitch) {
+					ResetAutoSwitchPause();
+					return;
+				}
+				was_ls = true;
+				if (!resumeOnSwitch || !AS_IGN_RULES.Contains("T")) return;
+				if (AS_IGN_TIMEOUT <= 0) {
+					ResetAutoSwitchPause();
+					return;
+				}
+				var timer = new System.Timers.Timer(AS_IGN_TIMEOUT) { AutoReset = false };
+				timer.Elapsed += (_, __) => {
+					lock (autoSwitchPauseLock) {
+						// A callback may already be queued when a new pause starts.
+						if (AS_IGN_RESET == timer) ResetAutoSwitchPause();
 					}
-				} else 
-					was_ls = true;
+				};
+				AS_IGN_RESET = timer;
+				timer.Start();
 			}
 		}
 		static void SpecificKey(Keys Key, uint MSG, int vkCode = 0) {
@@ -2496,7 +2498,9 @@ namespace Mahou {
 					last_snip = "";
 				}
 			}
-			if (wass) { was_back = was_del = was_ls = false; }
+			if (wass) {
+				lock (autoSwitchPauseLock) ResetAutoSwitchPause();
+			}
 			MahouUI.RefreshFLAG();
 			MMain.mahou.RefreshAllIcons();
 			MMain.mahou.UpdateLDs();
