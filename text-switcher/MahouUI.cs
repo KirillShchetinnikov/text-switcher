@@ -3033,7 +3033,7 @@ namespace Mahou {
 					resC.Start();
 				}
 			} else {
-				if (/*KMHook.ff_chr_wheeled ||*/ caretLangDisplay.Empty ||
+				if (caretLangDisplay.Empty ||
 				    (crtOnly.X >= 77777 && crtOnly.Y >= 77777)) // 77777x77777 is null/none point
 					caretLangDisplay.HideWnd();
 				else

@@ -116,7 +116,7 @@ namespace Mahou {
 								try {
 									jkluMSG[ii] = Int32.Parse(File.ReadAllText(umsgID));
 									break;
-								} catch(Exception e) {
+								} catch (Exception) {
 									max_tries--;
 									Thread.Sleep(50);
 								}

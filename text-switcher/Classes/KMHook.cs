@@ -22,9 +22,9 @@ namespace Mahou {
 			keyAfterCTRLSHIFT, keyAfterALTSHIFT,
 			clickAfterCTRL, clickAfterALT, clickAfterSHIFT,
 			hotkeywithmodsfired, csdoing, incapt, waitfornum, 
-			IsHotkey, ff_chr_wheeled, LMB_down, RMB_down, MMB_down,
+			IsHotkey, LMB_down, RMB_down, MMB_down,
 			dbl_click, click, selfie, aftsingleAS, JKLERR, JKLERRchecking, last_snipANY,
-			_selis, _mselis, snipselshiftpressed, snipselwassel, 
+			snipselshiftpressed, snipselwassel,
 			AS_IGN_BACK, AS_IGN_DEL, AS_IGN_LS, was_back, was_del, was_ls, __setsnip, L_DOWN, 
 			CLW_W_SPACE, CLW_W_ENTER, CTRL_ALT_changelayout_temporary, CTRL_ALT_Layout_loaded;
 		public static uint CTRL_ALT_prev_layout;
@@ -153,8 +153,6 @@ namespace Mahou {
 					return;
 				}
 			}
-//			if (MahouUI.CaretLangTooltipEnabled)
-//				ff_chr_wheeled = false;
 			if (vkCode > 254) return;
 			var down = (MSG == WinAPI.WM_SYSKEYDOWN) || (MSG == WinAPI.WM_KEYDOWN);
 			var Key = (Keys)vkCode; // "Key" will further be used instead of "(Keys)vkCode"
@@ -712,16 +710,6 @@ namespace Mahou {
 					
 				}
 			}
-//			if ((MSG == (ushort)WinAPI.RawMouseButtons.MouseWheel)) {
-//				if (MMain.mahou.caretLangDisplay.Visible && MahouUI.CaretLangTooltipEnabled) {
-//					var _fw = WinAPI.GetForegroundWindow();
-//					var _clsNMb = new StringBuilder(40);
-//					WinAPI.GetClassName(_fw, _clsNMb, _clsNMb.Capacity);
-//					var clsNM = _clsNMb.ToString();
-//					if (clsNM == "MozillaWindowClass" || clsNM.Contains("mozilla") || clsNM.Contains("Chrome_WidgetWin"))
-//						ff_chr_wheeled = true;
-//				}
-//			}
 			if (MSG == (ushort)WinAPI.RawMouseButtons.LeftDown || MSG == (ushort)WinAPI.RawMouseButtons.RightDown) {
 				MahouUI.CCReset("mouse");
 				if (ctrl || ctrl_r)
@@ -826,11 +814,6 @@ namespace Mahou {
 					MSG == (ushort)WinAPI.RawMouseButtons.MiddleUp) {
 					Threads.DelayedAction(MMain.mahou.UpdateLDs, 200, 3);
 				}
-//				if (MSG == (ushort)WinAPI.RawMouseButtons.LeftUp ||
-//					MSG == (ushort)WinAPI.RawMouseButtons.RightUp ||
-//					MSG == (ushort)WinAPI.RawMouseButtons.MiddleUp)
-//					if (MahouUI.CaretLangTooltipEnabled)
-//						ff_chr_wheeled = false;
 				if (MSG == (ushort)WinAPI.RawMouseFlags.MoveRelative ||
 				   (MSG &  (ushort)WinAPI.RawMouseFlags.MoveAbsolute) != 0) {
 					if (skip_mouse_events-- == 0 || skip_mouse_events == 0) {
@@ -849,14 +832,6 @@ namespace Mahou {
 				if (eventType == WinAPI.EVENT_OBJECT_FOCUS) {
 					Logging.Log(()=>"[Event] EVENT_OBJECT_FOCUS");
 					if (MMain.mahou != null) {
-//						if (MahouUI.CaretLangTooltipEnabled) {
-//							var _fw = WinAPI.GetForegroundWindow();
-//							var _clsNMb = new StringBuilder(40);
-//							WinAPI.GetClassName(_fw, _clsNMb, _clsNMb.Capacity);
-//							var clsNM = _clsNMb.ToString();
-//							if (clsNM != "MozillaWindowClass" || !clsNM.Contains("mozilla") || !clsNM.Contains("Chrome_WidgetWin"))
-//								ff_chr_wheeled = false;
-//						}
 						// Switching windows doesn't trigger layout switch event for some reason, or
 						// maybe it's just isn't received through JKL, that's why Mahou will think
 						// that layout is still the same as it was before switching windows,

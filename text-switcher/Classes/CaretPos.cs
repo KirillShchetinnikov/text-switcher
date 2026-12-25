@@ -26,7 +26,7 @@ namespace Mahou {
 					SidebarWidth = GetMCDSValue("SBW", info);
 					viewID = GetMCDSValue("VID", info);
 				}
-			} catch (Exception e) {  
+			} catch (Exception) {
 			}
 		}
 		public static Point GetCaretPosFromOleAcc(IntPtr hwnd) {
