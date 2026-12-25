@@ -11,6 +11,7 @@ namespace Mahou {
 		const int ES_PASSWORD = 0x20, ES_READONLY = 0x800;
 		const uint Flags = 0x2 | 0x20; // SMTO_ABORTIFHUNG | SMTO_ERRORONEXIT
 		const uint Timeout = 500;
+		const int MaxPrefixLength = 1024 * 1024;
 
 		[DllImport("user32.dll", EntryPoint = "SendMessageTimeoutW")]
 		static extern IntPtr GetRange(IntPtr window, uint message, out int start, out int end,
@@ -64,18 +65,22 @@ namespace Mahou {
 			return GetRange(editor, EM_GETSEL, out first, out last, Flags, Timeout, out ignored) != IntPtr.Zero;
 		}
 
-		string ReadNative(bool verify) {
+		string ReadNative(bool verify, int preceding = 0) {
 			IntPtr value;
 			if ((GetWindowLong(editor, WinAPI.GWL_STYLE) & (ES_PASSWORD | ES_READONLY)) != 0 ||
 				Send(editor, EM_GETPASSWORDCHAR, IntPtr.Zero, IntPtr.Zero, Flags, Timeout, out value) == IntPtr.Zero ||
 				value != IntPtr.Zero) throw new OperationCanceledException();
 			int first, last;
 			if (!Range(out first, out last) || first < 0 || last < first) return null;
+			if (preceding != 0) {
+				if (first != last || first < preceding) return null;
+				first -= preceding;
+			}
 			if (verify && (first != start || last != end)) return null;
 			if (last == first) return "";
 			// WM_GETTEXT can read only a prefix. Bound it and prefer TextPattern
 			// for ranges far into a large document. RichEdit counts CRLF as one.
-			if (last > 1024 * 1024) return null;
+			if (last > MaxPrefixLength) return null;
 			int capacity = last * (rich ? 2 : 1) + 1;
 			var buffer = new StringBuilder(capacity);
 			if (ReadText(editor, WM_GETTEXT, (IntPtr)capacity, buffer, Flags, Timeout, out value) == IntPtr.Zero)
@@ -86,6 +91,31 @@ namespace Mahou {
 			start = first;
 			end = last;
 			return text.Substring(first, last - first);
+		}
+
+		// In Notepad the Space key can reach Raw Input before the editor inserts it.
+		// Verify the exact suffix before selecting anything, then use the same
+		// synchronous, undoable replacement as for an explicit selection.
+		internal static bool? ReplaceNotepadWord(IntPtr editor, string expected, string replacement) {
+			var selection = new EditorSelection(editor, true);
+			int first, last;
+			if (!selection.Range(out first, out last) || first != last) return false;
+			// Keep the regular Unicode input path beyond the native reader's limit.
+			if (last > MaxPrefixLength) return null;
+			var wait = System.Diagnostics.Stopwatch.StartNew();
+			do {
+				if (editor != Locales.ActiveWindow()) return false;
+				selection.Text = selection.ReadNative(false, expected.Length);
+				if (selection.Text == expected) break;
+				WinAPI.WaitForSentMessages(4);
+			} while (wait.ElapsedMilliseconds < 40);
+			if (selection.Text != expected || editor != Locales.ActiveWindow()) return false;
+
+			if (!selection.Range(out first, out last) || first != last || last != selection.end) return false;
+			IntPtr ignored;
+			if (Send(editor, EM_SETSEL, (IntPtr)selection.start, (IntPtr)last, Flags, Timeout, out ignored) == IntPtr.Zero)
+				return false;
+			return selection.ReplaceNative(replacement, null, false);
 		}
 
 		internal bool Current() {

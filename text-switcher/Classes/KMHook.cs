@@ -1121,13 +1121,14 @@ namespace Mahou {
 			} else if (onEnter) {
 				word = new List<YuKey>(word);
 			}
-			Action apply = () => ApplyAutoSwitch(snip, correction, corr, word, guess.Item2, asl, enterTarget, original);
+			var typed = previousWord == null ? original : last_snip + " " + original;
+			Action apply = () => ApplyAutoSwitch(typed, correction, corr, word, guess.Item2, asl, enterTarget, original);
 			if (onEnter) MMain.mahou.BeginInvoke(apply);
 			else apply();
 			return true;
 		}
 
-		static void ApplyAutoSwitch(string snip, string correction, string corr, List<YuKey> word,
+		static void ApplyAutoSwitch(string typed, string correction, string corr, List<YuKey> word,
 				uint sourceLayout, uint asl, IntPtr enterTarget, string original) {
 			bool onEnter = enterTarget != IntPtr.Zero;
 			bool deferred = false;
@@ -1140,7 +1141,8 @@ namespace Mahou {
 			try {
 				var target = onEnter ? enterTarget : PasteTarget();
 				if (target == IntPtr.Zero || (onEnter && !CanReplaceBeforeEnter(target, original))) return;
-				var mode = CorrectionModes.Resolve(ActiveCorrectionMode(), corr);
+				var requestedMode = ActiveCorrectionMode();
+				var mode = CorrectionModes.Resolve(requestedMode, corr);
 				// Ctrl+V and Unicode packets do not require a layout change before input.
 				bool changeLayout = mode == CorrectionMode.Keyboard && sourceLayout != asl;
 				bool waitForLayout = changeLayout && MahouUI.UseJKL && MahouUI.SwitchBetweenLayouts && MahouUI.EmulateLS && !JKLERR;
@@ -1152,7 +1154,11 @@ namespace Mahou {
 					bool addSpace = !onEnter && MahouUI.AutoSwitchSpaceAfter;
 					bool keyboard = mode == CorrectionMode.Keyboard;
 					if (!keyboard) {
-						if (!InsertCorrection(corr + (addSpace ? " " : ""), snip.Length + (onEnter ? 0 : 1), target, mode)) {
+						var text = corr + (addSpace ? " " : "");
+						bool? inserted = null;
+						if (requestedMode == CorrectionMode.Automatic && mode == CorrectionMode.Unicode && IsNotepadEditor(target))
+							inserted = EditorSelection.ReplaceNotepadWord(target, typed + (onEnter ? "" : " "), text);
+						if (!(inserted ?? InsertCorrection(text, typed.Length + (onEnter ? 0 : 1), target, mode))) {
 							Logging.Log(() => "Auto-correction input aborted or incomplete.", 2);
 							return;
 						}
@@ -1168,7 +1174,7 @@ namespace Mahou {
 					as_lword_layout = asl;
 					if (MahouUI.SoundOnAutoSwitch) MahouUI.SoundPlay();
 					if (MahouUI.SoundOnAutoSwitch2) MahouUI.SoundPlay(true);
-					ExpandSnippet(snip, correction, keyboard && !MahouUI.AddOneSpace && addSpace,
+					ExpandSnippet(typed, correction, keyboard && !MahouUI.AddOneSpace && addSpace,
 						MahouUI.AutoSwitchSwitchToGuessLayout, true, false, asl);
 					aftsingleAS = true;
 					last_snip = corr;
@@ -1184,6 +1190,8 @@ namespace Mahou {
 				if (changeLayout) ChangeToLayout(Locales.ActiveWindow(), asl);
 				deferred = waitForLayout;
 				if (!deferred) replace();
+			} catch (OperationCanceledException) {
+				Logging.Log(() => "Auto-correction target is no longer editable.", 2);
 			} finally {
 				if (!deferred) finish();
 			}
@@ -2257,6 +2265,13 @@ namespace Mahou {
 
 		internal static bool IsProgramExcluded(ExcludedFeatures feature, IntPtr hwnd = default(IntPtr)) {
 			return (GetProgramExclusions(hwnd) & feature) != 0;
+		}
+
+		static bool IsNotepadEditor(IntPtr target) {
+			if (Locales.ActiveWindowClassName(64, target) != "RichEditD2DPT") return false;
+			string name;
+			LookupProgram(target, true, out name);
+			return String.Equals(name, "Notepad", StringComparison.OrdinalIgnoreCase);
 		}
 
 		static CorrectionMode ActiveCorrectionMode() {
