@@ -20,11 +20,12 @@ namespace Mahou {
 			this.pattern = pattern;
 			this.range = range;
 			bool readOnly = true.Equals(range.GetAttributeValue(TextPattern.IsReadOnlyAttribute));
-			if (readOnly && !IsVSCodeCommitInput(element, pid)) throw new OperationCanceledException();
+			bool vsCodeEditor = IsVSCodeEditor(element, pid);
+			if (readOnly && !vsCodeEditor) throw new OperationCanceledException();
 			Text = range.GetText(-1);
 			// EditContext can expose a collapsed range even with a visible selection.
 			// Keep the focus and range for verification after copying.
-			NeedsVSCodeCopy = Text.Length == 0 && (readOnly || IsVSCodeCommitInput(element, pid));
+			NeedsVSCodeCopy = Text.Length == 0 && vsCodeEditor;
 		}
 
 		internal static AutomationSelection Read(IntPtr target) {
@@ -46,21 +47,19 @@ namespace Mahou {
 		}
 
 		// Monaco edits this div through EditContext. Chromium reports its text
-		// range as read-only even when the SCM message accepts keyboard input.
-		static bool IsVSCodeCommitInput(AutomationElement focused, uint pid) {
+		// range as read-only even when the editor accepts keyboard input.
+		static bool IsVSCodeEditor(AutomationElement focused, uint pid) {
 			if (focused.Current.ClassName != "native-edit-context" ||
 				!focused.Current.ControlType.Equals(ControlType.Edit)) return false;
 			using (var process = Process.GetProcessById((int)pid)) {
 				if (!process.ProcessName.Equals("Code", StringComparison.OrdinalIgnoreCase)) return false;
 			}
-			bool monaco = false;
 			var parent = focused;
 			for (int depth = 0; depth < 12; depth++) {
 				parent = TreeWalker.RawViewWalker.GetParent(parent);
 				if (parent == null || parent.Current.ProcessId != pid) return false;
 				var classes = parent.Current.ClassName.Split(' ');
-				if (Array.IndexOf(classes, "monaco-editor") >= 0) monaco = true;
-				if (Array.IndexOf(classes, "scm-view") >= 0) return monaco;
+				if (Array.IndexOf(classes, "monaco-editor") >= 0) return true;
 			}
 			return false;
 		}
